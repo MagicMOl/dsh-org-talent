@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>交互原型 · Org Talent Match</title>
+  <meta name="description" content="Org Talent Match 的可点击交互原型：项目导览、需求池、工作区、人才库、组织架构和人才匹配。示例数据，仅用于设计与交互评审。">
+  <link rel="canonical" href="https://magicmol.github.io/dsh-org-talent/prototype/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2325262a'/%3E%3Ccircle cx='23' cy='23' r='7' fill='%23e9e9e4'/%3E%3Ccircle cx='41' cy='23' r='7' fill='%23b9c3bb'/%3E%3Ccircle cx='32' cy='42' r='7' fill='%23b8afc1'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --ink:#222328;
+      --ink-soft:#45474c;
+      --muted:#5f6166;
+      --faint:#7c7e83;
+      --line:rgba(37,38,42,.11);
+      --line-2:rgba(37,38,42,.17);
+      --paper:#e6e6e1;
+      --glass:rgba(255,255,255,.61);
+      --glass-soft:rgba(255,255,255,.42);
+      --glass-strong:rgba(255,255,255,.84);
+      --sage:#6f7f73;
+      --sage-bg:rgba(111,127,115,.10);
+      --mauve:#81788a;
+      --blue:#718095;
+      --amber:#a58c70;
+      --rose:#a97482;
+      --shadow:0 20px 60px rgba(35,36,40,.10),inset 0 1px 0 rgba(255,255,255,.72);
+      --shadow-soft:0 8px 28px rgba(35,36,40,.055),inset 0 1px 0 rgba(255,255,255,.62);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:var(--paper);color:var(--ink);
+      font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+      font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+      min-height:100vh;
+    }
+    body::before{
+      content:"";position:fixed;inset:0;z-index:-2;
+      background:
+        radial-gradient(850px 620px at 8% -6%,rgba(163,178,166,.36),transparent 62%),
+        radial-gradient(780px 560px at 100% 2%,rgba(176,166,185,.26),transparent 60%),
+        radial-gradient(760px 520px at 55% 105%,rgba(161,174,188,.22),transparent 64%),
+        linear-gradient(180deg,#ecece7 0%,#e4e4de 55%,#e6e6e1 100%);
+    }
+    body::after{
+      content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;
+      background-image:linear-gradient(rgba(255,255,255,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.15) 1px,transparent 1px);
+      background-size:88px 88px;
+      -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.42),transparent 62%);
+      mask-image:linear-gradient(180deg,rgba(0,0,0,.42),transparent 62%);
+    }
+    button,input,select,textarea{font:inherit;color:inherit}
+    button{cursor:pointer}
+    a{color:inherit;text-decoration:none}
+    .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .proto-nav{
+      max-width:1320px;margin:16px auto 0;padding:0 18px;
+      display:flex;align-items:center;gap:14px;
+    }
+    .back{
+      display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);
+      padding:8px 11px;border-radius:10px;border:1px solid var(--line);
+      background:rgba(255,255,255,.48);backdrop-filter:blur(16px);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+    }
+    .back:hover{background:rgba(255,255,255,.7);color:var(--ink)}
+    .proto-title{display:flex;align-items:baseline;gap:9px;min-width:0}
+    .proto-title b{font-size:13px;font-weight:600;letter-spacing:-.005em}
+    .proto-title span{font-size:10px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;white-space:nowrap}
+    .proto-badge{
+      margin-left:auto;font-size:9.5px;color:var(--sage);letter-spacing:.08em;text-transform:uppercase;
+      border:1px solid rgba(111,127,115,.22);background:rgba(111,127,115,.07);
+      border-radius:999px;padding:4px 8px;white-space:nowrap;
+    }
+    .proto-links{display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--muted)}
+    .proto-links a:hover{color:var(--ink)}
+    .app{
+      max-width:1320px;margin:14px auto 28px;
+      min-height:calc(100vh - 96px);
+      border-radius:20px;border:1px solid rgba(255,255,255,.66);
+      background:rgba(251,251,248,.58);
+      box-shadow:0 34px 90px rgba(35,36,40,.13),inset 0 1px 0 rgba(255,255,255,.88);
+      backdrop-filter:blur(26px) saturate(1.04);-webkit-backdrop-filter:blur(26px) saturate(1.04);
+      overflow:hidden;display:flex;flex-direction:column;
+    }
+    .app-head{display:flex;align-items:center;gap:12px;padding:15px 18px 11px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.20)}
+    .app-mark{
+      width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;
+      background:#2a2b30;color:#f2f2ed;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(35,36,40,.16);
+    }
+    .app-mark svg{width:20px;height:20px}
+    .app-name{display:flex;flex-direction:column;gap:1px;line-height:1.15;min-width:0}
+    .app-name b{font-size:13px;font-weight:600;letter-spacing:.005em}
+    .app-name span{font-size:9.5px;color:var(--faint);letter-spacing:.07em;text-transform:uppercase}
+    .app-head-meta{display:flex;align-items:center;gap:7px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+    .demo-pill{font-size:9px;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.40);padding:3px 7px;border-radius:999px;white-space:nowrap}
+    .tabs{display:flex;align-items:center;gap:2px;padding:9px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:rgba(255,255,255,.10)}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{
+      flex:none;display:inline-flex;align-items:center;gap:6px;
+      border:1px solid transparent;background:transparent;color:var(--muted);
+      font-size:12px;padding:8px 11px 9px;border-radius:9px 9px 0 0;
+      position:relative;transition:color .16s,background .16s;
+    }
+    .tab:hover{color:var(--ink);background:rgba(255,255,255,.30)}
+    .tab[aria-selected="true"]{color:var(--ink);background:rgba(255,255,255,.64);border-color:var(--line);border-bottom-color:rgba(255,255,255,.64);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+    .tab[aria-selected="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:-1px;height:2px;background:var(--sage);border-radius:99px;opacity:.6}
+    .tab-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.45;flex:none}
+    .tab[aria-selected="true"] .tab-dot{background:var(--sage);opacity:1}
+    .app-body{flex:1;min-height:0;overflow:auto;padding:20px 22px 26px}
+    .view{display:none}
+    .view.on{display:block;animation:viewin .32s cubic-bezier(.2,.7,.2,1) both}
+    @keyframes viewin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+    .view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:15px}
+    .kicker{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+    h1,h2,h3,p{margin-top:0}
+    h1{font-size:24px;letter-spacing:-.035em;line-height:1.22;margin-bottom:4px;font-weight:600}
+    h2{font-size:16px;letter-spacing:-.02em;margin-bottom:3px;font-weight:600}
+    h3{font-size:12.5px;letter-spacing:-.005em;margin-bottom:2px;font-weight:600}
+    .sub{font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:0}
+    .view-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:2px}
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;
+      height:31px;padding:0 11px;border-radius:8px;border:1px solid var(--line);
+      background:rgba(255,255,255,.50);font-size:11.5px;color:var(--ink-soft);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+      transition:background .16s,border-color .16s,color .16s,transform .16s;
+    }
+    .btn:hover{background:rgba(255,255,255,.75);border-color:var(--line-2);color:var(--ink)}
+    .btn.primary{background:#2b2c31;border-color:#2b2c31;color:#f3f3ee;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 5px 14px rgba(35,36,40,.12)}
+    .btn.primary:hover{background:#35363c;border-color:#35363c;color:#fff}
+    .btn.small{height:27px;padding:0 8px;font-size:10.5px;border-radius:7px}
+    .btn svg{width:12px;height:12px;flex:none}
+    .panel{
+      background:var(--glass);border:1px solid var(--line);border-radius:13px;
+      box-shadow:var(--shadow-soft);backdrop-filter:blur(18px);
+    }
+    .guide-hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr);gap:10px;margin-bottom:10px}
+    .hero-main{position:relative;padding:15px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(255,255,255,.58),rgba(255,255,255,.28));box-shadow:var(--shadow-soft);overflow:hidden}
+    .hero-main::after{content:"";position:absolute;width:260px;height:260px;right:-100px;top:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(111,127,115,.18),transparent);pointer-events:none}
+    .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+    .hero-label{font-size:9px;color:var(--faint);letter-spacing:.12em;text-transform:uppercase}
+    .select{
+      height:27px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.6);
+      padding:0 8px;font-size:11px;color:var(--ink-soft);outline:none;
+    }
+    .select:focus{border-color:rgba(111,127,115,.5);box-shadow:0 0 0 3px rgba(111,127,115,.10)}
+    .hero-title-row{display:flex;align-items:center;gap:8px;margin-bottom:2px;min-width:0}
+    .hero-title{font-size:20px;font-weight:600;letter-spacing:-.03em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .status{font-size:9.5px;color:var(--sage);background:var(--sage-bg);border:1px solid rgba(111,127,115,.18);padding:2px 7px;border-radius:999px;white-space:nowrap}
+    .hero-sub{font-size:10.5px;color:var(--muted);margin:2px 0 12px}
+    .skill-chips{display:flex;flex-wrap:wrap;gap:5px}
+    .skill{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--ink-soft);border:1px solid var(--line);background:rgba(255,255,255,.38);border-radius:6px;padding:4px 7px}
+    .skill b{font-weight:500;color:var(--faint);font-size:9px}
+    .team-card{padding:15px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.35);box-shadow:var(--shadow-soft);display:flex;flex-direction:column;gap:6px;min-width:0}
+    .team-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+    .team-head b{font-size:12.5px;font-weight:600}
+    .team-head span{font-size:9.5px;color:var(--faint)}
+    .member{display:flex;align-items:center;gap:6px;min-width:0}
+    .avatar{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:8px;font-weight:600;flex:none}
+    .avatar.a{background:rgba(111,127,115,.14);color:var(--sage)}
+    .avatar.b{background:rgba(113,128,149,.13);color:var(--blue)}
+    .avatar.c{background:rgba(129,120,138,.13);color:var(--mauve)}
+    .avatar.d{background:rgba(165,140,112,.14);color:var(--amber)}
+    .member-id{min-width:0;flex:1;line-height:1.3}
+    .member-id b{display:block;font-size:10.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .member-id span{display:block;font-size:9px;color:var(--faint)}
+    .gap-box{padding:7px 8px;border-radius:7px;border:1px solid rgba(165,140,112,.20);background:rgba(165,140,112,.07);font-size:9.5px;line-height:1.55;color:#776450;margin-top:2px}
+    .gap-box b{color:#665542;font-weight:600}
+    .covered{padding:6px 8px;border-radius:7px;border:1px solid rgba(111,127,115,.16);background:rgba(111,127,115,.06);font-size:9.5px;color:var(--sage)}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+    .stat{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+    .stat span{display:block;font-size:9px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat b{display:block;font-size:19px;font-weight:600;letter-spacing:-.03em;line-height:1.3;margin-top:1px}
+    .guide-grid{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,.92fr);gap:10px}
+    .chart-row{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-bottom:10px}
+    .chart-card{padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.34)}
+    .chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .chart-head b{font-size:11px;font-weight:600}
+    .chart-head span{font-size:9px;color:var(--faint)}
+    .donut-row{display:flex;align-items:center;gap:14px}
+    .donut{position:relative;width:84px;height:84px;border-radius:50%;flex:none;background:conic-gradient(#a6a9b0 0 25%,#829b94 25% 70%,#988ea5 70% 100%)}
+    .donut::after{content:"";position:absolute;inset:16px;border-radius:50%;background:#f0f0eb;border:1px solid rgba(37,38,42,.05)}
+    .donut-center{position:absolute;inset:0;display:grid;place-items:center;z-index:1;text-align:center;line-height:1.1}
+    .donut-center b{display:block;font-size:17px;font-weight:600;letter-spacing:-.03em}
+    .donut-center span{display:block;font-size:8px;color:var(--faint)}
+    .legend{display:flex;flex-direction:column;gap:5px;font-size:9.5px;color:var(--muted);min-width:0}
+    .legend div{display:flex;align-items:center;gap:6px;white-space:nowrap}
+    .legend i{width:6px;height:6px;border-radius:2px;flex:none}
+    .legend b{margin-left:auto;font-weight:500;color:var(--ink-soft);font-size:9.5px}
+    .bars{display:flex;flex-direction:column;gap:7px}
+    .bar-row{display:grid;grid-template-columns:58px minmax(0,1fr) 20px;align-items:center;gap:7px;font-size:9px;color:var(--muted)}
+    .bar-track{height:5px;border-radius:99px;background:rgba(37,38,42,.07);overflow:hidden}
+    .bar-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#9aa7a0,#b6beb8)}
+    .bar-row b{text-align:right;font-size:9px;color:var(--faint);font-weight:500}
+    .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+    .panel-head b{font-size:12px;font-weight:600}
+    .panel-head span{font-size:9px;color:var(--faint)}
+    .alert-panel,.progress-panel{padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.34);min-width:0}
+    .alert-matrix{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(255,255,255,.22)}
+    .alert-row{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px 40px;align-items:center;gap:4px;padding:7px 8px;border-top:1px solid var(--line);font-size:9.5px}
+    .alert-row:first-child{border-top:0}
+    .alert-row.head{color:var(--faint);font-size:8.5px;background:rgba(37,38,42,.025)}
+    .alert-row.head span:not(:first-child){text-align:center}
+    .alert-row .p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
+    .alert-cell{justify-self:center;width:26px;height:22px;border-radius:5px;border:1px solid transparent;font-size:9px;font-weight:600;background:rgba(255,255,255,.35);color:var(--muted)}
+    .alert-cell[data-kind="blockers"]:not(:disabled){color:#9b6472;background:rgba(169,116,130,.10)}
+    .alert-cell[data-kind="difficulties"]:not(:disabled){color:#8d7458;background:rgba(165,140,112,.10)}
+    .alert-cell[data-kind="changes"]:not(:disabled){color:#667a92;background:rgba(113,128,149,.10)}
+    .alert-cell:disabled{color:var(--faint);background:transparent}
+    .alert-cell:hover:not(:disabled){border-color:currentColor}
+    .alert-summary{display:flex;flex-direction:column;gap:4px;margin-top:7px}
+    .alert-summary button{display:flex;flex-direction:column;gap:1px;width:100%;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.28);padding:5px 7px;text-align:left;font-size:8.5px;color:var(--muted);overflow:hidden}
+    .alert-summary button:hover{border-color:var(--line-2);background:rgba(255,255,255,.5)}
+    .alert-summary strong{font-size:9px;font-weight:600;color:var(--ink-soft)}
+    .alert-summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+    .progress-list{display:flex;flex-direction:column;gap:5px}
+    .progress-item{display:grid;grid-template-columns:minmax(0,1fr) 62px 54px 20px;align-items:center;gap:7px;padding:6px 0;border-top:1px solid var(--line);font-size:9.5px}
+    .progress-item:first-child{border-top:0;padding-top:0}
+    .progress-item .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
+    .progress-item .meta{font-size:8.5px;color:var(--faint);white-space:nowrap}
+    .mini-track{height:4px;border-radius:99px;background:rgba(37,38,42,.07);overflow:hidden}
+    .mini-track i{display:block;height:100%;background:#9aa7a0;border-radius:99px}
+    .progress-item b{font-size:9px;text-align:right;color:var(--faint);font-weight:500}
+    .progress-item .done{color:var(--sage)}
+    .footnote{font-size:9px;color:var(--faint);margin-top:12px;line-height:1.6}
+    /* match */
+    .match-layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:10px;align-items:start}
+    .plan{padding:14px;border-radius:13px;border:1px solid var(--line);background:var(--glass);box-shadow:var(--shadow-soft)}
+    .plan h2{font-size:14px;margin-bottom:4px}
+    .plan .sub{margin-bottom:12px}
+    .field{margin-bottom:10px}
+    .field label{display:block;font-size:9px;color:var(--faint);margin-bottom:4px}
+    .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.55);padding:7px 8px;font-size:11px;outline:none}
+    .field textarea{height:52px;resize:none}
+    .req-list{display:flex;flex-direction:column;gap:4px;margin:8px 0 10px}
+    .req-line{display:flex;align-items:center;gap:6px;font-size:10px;padding:6px 7px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.26)}
+    .req-line span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .req-line b{font-size:8.5px;font-weight:500;color:var(--faint)}
+    .base-label{display:flex;align-items:center;justify-content:space-between;font-size:9px;color:var(--faint);margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+    .base-label b{font-weight:500;color:var(--ink-soft)}
+    .base-list{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+    .match-result{display:flex;flex-direction:column;gap:10px}
+    .result-card{padding:15px;border-radius:13px;border:1px solid var(--line);background:var(--glass);box-shadow:var(--shadow-soft);position:relative;overflow:hidden}
+    .result-card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--sage),transparent 65%)}
+    .result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:11px}
+    .result-head .kicker{margin-bottom:3px}
+    .result-head h2{font-size:16px;margin:0}
+    .score{text-align:right;line-height:1.1}
+    .score b{font-size:26px;font-weight:600;letter-spacing:-.04em}
+    .score span{display:block;font-size:8.5px;color:var(--faint);margin-top:2px}
+    .result-meta{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px}
+    .meta-chip{font-size:9px;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.30);padding:3px 7px;border-radius:999px}
+    .result-members{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .result-member{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.28);min-width:0}
+    .result-member .member-id b{font-size:10.5px}
+    .tag{font-size:8px;border-radius:99px;padding:1px 5px;border:1px solid transparent;white-space:nowrap}
+    .tag.base{color:var(--sage);background:var(--sage-bg);border-color:rgba(111,127,115,.16)}
+    .tag.new{color:#8d7458;background:rgba(165,140,112,.09);border-color:rgba(165,140,112,.16)}
+    .match-gap{padding:9px 10px;border-radius:8px;border:1px solid rgba(165,140,112,.20);background:rgba(165,140,112,.07);font-size:10px;line-height:1.6;color:#6d5c48;margin-top:10px}
+    .match-gap b{color:#5e4f3d;font-weight:600}
+    .empty-result{padding:42px 18px;text-align:center;border:1px dashed rgba(37,38,42,.14);border-radius:13px;background:rgba(255,255,255,.20);color:var(--muted);font-size:11px}
+    .empty-result b{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:3px;font-weight:500}
+    .hidden{display:none!important}
+    /* requirements */
+    .req-add{display:flex;gap:6px;margin-bottom:10px;max-width:520px}
+    .req-add input{flex:1;min-width:0;height:31px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.5);padding:0 9px;font-size:11px;outline:none}
+    .req-add input:focus{border-color:rgba(111,127,115,.5)}
+    .req-table{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:rgba(255,255,255,.25)}
+    .req-tr{display:grid;grid-template-columns:minmax(0,1.4fr) .7fr .6fr .8fr 54px;align-items:center;gap:8px;padding:9px 11px;border-top:1px solid var(--line);font-size:10.5px}
+    .req-tr:first-child{border-top:0}
+    .req-tr.head{font-size:8.5px;color:var(--faint);background:rgba(37,38,42,.025)}
+    .req-tr .name{font-weight:500;color:var(--ink-soft);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .req-tr .muted{font-size:9px;color:var(--faint)}
+    .req-tr .actions{text-align:right}
+    .icon-btn{width:23px;height:23px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--faint);display:inline-grid;place-items:center}
+    .icon-btn:hover{background:rgba(37,38,42,.05);color:var(--ink)}
+    /* workspace */
+    .workspace-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .ws-project{padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--glass);box-shadow:var(--shadow-soft)}
+    .ws-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .ws-head h3{font-size:12.5px;margin:0}
+    .ws-head span{font-size:9px;color:var(--faint);white-space:nowrap}
+    .ws-progress{display:flex;align-items:center;gap:7px;font-size:8.5px;color:var(--faint);margin-bottom:9px}
+    .ws-progress .mini-track{flex:1}
+    .task{display:flex;align-items:flex-start;gap:7px;padding:6px 0;border-top:1px solid var(--line);font-size:10px;color:var(--ink-soft)}
+    .task:first-of-type{border-top:0}
+    .task input{accent-color:#6f7f73;width:13px;height:13px;margin:1px 0 0;flex:none}
+    .task>span{flex:1;min-width:0;cursor:pointer}
+    .task-name{display:block;font-size:10px;color:var(--ink-soft)}
+    .task small{display:block;color:var(--faint);font-size:8.5px;margin-top:1px}
+    .task.done .task-name{text-decoration:line-through;color:var(--faint)}
+    /* talent */
+    .talent-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+    .search{display:flex;align-items:center;gap:6px;height:31px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.48);min-width:220px;flex:1;max-width:330px}
+    .search svg{width:13px;height:13px;color:var(--faint);flex:none}
+    .search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:11px}
+    .dept-chips{display:flex;gap:4px;flex-wrap:wrap}
+    .dept-chip{height:27px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.3);font-size:10px;color:var(--muted)}
+    .dept-chip.on{background:rgba(255,255,255,.7);border-color:var(--line-2);color:var(--ink)}
+    .talent-count{font-size:9.5px;color:var(--faint);margin-left:auto;white-space:nowrap}
+    .talent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .talent{padding:12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);display:flex;flex-direction:column;gap:7px;min-width:0}
+    .talent-top{display:flex;align-items:center;gap:7px;min-width:0}
+    .talent-top .member-id b{font-size:11px}
+    .talent-top .member-id span{font-size:9px}
+    .talent-top .avail{margin-left:auto;font-size:8px;color:var(--sage);white-space:nowrap}
+    .talent .skill-chips .skill{font-size:8.5px;padding:2px 5px}
+    .talent-meta{display:flex;justify-content:space-between;font-size:8.5px;color:var(--faint);border-top:1px solid var(--line);padding-top:6px;margin-top:1px}
+    /* org */
+    .org-canvas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;align-items:start}
+    .dept{padding:11px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.34)}
+    .dept h3{display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:8px}
+    .dept h3 i{width:6px;height:6px;border-radius:2px}
+    .org-person{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line);font-size:9.5px;color:var(--ink-soft)}
+    .org-person:first-of-type{border-top:0}
+    .org-person small{margin-left:auto;font-size:8.5px;color:var(--faint);white-space:nowrap}
+    .org-note{margin-top:9px;font-size:9px;color:var(--faint)}
+    /* modal */
+    .modal-scrim{position:fixed;inset:0;z-index:80;background:rgba(24,25,29,.30);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:18px}
+    .modal-scrim.on{display:flex}
+    .modal{width:min(540px,100%);max-height:86vh;overflow:auto;border-radius:16px;border:1px solid rgba(255,255,255,.7);background:rgba(250,250,247,.92);box-shadow:0 34px 90px rgba(20,21,25,.22);padding:17px;backdrop-filter:blur(30px)}
+    .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .modal-head h2{font-size:15px;margin:0}
+    .modal-head p{font-size:10px;color:var(--muted);margin:2px 0 0}
+    .modal-close{width:27px;height:27px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.4);display:grid;place-items:center;color:var(--faint)}
+    .modal-close:hover{color:var(--ink);background:rgba(255,255,255,.7)}
+    .modal-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:13px;padding-top:11px;border-top:1px solid var(--line)}
+    .alert-detail{display:flex;flex-direction:column;gap:5px}
+    .alert-detail-item{padding:8px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.32);font-size:10px;color:var(--ink-soft);line-height:1.55}
+    .alert-detail-item b{display:block;font-size:8.5px;color:var(--faint);font-weight:500;margin-bottom:2px}
+    .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:100;background:#292a2f;color:#f2f2ed;font-size:11px;padding:9px 13px;border-radius:8px;box-shadow:0 14px 34px rgba(20,21,25,.22);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+    .toast.on{opacity:1;transform:translate(-50%,0)}
+    @media (max-width:980px){
+      .app{margin:10px;min-height:calc(100vh - 86px)}
+      .guide-hero,.guide-grid,.match-layout,.chart-row,.workspace-grid{grid-template-columns:1fr}
+      .talent-grid{grid-template-columns:1fr 1fr}
+      .org-canvas{grid-template-columns:1fr 1fr}
+      .proto-links{display:none}
+    }
+    @media (max-width:620px){
+      .proto-nav{margin-top:8px;padding:0 10px;gap:8px}
+      .proto-title span{display:none}
+      .proto-badge{font-size:8px;padding:3px 6px}
+      .app{margin:8px;border-radius:16px}
+      .app-head{padding:12px 13px 9px}
+      .app-head-meta .demo-pill:first-child{display:none}
+      .tabs{padding-left:10px;padding-right:10px}
+      .tab{font-size:11px;padding:7px 8px 8px}
+      .app-body{padding:14px 13px 18px}
+      .view-head{flex-direction:column;gap:10px}
+      .view-actions{width:100%;justify-content:flex-start}
+      .hero-title{font-size:18px}
+      .stats{grid-template-columns:1fr 1fr}
+      .stat b{font-size:17px}
+      .talent-grid{grid-template-columns:1fr}
+      .org-canvas{grid-template-columns:1fr}
+      .result-members{grid-template-columns:1fr}
+      .req-tr{grid-template-columns:minmax(0,1.3fr) .6fr .6fr 50px}
+      .req-tr .muted{display:none}
+      .progress-item{grid-template-columns:minmax(0,1fr) 48px 46px 16px}
+      .alert-row{grid-template-columns:minmax(0,1fr) 34px 34px 34px}
+      .proto-links{display:none}
+    }
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="proto-nav">
+    <a class="back" href="../">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      项目页
+    </a>
+    <div class="proto-title"><b>Org Talent Match</b><span>Interactive prototype</span></div>
+    <span class="proto-badge">Demo data · 示例数据</span>
+    <div class="proto-links">
+      <a href="../#features">能力说明</a>
+      <a href="https://github.com/MagicMOl/dsh-org-talent" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </div>
+  </div>
+
+  <main class="app" aria-label="Org Talent Match 交互原型">
+    <header class="app-head">
+      <span class="app-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="5.5" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M12 7.7v4M6.8 16.2V14h10.4v2.2"/></svg>
+      </span>
+      <div class="app-name"><b>组织人才匹配</b><span>DSH sidebar plugin · prototype v1.20</span></div>
+      <div class="app-head-meta">
+        <span class="demo-pill">可点击切换</span>
+        <span class="demo-pill">本地数据</span>
+        <span class="demo-pill">灰调玻璃</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="原型页面">
+      <button class="tab" role="tab" id="tab-guide" aria-selected="true" aria-controls="view-guide" data-view="guide"><span class="tab-dot"></span>项目导览</button>
+      <button class="tab" role="tab" id="tab-req" aria-selected="false" aria-controls="view-req" data-view="req"><span class="tab-dot"></span>需求池</button>
+      <button class="tab" role="tab" id="tab-workspace" aria-selected="false" aria-controls="view-workspace" data-view="workspace"><span class="tab-dot"></span>工作区</button>
+      <button class="tab" role="tab" id="tab-talent" aria-selected="false" aria-controls="view-talent" data-view="talent"><span class="tab-dot"></span>人才库</button>
+      <button class="tab" role="tab" id="tab-org" aria-selected="false" aria-controls="view-org" data-view="org"><span class="tab-dot"></span>组织架构</button>
+      <button class="tab" role="tab" id="tab-match" aria-selected="false" aria-controls="view-match" data-view="match"><span class="tab-dot"></span>人才匹配</button>
+    </nav>
+
+    <div class="app-body">
+      <!-- 项目导览 -->
+      <section class="view on" id="view-guide" role="tabpanel" aria-labelledby="tab-guide">
+        <div class="view-head">
+          <div>
+            <div class="kicker">Project guide</div>
+            <h1 id="guide-title">企业知识库 Agent 项目组</h1>
+            <p class="sub" id="guide-sub">目标 5 人 · 需求覆盖 78% · 产品验收 林小满</p>
+          </div>
+          <div class="view-actions">
+            <button class="btn" type="button" data-open="demand">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>
+              编辑需求
+            </button>
+            <button class="btn" type="button" data-view-jump="match">去人才匹配</button>
+          </div>
+        </div>
+
+        <div class="guide-hero">
+          <div class="hero-main">
+            <div class="hero-top">
+              <span class="hero-label">Current project · 当前需求</span>
+              <select class="select" id="project-select" aria-label="切换示例项目">
+                <option value="kb">企业知识库 Agent</option>
+                <option value="note">三秒记</option>
+              </select>
+            </div>
+            <div class="hero-title-row">
+              <span class="hero-title" id="guide-hero-title">企业知识库 Agent 项目组</span>
+              <span class="status" id="guide-status">进行中</span>
+            </div>
+            <div class="hero-sub" id="guide-hero-sub">目标 5 人 · 覆盖 78% · 4 项技能要求</div>
+            <div class="skill-chips" id="guide-skills"></div>
+          </div>
+          <aside class="team-card" aria-label="默认团队配置">
+            <div class="team-head"><b>默认团队配置</b><span id="guide-team-count">4 人</span></div>
+            <div id="guide-team"></div>
+            <div id="guide-gap"></div>
+          </aside>
+        </div>
+
+        <div class="stats" id="guide-stats">
+          <div class="stat"><span>项目</span><b data-stat="projects">6</b></div>
+          <div class="stat"><span>进行中</span><b data-stat="active">4</b></div>
+          <div class="stat"><span>平均进度</span><b data-stat="avg">64%</b></div>
+          <div class="stat"><span>预警</span><b data-stat="alerts">4</b></div>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-head"><b>项目状态分布</b><span>6 个项目</span></div>
+            <div class="donut-row">
+              <div class="donut" role="img" aria-label="未开始 1 个，进行中 3 个，已复盘 2 个">
+                <div class="donut-center"><div><b>6</b><span>项目</span></div></div>
+              </div>
+              <div class="legend">
+                <div><i style="background:#a6a9b0"></i>未开始<b>1</b></div>
+                <div><i style="background:#829b94"></i>进行中<b>3</b></div>
+                <div><i style="background:#988ea5"></i>已复盘<b>2</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><b>项目进度分布</b><span>按完成度</span></div>
+            <div class="bars">
+              <div class="bar-row"><span>0%</span><div class="bar-track"><i style="width:20%"></i></div><b>1</b></div>
+              <div class="bar-row"><span>1–49%</span><div class="bar-track"><i style="width:40%"></i></div><b>2</b></div>
+              <div class="bar-row"><span>50–99%</span><div class="bar-track"><i style="width:60%"></i></div><b>3</b></div>
+              <div class="bar-row"><span>100%</span><div class="bar-track"><i style="width:0"></i></div><b>0</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-grid">
+          <div class="alert-panel">
+            <div class="panel-head"><b>项目预警</b><span>项目 × 类型 · 点击数字查看</span></div>
+            <div class="alert-matrix" id="guide-alert-matrix"></div>
+            <div class="alert-summary" id="guide-alert-summary"></div>
+          </div>
+          <div class="progress-panel">
+            <div class="panel-head"><b>项目进度</b><span id="guide-progress-meta">平均 64%</span></div>
+            <div class="progress-list" id="guide-progress"></div>
+          </div>
+        </div>
+        <p class="footnote">此处为原型示意：项目、团队、预警均为示例数据；切换项目可查看数据变化。</p>
+      </section>
+
+      <!-- 需求池 -->
+      <section class="view" id="view-req" role="tabpanel" aria-labelledby="tab-req">
+        <div class="view-head">
+          <div><div class="kicker">Requirement pool</div><h1>需求池</h1><p class="sub">把一次性的项目需求，变成可复用的组织资产。</p></div>
+          <div class="view-actions"><span class="demo-pill" id="req-count">8 项需求</span></div>
+        </div>
+        <div class="req-add">
+          <input id="req-input" placeholder="输入技能要求，例如：数据分析" aria-label="新增技能需求">
+          <button class="btn primary small" type="button" id="req-add">添加</button>
+        </div>
+        <div class="req-table">
+          <div class="req-tr head"><span>需求</span><span>最低等级</span><span>权重</span><span>来源</span><span></span></div>
+          <div id="req-body"></div>
+        </div>
+        <p class="footnote">点击右侧删除按钮可移除需求；新增后会立即出现在项目制组条件中。</p>
+      </section>
+
+      <!-- 工作区 -->
+      <section class="view" id="view-workspace" role="tabpanel" aria-labelledby="tab-workspace">
+        <div class="view-head">
+          <div><div class="kicker">Workspace</div><h1>工作区</h1><p class="sub">项目拆成成员任务；勾选任务，进度会同步变化。</p></div>
+          <div class="view-actions"><span class="demo-pill">2 个项目 · 8 个任务</span></div>
+        </div>
+        <div class="workspace-grid">
+          <article class="ws-project" data-project="kb">
+            <div class="ws-head"><h3>企业知识库 Agent</h3><span>进行中</span></div>
+            <div class="ws-progress"><span>项目进度</span><div class="mini-track"><i style="width:64%"></i></div><b>64%</b></div>
+            <label class="task"><input type="checkbox" checked><span><span class="task-name">需求对齐与验收标准</span><small>林小满 · 产品经理</small></span></label>
+            <label class="task"><input type="checkbox"><span><span class="task-name">交付：权限模型</span><small>韩东 · 后端工程师</small></span></label>
+            <label class="task"><input type="checkbox"><span><span class="task-name">产品验收：需求与成果校核</span><small>沈亦 · 产品验收</small></span></label>
+            <label class="task"><input type="checkbox"><span><span class="task-name">补齐算法设计缺口</span><small>待分配 · 算法工程师</small></span></label>
+          </article>
+          <article class="ws-project" data-project="note">
+            <div class="ws-head"><h3>三秒记</h3><span>进行中</span></div>
+            <div class="ws-progress"><span>项目进度</span><div class="mini-track"><i style="width:48%"></i></div><b>48%</b></div>
+            <label class="task"><input type="checkbox" checked><span><span class="task-name">指标口径统一</span><small>白露 · 数据工程师</small></span></label>
+            <label class="task"><input type="checkbox"><span><span class="task-name">移动端性能优化</span><small>沈亦 · 前端工程师</small></span></label>
+            <label class="task"><input type="checkbox"><span><span class="task-name">自定义筛选交互</span><small>待分配 · 前端工程师</small></span></label>
+            <label class="task"><input type="checkbox"><span><span class="task-name">首轮成果复盘</span><small>林小满 · 产品经理</small></span></label>
+          </article>
+        </div>
+        <p class="footnote">勾选任务后，所属项目进度条会立即更新；这是工作区与项目导览联动的原型示意。</p>
+      </section>
+
+      <!-- 人才库 -->
+      <section class="view" id="view-talent" role="tabpanel" aria-labelledby="tab-talent">
+        <div class="view-head">
+          <div><div class="kicker">Talent pool</div><h1>人才库</h1><p class="sub">按姓名、技能或部门检索；在职状态与技能等级一屏可读。</p></div>
+        </div>
+        <div class="talent-toolbar">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <input id="talent-search" placeholder="搜索姓名或技能…" aria-label="搜索人才">
+          </label>
+          <div class="dept-chips" id="dept-chips">
+            <button class="dept-chip on" type="button" data-dept="all">全部</button>
+            <button class="dept-chip" type="button" data-dept="算法">算法</button>
+            <button class="dept-chip" type="button" data-dept="研发">研发</button>
+            <button class="dept-chip" type="button" data-dept="产品">产品</button>
+            <button class="dept-chip" type="button" data-dept="设计">设计</button>
+          </div>
+          <span class="talent-count" id="talent-count">6 / 6 人</span>
+        </div>
+        <div class="talent-grid" id="talent-grid">
+          <article class="talent" data-dept="产品" data-text="林小满 产品 需求分析 用户研究 验收">
+            <div class="talent-top"><span class="avatar a">林</span><div class="member-id"><b>林小满</b><span>产品经理 · 产品部</span></div><span class="avail">可用</span></div>
+            <div class="skill-chips"><span class="skill">需求分析<b>4</b></span><span class="skill">用户研究<b>3</b></span><span class="skill">验收<b>4</b></span></div>
+            <div class="talent-meta"><span>当前项目 2</span><span>容量 60%</span></div>
+          </article>
+          <article class="talent" data-dept="研发" data-text="沈亦 前端 React TypeScript 性能优化">
+            <div class="talent-top"><span class="avatar b">沈</span><div class="member-id"><b>沈亦</b><span>前端工程师 · 研发部</span></div><span class="avail">可用</span></div>
+            <div class="skill-chips"><span class="skill">React<b>4</b></span><span class="skill">TypeScript<b>3</b></span><span class="skill">性能优化<b>3</b></span></div>
+            <div class="talent-meta"><span>当前项目 1</span><span>容量 75%</span></div>
+          </article>
+          <article class="talent" data-dept="研发" data-text="韩东 后端 Java 系统设计 权限">
+            <div class="talent-top"><span class="avatar c">韩</span><div class="member-id"><b>韩东</b><span>后端工程师 · 研发部</span></div><span class="avail">可用</span></div>
+            <div class="skill-chips"><span class="skill">Java<b>5</b></span><span class="skill">系统设计<b>4</b></span><span class="skill">权限模型<b>4</b></span></div>
+            <div class="talent-meta"><span>当前项目 1</span><span>容量 70%</span></div>
+          </article>
+          <article class="talent" data-dept="算法" data-text="白露 算法 数据 指标 SQL">
+            <div class="talent-top"><span class="avatar d">白</span><div class="member-id"><b>白露</b><span>算法工程师 · 算法部</span></div><span class="avail">可用</span></div>
+            <div class="skill-chips"><span class="skill">算法设计<b>4</b></span><span class="skill">SQL<b>4</b></span><span class="skill">指标口径<b>3</b></span></div>
+            <div class="talent-meta"><span>当前项目 1</span><span>容量 65%</span></div>
+          </article>
+          <article class="talent" data-dept="设计" data-text="周予 设计 Figma 交互 视觉">
+            <div class="talent-top"><span class="avatar a">周</span><div class="member-id"><b>周予</b><span>交互设计师 · 设计部</span></div><span class="avail">可用</span></div>
+            <div class="skill-chips"><span class="skill">Figma<b>4</b></span><span class="skill">交互设计<b>4</b></span><span class="skill">视觉<b>3</b></span></div>
+            <div class="talent-meta"><span>当前项目 1</span><span>容量 55%</span></div>
+          </article>
+          <article class="talent" data-dept="研发" data-text="许知 测试 QA 自动化 质量">
+            <div class="talent-top"><span class="avatar b">许</span><div class="member-id"><b>许知</b><span>测试工程师 · 质量部</span></div><span class="avail">忙碌</span></div>
+            <div class="skill-chips"><span class="skill">自动化测试<b>4</b></span><span class="skill">质量体系<b>3</b></span><span class="skill">接口测试<b>4</b></span></div>
+            <div class="talent-meta"><span>当前项目 2</span><span>容量 90%</span></div>
+          </article>
+        </div>
+        <p class="footnote" id="talent-empty" style="display:none">没有匹配的人才，试试清空关键词或切换部门。</p>
+      </section>
+
+      <!-- 组织架构 -->
+      <section class="view" id="view-org" role="tabpanel" aria-labelledby="tab-org">
+        <div class="view-head">
+          <div><div class="kicker">Organization</div><h1>组织架构</h1><p class="sub">部门、团队与成员归属；跨团队借调可以在这里直接调整。</p></div>
+          <div class="view-actions"><span class="demo-pill">1 个组织 · 4 个部门</span></div>
+        </div>
+        <div class="org-canvas">
+          <div class="dept"><h3><i style="background:#8c9a90"></i>算法部</h3><div class="org-person"><span class="avatar d">白</span>白露<small>算法工程师</small></div><div class="org-person"><span class="avatar c">韩</span>韩东<small>兼 · 后端</small></div></div>
+          <div class="dept"><h3><i style="background:#7d8ca0"></i>研发部</h3><div class="org-person"><span class="avatar b">沈</span>沈亦<small>前端</small></div><div class="org-person"><span class="avatar c">韩</span>韩东<small>后端</small></div><div class="org-person"><span class="avatar b">许</span>许知<small>测试</small></div></div>
+          <div class="dept"><h3><i style="background:#9b8c9f"></i>产品部</h3><div class="org-person"><span class="avatar a">林</span>林小满<small>产品经理</small></div><div class="org-person"><span class="avatar a">顾</span>顾言<small>产品经理</small></div></div>
+          <div class="dept"><h3><i style="background:#ae9478"></i>设计部</h3><div class="org-person"><span class="avatar a">周</span>周予<small>交互设计</small></div><div class="org-person"><span class="avatar d">叶</span>叶澄<small>视觉设计</small></div></div>
+        </div>
+        <p class="footnote">组织架构在原型中为静态示意；正式插件支持把成员拖到不同团队并即时更新归属。</p>
+      </section>
+
+      <!-- 人才匹配 -->
+      <section class="view" id="view-match" role="tabpanel" aria-labelledby="tab-match">
+        <div class="view-head">
+          <div><div class="kicker">Team matching</div><h1>人才匹配</h1><p class="sub">从基础团队出发，只补足缺口；结果只有一组最佳团队。</p></div>
+        </div>
+        <div class="match-layout">
+          <aside class="plan">
+            <h2>当前项目需求</h2>
+            <p class="sub">企业知识库 Agent 项目组 · 目标 5 人</p>
+            <div class="field"><label>项目名称</label><input value="企业知识库 Agent 项目组" readonly></div>
+            <div class="field"><label>技能要求</label>
+              <div class="req-list">
+                <div class="req-line"><span>需求分析</span><b>≥Lv.4 · Ⅲ</b></div>
+                <div class="req-line"><span>React</span><b>≥Lv.3 · Ⅱ</b></div>
+                <div class="req-line"><span>Java</span><b>≥Lv.4 · Ⅲ</b></div>
+                <div class="req-line"><span>算法设计</span><b>≥Lv.4 · Ⅱ</b></div>
+              </div>
+            </div>
+            <div class="base-label"><span>基础团队</span><b>4 人</b></div>
+            <div class="base-list" id="match-base"></div>
+            <button class="btn primary" type="button" id="run-match" style="width:100%;height:33px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r=".8" fill="currentColor" stroke="none"/></svg>
+              开始匹配
+            </button>
+            <p class="footnote" style="margin-top:9px">匹配从基础团队出发；覆盖足够时不增人，不足时只补缺口。</p>
+          </aside>
+          <div>
+            <div class="empty-result" id="match-empty"><b>点击「开始匹配」查看推荐团队</b>会从整个组织里评估组合，并优先使用基础团队。</div>
+            <div class="match-result hidden" id="match-result">
+              <div class="result-card">
+                <div class="result-head">
+                  <div><div class="kicker">Best team · 最佳团队</div><h2>4 人 + 1 个缺口</h2></div>
+                  <div class="score"><b>86</b><span>匹配分</span></div>
+                </div>
+                <div class="result-meta"><span class="meta-chip">基础 4 人</span><span class="meta-chip">新增 0 人</span><span class="meta-chip">覆盖 78%</span><span class="meta-chip">目标 5 人</span></div>
+                <div class="result-members" id="match-members"></div>
+                <div class="match-gap"><b>欠缺算法工程师</b><br>算法设计 ≥Lv.4 · 当前团队最高 Lv.2。可由白露补位，但需先调整其项目容量。</div>
+              </div>
+              <div class="result-card" style="padding:13px">
+                <div class="result-head" style="margin-bottom:4px"><div><div class="kicker">Why this team</div><h2 style="font-size:13px">为什么是这组</h2></div></div>
+                <p class="sub" style="margin:0">需求、前端、后端已覆盖；算法能力尚未达到最低等级，因此显示为缺口，而不是用低等级成员填充分数。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="footnote">点击「开始匹配」可查看结果；原型中的基础团队与匹配分是示例，不连接真实员工数据。</p>
+      </section>
+    </div>
+  </main>
+
+  <!-- 需求编辑弹窗 -->
+  <div class="modal-scrim" id="demand-modal" role="dialog" aria-modal="true" aria-labelledby="demand-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div><h2 id="demand-title">编辑当前项目需求</h2><p>修改后会更新项目导览与匹配条件。</p></div>
+        <button class="modal-close" type="button" data-close="demand-modal" aria-label="关闭">✕</button>
+      </div>
+      <div class="field"><label for="demand-name">项目名称</label><input id="demand-name" value="企业知识库 Agent 项目组"></div>
+      <div class="field"><label for="demand-size">目标人数</label><input id="demand-size" type="number" min="2" max="8" value="5"></div>
+      <div class="field"><label for="demand-skills">技能要求（每行一个，格式：技能名 ≥ Lv.等级）</label><textarea id="demand-skills">需求分析 ≥ Lv.4
+React ≥ Lv.3
+Java ≥ Lv.4
+算法设计 ≥ Lv.4</textarea></div>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close="demand-modal">取消</button>
+        <button class="btn primary" type="button" id="demand-save">保存并同步需求池</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 预警详情弹窗 -->
+  <div class="modal-scrim" id="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alert-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div><h2 id="alert-title">项目预警</h2><p id="alert-sub">点击条目可回到项目进度</p></div>
+        <button class="modal-close" type="button" data-close="alert-modal" aria-label="关闭">✕</button>
+      </div>
+      <div class="alert-detail" id="alert-detail"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const projects = {
+      kb: {
+        title: '企业知识库 Agent 项目组',
+        short: '企业知识库 Agent',
+        status: '进行中',
+        size: 5,
+        coverage: 78,
+        skills: [
+          { name: '需求分析', min: 4, weight: 3 },
+          { name: 'React', min: 3, weight: 2 },
+          { name: 'Java', min: 4, weight: 3 },
+          { name: '算法设计', min: 4, weight: 2 },
+        ],
+        team: [
+          { name: '林小满', role: '产品经理', initial: '林', tone: 'a' },
+          { name: '沈亦', role: '前端工程师', initial: '沈', tone: 'b' },
+          { name: '韩东', role: '后端工程师', initial: '韩', tone: 'c' },
+          { name: '白露', role: '算法工程师', initial: '白', tone: 'd' },
+        ],
+        gap: { role: '算法工程师', skill: '算法设计', min: 4, best: 2 },
+        stats: { projects: 6, active: 4, avg: 64, alerts: 4 },
+        alerts: { blockers: 2, difficulties: 1, changes: 1 },
+        progress: [
+          { name: '接口联调与验收', percent: 64, meta: '6 / 10 项' },
+          { name: '权限与数据隔离', percent: 48, meta: '4 / 8 项' },
+          { name: '产品验收校核', percent: 80, meta: '4 / 5 项' },
+        ],
+        details: {
+          blockers: ['权限开通等待审批，接口联调被阻塞。', '测试环境缺少知识库样本，验收延期。'],
+          difficulties: ['指标口径尚未统一，成果数据暂时无法对齐。'],
+          changes: ['下轮增加数据工程师，缩减首期报表范围。'],
+        },
+        sub: '目标 5 人 · 需求覆盖 78% · 产品验收 林小满',
+      },
+      note: {
+        title: '三秒记',
+        short: '三秒记',
+        status: '进行中',
+        size: 4,
+        coverage: 66,
+        skills: [
+          { name: '产品设计', min: 4, weight: 3 },
+          { name: 'React', min: 3, weight: 3 },
+          { name: '数据分析', min: 3, weight: 2 },
+        ],
+        team: [
+          { name: '林小满', role: '产品经理', initial: '林', tone: 'a' },
+          { name: '沈亦', role: '前端工程师', initial: '沈', tone: 'b' },
+          { name: '白露', role: '数据工程师', initial: '白', tone: 'd' },
+        ],
+        gap: { role: '测试工程师', skill: '自动化测试', min: 3, best: 0 },
+        stats: { projects: 3, active: 2, avg: 48, alerts: 2 },
+        alerts: { blockers: 1, difficulties: 1, changes: 2 },
+        progress: [
+          { name: '指标口径统一', percent: 72, meta: '3 / 4 项' },
+          { name: '移动端性能优化', percent: 48, meta: '2 / 5 项' },
+          { name: '首轮成果复盘', percent: 24, meta: '1 / 4 项' },
+        ],
+        details: {
+          blockers: ['移动端首屏加载超过 3 秒，影响体验验收。'],
+          difficulties: ['指标口径存在分歧，数据分析结果无法复用。'],
+          changes: ['增加自定义筛选；下轮补充测试工程师。'],
+        },
+        sub: '目标 4 人 · 覆盖 66% · 产品验收 顾言',
+      },
+    };
+    let activeProject = 'kb';
+    let currentView = new URLSearchParams(location.search).get('view') || 'guide';
+    const reqPool = [
+      { name: '需求分析', min: 4, weight: 3, source: '企业知识库 Agent' },
+      { name: 'React', min: 3, weight: 2, source: '企业知识库 Agent' },
+      { name: 'Java', min: 4, weight: 3, source: '企业知识库 Agent' },
+      { name: '算法设计', min: 4, weight: 2, source: '企业知识库 Agent' },
+      { name: '产品设计', min: 4, weight: 3, source: '三秒记' },
+      { name: '数据分析', min: 3, weight: 2, source: '三秒记' },
+      { name: '自动化测试', min: 3, weight: 2, source: '三秒记' },
+      { name: '用户研究', min: 3, weight: 1, source: '通用' },
+    ];
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const avatars = { 林: 'a', 沈: 'b', 韩: 'c', 白: 'd', 周: 'a', 许: 'b' };
+    const tone = name => avatars[name.slice(0, 1)] || 'a';
+
+    function setView(view) {
+      const target = $(`#view-${view}`) ? view : 'guide';
+      currentView = target;
+      $$('.tab').forEach(tab => {
+        const on = tab.dataset.view === target;
+        tab.setAttribute('aria-selected', String(on));
+        tab.setAttribute('tabindex', on ? '0' : '-1');
+      });
+      $$('.view').forEach(panel => panel.classList.toggle('on', panel.id === `view-${target}`));
+      const url = new URL(location.href);
+      url.searchParams.set('view', target);
+      try { history.replaceState(null, '', url); } catch (error) { /* file preview may restrict history */ }
+      $('.app-body').scrollTop = 0;
+    }
+
+    function renderGuide() {
+      const project = projects[activeProject];
+      $('#guide-title').textContent = project.title;
+      $('#guide-sub').textContent = project.sub;
+      $('#guide-hero-title').textContent = project.title;
+      $('#guide-status').textContent = project.status;
+      $('#guide-hero-sub').textContent = `目标 ${project.size} 人 · 覆盖 ${project.coverage}% · ${project.skills.length} 项技能要求`;
+      $('#guide-team-count').textContent = `${project.team.length} 人`;
+      $('#guide-skills').innerHTML = project.skills.map(skill => `<span class="skill">${esc(skill.name)}<b>≥Lv.${skill.min}</b></span>`).join('');
+      $('#guide-team').innerHTML = project.team.map(member => `<div class="member"><span class="avatar ${tone(member.initial)}">${esc(member.initial)}</span><div class="member-id"><b>${esc(member.name)}</b><span>${esc(member.role)}</span></div></div>`).join('');
+      $('#guide-gap').innerHTML = project.gap
+        ? `<div class="gap-box"><b>欠缺${esc(project.gap.role)}</b><br>${esc(project.gap.skill)} ≥Lv.${project.gap.min} · 当前最高 Lv.${project.gap.best}</div>`
+        : '<div class="covered">团队已覆盖全部需求</div>';
+      $$('#guide-stats [data-stat]').forEach(node => { node.textContent = project.stats[node.dataset.stat] + (node.dataset.stat === 'avg' ? '%' : ''); });
+      $('#guide-progress-meta').textContent = `平均 ${project.stats.avg}%`;
+      $('#guide-progress').innerHTML = project.progress.map(item => `<div class="progress-item"><span class="name">${esc(item.name)}</span><div class="mini-track"><i style="width:${item.percent}%"></i></div><span class="meta">${esc(item.meta)}</span><b>${item.percent}%</b></div>`).join('');
+      $('#guide-alert-matrix').innerHTML = `<div class="alert-row head"><span>项目</span><span>卡点</span><span>难点</span><span>变更</span></div>
+        <div class="alert-row"><span class="p">${esc(project.short)}</span>
+          <button class="alert-cell" data-alert="blockers" data-kind="blockers" ${project.alerts.blockers ? '' : 'disabled'}>${project.alerts.blockers || '—'}</button>
+          <button class="alert-cell" data-alert="difficulties" data-kind="difficulties" ${project.alerts.difficulties ? '' : 'disabled'}>${project.alerts.difficulties || '—'}</button>
+          <button class="alert-cell" data-alert="changes" data-kind="changes" ${project.alerts.changes ? '' : 'disabled'}>${project.alerts.changes || '—'}</button>
+        </div>`;
+      const labels = { blockers: '卡点', difficulties: '难点', changes: '变更点' };
+      $('#guide-alert-summary').innerHTML = Object.keys(labels).map(kind => {
+        const count = project.alerts[kind];
+        const text = project.details[kind]?.[0] || '暂无';
+        return `<button type="button" data-alert="${kind}" ${count ? '' : 'disabled'}><strong>${labels[kind]} · ${count}</strong><span>${esc(text)}</span></button>`;
+      }).join('');
+    }
+
+    function openAlert(kind) {
+      const project = projects[activeProject];
+      const labels = { blockers: '卡点', difficulties: '难点', changes: '变更点' };
+      const items = project.details[kind] || [];
+      $('#alert-title').textContent = `${project.short} · ${labels[kind]}`;
+      $('#alert-sub').textContent = `${items.length} 条预警 · 示例数据`;
+      $('#alert-detail').innerHTML = items.length
+        ? items.map((item, index) => `<div class="alert-detail-item"><b>#${index + 1} · ${labels[kind]}</b>${esc(item)}</div>`).join('')
+        : '<p class="sub">当前没有该类预警。</p>';
+      $('#alert-modal').classList.add('on');
+    }
+
+    function openDemand() {
+      const project = projects[activeProject];
+      $('#demand-name').value = project.title;
+      $('#demand-size').value = project.size;
+      $('#demand-skills').value = project.skills.map(skill => `${skill.name} ≥ Lv.${skill.min}`).join('\n');
+      $('#demand-modal').classList.add('on');
+    }
+
+    function closeModal(id) {
+      $('#' + id).classList.remove('on');
+    }
+
+    function toast(message) {
+      const node = $('#toast');
+      node.textContent = message;
+      node.classList.add('on');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => node.classList.remove('on'), 2200);
+    }
+
+    function saveDemand() {
+      const project = projects[activeProject];
+      const name = $('#demand-name').value.trim() || project.title;
+      const size = Math.max(2, Math.min(8, Number($('#demand-size').value) || project.size));
+      const parsed = $('#demand-skills').value.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+        const match = line.match(/^(.+?)(?:\s*[≥>=]+\s*Lv?\.?\s*(\d))?$/i);
+        return match ? { name: match[1].trim(), min: Number(match[2] || 3), weight: 2 } : null;
+      }).filter(Boolean);
+      if (!parsed.length) { toast('至少保留一项技能需求'); return; }
+      project.title = name;
+      project.size = size;
+      project.skills = parsed;
+      project.sub = `目标 ${size} 人 · 需求覆盖 ${project.coverage}% · 示例团队`;
+      parsed.forEach(skill => {
+        const existing = reqPool.find(item => item.name === skill.name);
+        if (existing) { existing.min = skill.min; existing.weight = skill.weight; }
+        else reqPool.push({ name: skill.name, min: skill.min, weight: skill.weight, source: name });
+      });
+      renderGuide();
+      renderReq();
+      closeModal('demand-modal');
+      toast('需求已保存，并同步到需求池');
+    }
+
+    function renderReq() {
+      $('#req-count').textContent = `${reqPool.length} 项需求`;
+      $('#req-body').innerHTML = reqPool.map((item, index) => `<div class="req-tr"><span class="name">${esc(item.name)}</span><span>Lv.${item.min}</span><span class="muted">权重 ${item.weight}</span><span class="muted">${esc(item.source)}</span><span class="actions"><button class="icon-btn" type="button" data-remove-req="${index}" aria-label="删除 ${esc(item.name)}">✕</button></span></div>`).join('');
+    }
+
+    function addReq() {
+      const input = $('#req-input');
+      const name = input.value.trim();
+      if (!name) { input.focus(); return; }
+      if (reqPool.some(item => item.name === name)) { toast('需求已存在'); return; }
+      reqPool.push({ name, min: 3, weight: 2, source: '原型新增' });
+      input.value = '';
+      renderReq();
+      toast(`已添加需求：${name}`);
+    }
+
+    function runMatch() {
+      const button = $('#run-match');
+      button.disabled = true;
+      button.textContent = '评估团队组合…';
+      setTimeout(() => {
+        button.disabled = false;
+        button.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r=".8" fill="currentColor" stroke="none"/></svg>重新匹配';
+        $('#match-empty').classList.add('hidden');
+        $('#match-result').classList.remove('hidden');
+        const project = projects.kb;
+        $('#match-members').innerHTML = project.team.map(member => `<div class="result-member"><span class="avatar ${tone(member.initial)}">${esc(member.initial)}</span><div class="member-id"><b>${esc(member.name)}</b><span>${esc(member.role)}</span></div><span class="tag base">基础</span></div>`).join('');
+        toast('已生成一组最佳团队');
+      }, 900);
+    }
+
+    function filterTalent() {
+      const query = $('#talent-search').value.trim().toLowerCase();
+      const dept = $('.dept-chip.on').dataset.dept;
+      let visible = 0;
+      $$('#talent-grid .talent').forEach(card => {
+        const text = card.dataset.text.toLowerCase() + ' ' + card.dataset.dept;
+        const match = (!query || text.includes(query)) && (dept === 'all' || card.dataset.dept === dept);
+        card.style.display = match ? '' : 'none';
+        if (match) visible += 1;
+      });
+      $('#talent-count').textContent = `${visible} / ${$$('#talent-grid .talent').length} 人`;
+      $('#talent-empty').style.display = visible ? 'none' : '';
+    }
+
+    function syncWorkspace(checkbox) {
+      const project = checkbox.closest('.ws-project');
+      const tasks = $$('.task', project);
+      const done = tasks.filter(task => $('input', task).checked).length;
+      const percent = Math.round(done / tasks.length * 100);
+      $('.ws-progress i', project).style.width = percent + '%';
+      $('.ws-progress b', project).textContent = percent + '%';
+      tasks.forEach(task => task.classList.toggle('done', $('input', task).checked));
+    }
+
+    // events
+    $$('.tab').forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
+    $$('[data-view-jump]').forEach(button => button.addEventListener('click', () => setView(button.dataset.viewJump)));
+    $('#project-select').addEventListener('change', event => { activeProject = event.target.value; renderGuide(); });
+    $('#guide-alert-matrix').addEventListener('click', event => {
+      const button = event.target.closest('[data-alert]');
+      if (button) openAlert(button.dataset.alert);
+    });
+    $('#guide-alert-summary').addEventListener('click', event => {
+      const button = event.target.closest('[data-alert]');
+      if (button) openAlert(button.dataset.alert);
+    });
+    $$('[data-open="demand"]').forEach(button => button.addEventListener('click', openDemand));
+    $$('[data-close="demand-modal"]').forEach(button => button.addEventListener('click', () => closeModal('demand-modal')));
+    $$('[data-close="alert-modal"]').forEach(button => button.addEventListener('click', () => closeModal('alert-modal')));
+    $$('.modal-scrim').forEach(scrim => scrim.addEventListener('click', event => { if (event.target === scrim) closeModal(scrim.id); }));
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') $$('.modal-scrim.on').forEach(scrim => closeModal(scrim.id)); });
+    $('#demand-save').addEventListener('click', saveDemand);
+    $('#req-add').addEventListener('click', addReq);
+    $('#req-input').addEventListener('keydown', event => { if (event.key === 'Enter') addReq(); });
+    $('#req-body').addEventListener('click', event => {
+      const button = event.target.closest('[data-remove-req]');
+      if (!button) return;
+      reqPool.splice(Number(button.dataset.removeReq), 1);
+      renderReq();
+      toast('已移除需求');
+    });
+    $('#run-match').addEventListener('click', runMatch);
+    $('#talent-search').addEventListener('input', filterTalent);
+    $('#dept-chips').addEventListener('click', event => {
+      const chip = event.target.closest('[data-dept]');
+      if (!chip) return;
+      $$('.dept-chip').forEach(item => item.classList.toggle('on', item === chip));
+      filterTalent();
+    });
+    $$('.ws-project').forEach(project => {
+      $$('.task input', project).forEach(checkbox => {
+        checkbox.addEventListener('change', () => syncWorkspace(checkbox));
+      });
+      syncWorkspace($('input', project));
+    });
+
+    // base team and initial data
+    $('#match-base').innerHTML = projects.kb.team.map(member => `<div class="member"><span class="avatar ${tone(member.initial)}">${esc(member.initial)}</span><div class="member-id"><b>${esc(member.name)}</b><span>${esc(member.role)}</span></div><span class="tag base">基础</span></div>`).join('');
+    renderGuide();
+    renderReq();
+    setView(currentView);
+    filterTalent();
+  </script>
+</body>
+</html>

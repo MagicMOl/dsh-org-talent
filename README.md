@@ -1,6 +1,8 @@
 # Org Talent Match · 组织人才匹配
 
 > 在线项目页 / Project page: https://MagicMOl.github.io/dsh-org-talent/
+>
+> 交互原型 / Interactive prototype: https://MagicMOl.github.io/dsh-org-talent/prototype/
 
 A DeepSeek Harness plugin that puts organization-wide employee matching in the left sidebar: a project guide with editable project requirements, searchable progress, outcomes and alerts; a reusable requirement pool; a lightweight desktop memo that feeds project feedback; a workspace with assigned project tasks connected to DSH conversations; a searchable talent pool; an org chart; and team recommendations scored from organization-wide candidates.
 

@@ -216,6 +216,11 @@
     .stat{padding:16px 18px;border-radius:14px;border:1px solid rgba(37,38,42,.10);background:rgba(255,255,255,.34);display:flex;flex-direction:column;gap:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 24px rgba(35,36,40,.035)}
     .stat b{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.03em}
     .stat span{font-size:10.5px;color:var(--faint);letter-spacing:.03em}
+    .prototype-band{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:18px;padding:18px 20px;border-radius:18px;border:1px solid rgba(37,38,42,.10);background:rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.58),0 10px 30px rgba(35,36,40,.035);backdrop-filter:blur(18px)}
+    .prototype-band .kicker{margin-bottom:3px}
+    .prototype-band h2{font-size:22px;margin-bottom:3px}
+    .prototype-band p{font-size:12px;line-height:1.7;color:var(--muted);margin:0;max-width:560px}
+    .prototype-band .btn{flex:none}
     .section{padding:92px 0 0}
     .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
     .kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);margin-bottom:8px}
@@ -292,6 +297,7 @@
       .nav-links{display:none}
       .bento .span7,.bento .span5{grid-column:span 6}
       .stats{grid-template-columns:repeat(2,1fr)}
+      .prototype-band{align-items:flex-start;flex-direction:column;gap:14px}
       .design,.install{grid-template-columns:1fr}
       .install{padding:24px}
     }
@@ -339,6 +345,7 @@
       </a>
       <nav class="nav-links" aria-label="页面导航">
         <a href="#features">能力</a>
+        <a href="prototype/">原型</a>
         <a href="#workflow">工作流</a>
         <a href="#design">设计</a>
         <a href="#install">安装</a>
@@ -360,13 +367,13 @@
           <h1>把组织能力，<br>放进<em>项目现场</em>。</h1>
           <p class="lede">Org Talent Match 把需求、匹配、立项、任务和反馈收进 DSH 左侧栏。<strong>不是一张人才表</strong>，而是一条从组织能力到项目成果的完整链路。</p>
           <div class="actions">
-            <a class="btn primary" href="#install">
+            <a class="btn primary" href="prototype/">
+              打开交互原型
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </a>
+            <a class="btn" href="#install">
               安装插件
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
-            </a>
-            <a class="btn" href="https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.20.0" target="_blank" rel="noreferrer">
-              查看 v1.20.0
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </a>
           </div>
           <div class="meta" aria-label="产品特性">
@@ -433,6 +440,18 @@
         <div class="stat"><b>9</b><span>示例团队 / teams</span></div>
         <div class="stat"><b>1</b><span>一组最佳团队 / best team</span></div>
         <div class="stat"><b>6</b><span>核心模块 / modules</span></div>
+      </section>
+
+      <section class="prototype-band reveal" aria-label="交互原型入口">
+        <div class="prototype-band-copy">
+          <div class="kicker">Interactive prototype</div>
+          <h2>不是截图，直接点。</h2>
+          <p>六个页面、项目切换、预警下钻、需求编辑、匹配结果和任务勾选都可以在原型里操作。</p>
+        </div>
+        <a class="btn primary" href="prototype/">
+          打开交互原型
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
       </section>
 
       <section class="section" id="features">

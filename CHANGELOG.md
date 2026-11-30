@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.22.0 — 2026-11-30
+
+- Completed the layout parity pass against the approved prototype, without removing any feature or data:
+  - project guide page now uses the prototype hierarchy: kicker, current project title and concise requirement summary;
+  - every main view has the prototype kicker label above its title;
+  - 人才匹配 now places the base-team panel inside the left plan column, like the prototype, while keeping add/clear/use-current controls;
+  - best-team result is the first block in the right column; the project team panel moves below it instead of disappearing;
+  - tab count badges are retained, styled as quiet counters;
+  - all existing history, project, acceptance, feedback, requirement and organization information remains available.
+
 ## 1.21.0 — 2026-11-30
 
 - Synced the plugin UI with the approved standalone prototype:

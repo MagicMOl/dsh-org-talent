@@ -98,6 +98,7 @@ window.__ModuleLoader__.load({
         'guide.kicker': '项目总览',
         'guide.hint': '从项目需求出发，查看当前团队、项目进度与预警。',
         'guide.current': '当前项目需求',
+        'guide.kicker': '项目导览 · PROJECT GUIDE',
         'guide.requirements': '{n} 项技能需求 · 目标 {size} 人',
         'guide.topRequirement': '最高优先级需求',
         'guide.weight': '权重 {n}',
@@ -620,6 +621,7 @@ window.__ModuleLoader__.load({
         'guide.kicker': 'Project overview',
         'guide.hint': 'Start from the project need and review the current team, project progress and alerts.',
         'guide.current': 'Current project need',
+        'guide.kicker': 'PROJECT GUIDE',
         'guide.requirements': '{n} skill requirements · target {size} people',
         'guide.topRequirement': 'Highest-priority requirement',
         'guide.weight': 'weight {n}',
@@ -4455,6 +4457,7 @@ window.__ModuleLoader__.load({
       const talentView = h('div', { className: 'ot-pane ot-wb' },
         h('div', { className: 'ot-page-head' },
           h('div', null,
+            h('div', { className: 'ot-page-kicker' }, 'TALENT POOL'),
             h('h2', { className: 'ot-page-title' }, t('talent.title')),
             h('p', { className: 'ot-page-sub' }, t('talent.hint'))),
           h('div', { className: 'ot-page-actions' },
@@ -5032,8 +5035,9 @@ window.__ModuleLoader__.load({
       const projectView = h('div', { className: 'ot-pane ot-guide' },
         h('div', { className: 'ot-page-head' },
           h('div', null,
-            h('h2', { className: 'ot-page-title' }, t('guide.title')),
-            h('p', { className: 'ot-page-sub' }, t('guide.hint')))),
+            h('div', { className: 'ot-page-kicker' }, t('guide.kicker')),
+            h('h2', { className: 'ot-page-title' }, plan.name || t('match.untitled')),
+            h('p', { className: 'ot-page-sub' }, t('guide.requirements', { n: plan.skills.length, size: plan.size })))),
         h('div', { className: 'ot-guide-hero' },
           h('div', { className: 'ot-guide-hero-main' },
             h('span', { className: 'ot-guide-kicker' }, t('guide.current')),
@@ -5146,6 +5150,7 @@ window.__ModuleLoader__.load({
       const workspaceView = h('div', { className: 'ot-pane ot-workspace' },
         h('div', { className: 'ot-page-head' },
           h('div', null,
+            h('div', { className: 'ot-page-kicker' }, 'WORKSPACE'),
             h('h2', { className: 'ot-page-title' }, t('workspace.title')),
             h('p', { className: 'ot-page-sub' }, t('workspace.hint'))),
           h('span', { className: 'ot-page-count' }, t('workspace.count', { n: workspaceProjects.length }))),
@@ -5209,6 +5214,7 @@ window.__ModuleLoader__.load({
       const poolView = h('div', { className: 'ot-pane ot-pool' },
         h('div', { className: 'ot-page-head' },
           h('div', null,
+            h('div', { className: 'ot-page-kicker' }, 'REQUIREMENT POOL'),
             h('h2', { className: 'ot-page-title' }, t('pool.title')),
             h('p', { className: 'ot-page-sub' }, t('pool.hint'))),
           h('span', { className: 'ot-page-count' }, t('pool.count', { n: requirementPool.length }))),
@@ -5444,6 +5450,46 @@ window.__ModuleLoader__.load({
 
       /* --------------------------------------------------------------- match */
 
+      const baseTeamPanel = h('section', { className: 'ot-base-team ot-block' },
+        h('div', { className: 'ot-base-head' },
+          h('div', null,
+            h('div', { className: 'ot-h3' }, t('base.title')),
+            h('p', { className: 'ot-hint' }, t('base.hint'))),
+          h('span', { className: 'ot-base-count' }, t('base.members', { n: baseTeam.length }))),
+        baseTeam.length
+          ? h('div', { className: 'ot-base-list' }, baseTeam.map(member => h('div', { key: member.id, className: 'ot-base-member' },
+            h(Avatar, { employee: member, size: 24 }),
+            h('div', { className: 'ot-base-member-id' },
+              h('b', null, member.name),
+              h('small', null, member.role)),
+            h('button', {
+              type: 'button',
+              className: 'ot-icon-btn',
+              'aria-label': t('base.remove', { name: member.name }),
+              onClick: () => updateBaseTeam((data.baseTeamIds || []).filter(id => id !== member.id)),
+            }, h(Icon, { name: 'close', size: 12 })))))
+          : h('p', { className: 'ot-hint ot-base-empty' }, t('base.empty')),
+        h('div', { className: 'ot-base-add' },
+          h('select', {
+            className: 'ot-select',
+            value: '',
+            'aria-label': t('base.add'),
+            onChange: event => {
+              if (!event.target.value) return
+              updateBaseTeam([...(data.baseTeamIds || []), event.target.value])
+              event.target.value = ''
+            },
+          },
+            h('option', { value: '' }, t('base.add')),
+            employees.filter(employee => !baseTeam.some(member => member.id === employee.id))
+              .map(employee => h('option', { key: employee.id, value: employee.id }, employee.name + ' · ' + employee.role))),
+          h(Btn, { small: true, onClick: () => updateBaseTeam([]), disabled: !baseTeam.length }, t('base.clear')),
+          topResult ? h(Btn, {
+            small: true,
+            icon: 'users',
+            onClick: () => updateBaseTeam(topResult.team.map(member => member.id)),
+          }, t('base.fromCurrent')) : null))
+
       const planCard = h('section', { className: 'ot-plan ot-block' },
         h('div', { className: 'ot-plan-head' },
           h('div', { className: 'ot-h3' }, t('match.formTitle')),
@@ -5502,6 +5548,7 @@ window.__ModuleLoader__.load({
                   className: 'ot-select ot-select-sm', value: skill.weight,
                   onChange: event => updateSkill(index, { weight: Number(event.target.value) }),
                 }, [1, 2, 3].map(weight => h('option', { key: weight, value: weight }, String(weight)))))))),
+        baseTeamPanel,
         h(Btn, { tone: 'primary', icon: 'target', block: true, onClick: () => run(true), disabled: !plan.skills.length },
           t('match.run')),
         h('div', { className: 'ot-history' },
@@ -5727,48 +5774,7 @@ window.__ModuleLoader__.load({
         setNote(t('base.updated'))
       }
 
-      const baseTeamPanel = h('section', { className: 'ot-base-team ot-block' },
-        h('div', { className: 'ot-base-head' },
-          h('div', null,
-            h('div', { className: 'ot-h3' }, t('base.title')),
-            h('p', { className: 'ot-hint' }, t('base.hint'))),
-          h('span', { className: 'ot-base-count' }, t('base.members', { n: baseTeam.length }))),
-        baseTeam.length
-          ? h('div', { className: 'ot-base-list' }, baseTeam.map(member => h('div', { key: member.id, className: 'ot-base-member' },
-            h(Avatar, { employee: member, size: 24 }),
-            h('div', { className: 'ot-base-member-id' },
-              h('b', null, member.name),
-              h('small', null, member.role)),
-            h('button', {
-              type: 'button',
-              className: 'ot-icon-btn',
-              'aria-label': t('base.remove', { name: member.name }),
-              onClick: () => updateBaseTeam((data.baseTeamIds || []).filter(id => id !== member.id)),
-            }, h(Icon, { name: 'close', size: 12 })))))
-          : h('p', { className: 'ot-hint ot-base-empty' }, t('base.empty')),
-        h('div', { className: 'ot-base-add' },
-          h('select', {
-            className: 'ot-select',
-            value: '',
-            'aria-label': t('base.add'),
-            onChange: event => {
-              if (!event.target.value) return
-              updateBaseTeam([...(data.baseTeamIds || []), event.target.value])
-              event.target.value = ''
-            },
-          },
-            h('option', { value: '' }, t('base.add')),
-            employees.filter(employee => !baseTeam.some(member => member.id === employee.id))
-              .map(employee => h('option', { key: employee.id, value: employee.id }, employee.name + ' · ' + employee.role))),
-          h(Btn, { small: true, onClick: () => updateBaseTeam([]), disabled: !baseTeam.length }, t('base.clear')),
-          topResult ? h(Btn, {
-            small: true,
-            icon: 'users',
-            onClick: () => updateBaseTeam(topResult.team.map(member => member.id)),
-          }, t('base.fromCurrent')) : null))
-
       const resultsPane = h('div', { className: 'ot-results' },
-        baseTeamPanel,
         result
           ? h('div', { className: 'ot-results-inner' },
             h('div', { className: 'ot-results-head' },
@@ -5777,8 +5783,8 @@ window.__ModuleLoader__.load({
                 people: employees.length, pool: result.poolSize, teams: result.evaluated, ms: result.elapsed,
               }))),
             dirty ? h('p', { className: 'ot-hint ot-warn' }, t('match.dirty')) : null,
-            projectPanel,
             result.results.map(renderResult),
+            projectPanel,
           )
           : h('div', { className: 'ot-empty' },
             h(Icon, { name: 'sparkle', size: 30 }),
@@ -5788,6 +5794,7 @@ window.__ModuleLoader__.load({
       const matchView = h('div', { className: 'ot-pane ot-match-page' },
         h('div', { className: 'ot-page-head' },
           h('div', null,
+            h('div', { className: 'ot-page-kicker' }, 'TEAM MATCHING'),
             h('h2', { className: 'ot-page-title' }, t('match.pageTitle')),
             h('p', { className: 'ot-page-sub' }, t('match.pageHint')))),
         h('div', { className: 'ot-match' }, planCard, resultsPane))
@@ -6994,9 +7001,11 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-tab[data-on]::after{content:"";position:absolute;left:9px;right:9px;bottom:-1px;height:2px;border-radius:99px;background:var(--dsw-alias-label-primary)}
 .ot-brand .ot-mark{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border:0;box-shadow:none}
 .ot-brand .ot-mark svg{display:block!important}
-.ot-tab-num{display:none}
+.ot-tab-num{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);color:var(--ot-faint);font-size:9px;line-height:1;text-align:center}
+.ot-tab[data-on] .ot-tab-num{color:var(--ot-muted);background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
 .ot-pane{padding-top:20px}
 .ot-page-title{font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.03em}
+.ot-page-kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ot-faint);font-weight:500;margin-bottom:5px}
 .ot-page-sub{font-size:12px;line-height:1.7;color:var(--ot-muted)}
 .ot-h2{font-size:18px;letter-spacing:-.02em;font-weight:600}
 .ot-h3{font-size:13px;letter-spacing:-.005em;font-weight:600}
@@ -7072,6 +7081,12 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-member-tag,.ot-mini-chip,.ot-pool-badge{border-radius:999px}
 .ot-member-tag{border-color:transparent}
 .ot-plan{width:340px;border-radius:20px;padding:20px}
+.ot-plan .ot-base-team{border:0;border-top:1px solid var(--ot-line);border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;padding:14px 0 0;margin-top:2px;gap:6px}
+.ot-plan .ot-base-head .ot-h3{font-size:13px}
+.ot-plan .ot-base-hint,.ot-plan .ot-base-team .ot-hint{font-size:9.5px;line-height:1.55}
+.ot-plan .ot-base-add{margin-top:2px}
+.ot-plan .ot-base-add .ot-select{min-width:0;height:30px;font-size:10.5px}
+.ot-plan .ot-history{margin-top:14px}
 .ot-plan .ot-h3{font-size:16px;font-weight:600}
 .ot-plan .ot-field-label,.ot-skills-head .ot-field-label{font-size:10px;color:var(--ot-faint)}
 .ot-field{margin-bottom:12px}

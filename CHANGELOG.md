@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.23.0 — 2026-11-30
+
+- Further aligned the project-guide interaction with the prototype:
+  - 编辑需求 and 去人才匹配 actions moved to the page header, matching the prototype action placement;
+  - the hero now shows every skill requirement as a pill, like the prototype, instead of only the top-priority requirement;
+  - page subtitle now includes target size, skill count and current base-team count;
+  - the workspace shortcut and memo remain as secondary header actions rather than being removed.
+- All previous guides, matching, base-team, result, project and history information remains.
+
 ## 1.22.0 — 2026-11-30
 
 - Completed the layout parity pass against the approved prototype, without removing any feature or data:

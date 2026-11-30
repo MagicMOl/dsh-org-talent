@@ -5037,40 +5037,25 @@ window.__ModuleLoader__.load({
           h('div', null,
             h('div', { className: 'ot-page-kicker' }, t('guide.kicker')),
             h('h2', { className: 'ot-page-title' }, plan.name || t('match.untitled')),
-            h('p', { className: 'ot-page-sub' }, t('guide.requirements', { n: plan.skills.length, size: plan.size })))),
+            h('p', { className: 'ot-page-sub' }, t('guide.requirements', { n: plan.skills.length, size: plan.size }) + ' · ' + t('base.members', { n: baseTeam.length }))),
+          h('div', { className: 'ot-page-actions' },
+            h(Btn, { small: true, tone: 'primary', icon: 'edit', onClick: openDemandEditor }, t('demand.edit')),
+            h(Btn, { small: true, icon: 'target', onClick: () => setTab('match') }, guideTop ? t('guide.openMatch') : t('guide.goMatch')),
+            workspaceProjects.length ? h(Btn, { small: true, icon: 'check', onClick: () => setTab('workspace') }, t('workspace.title')) : null,
+            h(Btn, { small: true, icon: 'note', onClick: () => openMemo(projectProgressId || '') }, t('memo.open')))),
         h('div', { className: 'ot-guide-hero' },
           h('div', { className: 'ot-guide-hero-main' },
             h('span', { className: 'ot-guide-kicker' }, t('guide.current')),
             h('div', { className: 'ot-guide-title' }, plan.name || t('match.untitled')),
             h('p', { className: 'ot-guide-desc' }, t('guide.requirements', { n: plan.skills.length, size: plan.size })),
-            topRequirement
-              ? h('div', { className: 'ot-guide-req-block' },
-                h('div', { className: 'ot-guide-req-line' },
-                  h('span', { className: 'ot-guide-req-label' }, t('guide.topRequirement')),
-                  h('span', { className: 'ot-guide-req-main' },
-                    h('b', null, topRequirement.name),
-                    h('span', null, '≥Lv.' + topRequirement.min),
-                    h('small', null, t('guide.weight', { n: topRequirement.weight }))),
-                  plan.skills.length > 1
-                    ? h('button', {
-                      type: 'button',
-                      className: 'ot-link-btn ot-guide-req-toggle',
-                      onClick: () => setShowAllRequirements(previous => !previous),
-                    }, showAllRequirements ? t('guide.hideAll') : t('guide.showAll', { n: plan.skills.length }))
-                    : null),
-                showAllRequirements
-                  ? h('div', { className: 'ot-chip-wrap ot-guide-all-reqs' },
-                    sortedRequirements.map(skill => h('span', { key: skill.name, className: 'ot-mini-chip' }, skill.name + ' ≥' + skill.min)))
-                  : null)
-              : h('p', { className: 'ot-hint' }, t('match.reqEmpty')),
-            h('div', { className: 'ot-guide-actions' },
-              h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => setTab('match') },
-                guideTop ? t('guide.openMatch') : t('guide.goMatch')),
-              h(Btn, { small: true, icon: 'edit', onClick: openDemandEditor }, t('demand.edit')),
-              workspaceProjects.length
-                ? h(Btn, { small: true, icon: 'check', onClick: () => setTab('workspace') }, t('workspace.title'))
-                : null,
-              h(Btn, { small: true, icon: 'note', onClick: () => openMemo(projectProgressId || '') }, t('memo.open')))),
+            plan.skills.length
+              ? h('div', { className: 'ot-chip-wrap ot-guide-skill-strip' },
+                plan.skills.map(skill => h('span', {
+                  key: skill.name,
+                  className: 'ot-mini-chip',
+                  title: t('guide.weight', { n: skill.weight }),
+                }, skill.name + ' ≥Lv.' + skill.min)))
+              : h('p', { className: 'ot-hint' }, t('match.reqEmpty'))),
           h('div', { className: 'ot-guide-hero-side' },
             guideTop ? h(React.Fragment, null,
               h('span', { className: 'ot-guide-side-label' }, t('guide.defaultTeam')),
@@ -7010,6 +6995,8 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-h2{font-size:18px;letter-spacing:-.02em;font-weight:600}
 .ot-h3{font-size:13px;letter-spacing:-.005em;font-weight:600}
 .ot-guide-title{font-size:22px;font-weight:600;letter-spacing:-.03em}
+.ot-guide-skill-strip{margin-top:12px;gap:6px}
+.ot-guide-skill-strip .ot-mini-chip{border:1px solid var(--ot-line);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 36%,transparent);border-radius:999px;padding:4px 9px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
 .ot-guide-edit,.ot-guide-score b{font-variant-numeric:tabular-nums}
 .ot-guide-score b{font-size:40px;line-height:1.1;font-weight:300;letter-spacing:-.03em;color:var(--dsw-alias-label-primary)}
 .ot-stat{

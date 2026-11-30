@@ -75,32 +75,35 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - Click a task title to create/open its DSH conversation in the current workspace and send the task details (project, owner, status, team, goal).
 - All tasks of one project reuse the same conversation; different projects get separate conversations.
 - The separate status button cycles **待开始 → 进行中 → 已完成** and updates progress without sending another message.
+- Task status is live state: finishing a task updates project progress and, when the matching stage is **自动**, recalculates the best team for the new kickoff/delivery/review stage.
 - Each project card shows members, start date, task assignees and the current status.
 - Workspace projects and tasks persist in this browser; conversation IDs are stored with the project.
 
 ### 人才库 · Talent pool
 
-- Every employee in one roster with role, department/team, level, availability, current skills and skill level.
-- Search by name, role, team or skill; filter by department; show only people with at least 50% availability; sort by name, availability or skill count.
+- Every employee in one roster with role, department/team, level, current skills and skill level.
+- Capacity is normalized to 100% for every employee; no availability filter, leave exception or low-capacity warning is shown.
+- Search by name, role, team or skill; filter by department; sort by name or skill count.
 - A **部门人数分布 / Department headcount** bar chart summarises the roster by department.
 - Open a profile for all skills, strengths, growth areas and current focus.
-- **编辑资料**: edit name, role, level, department, team, availability, city, focus and skills; changes update the talent pool, org chart and future matching.
+- **编辑资料**: edit name, role, level, department, team, city, focus and skills; changes update the talent pool, org chart and future matching.
 - Import/export actions sit beside the **人才库 / Talent pool** title, not in the global header.
-- **新建员工**: create a roster entry with name, role, level, department, team, availability, city, focus and optional skills; duplicates by name are rejected.
+- **新建员工**: create a roster entry with name, role, level, department, team, city, focus and optional skills; duplicates by name are rejected.
 - Open an employee profile to remove them with a two-step confirmation; deletion also removes them from project member lists while keeping task assignee names as history.
 - Import employees from CSV, TSV, JSON, Markdown tables or XLSX (first worksheet) — choose a file or drop it in; text files show a CSV preview before merging. Export the current roster, or restore the sample organization.
-- People are color-coded by department; availability uses success/warning/error states.
+- People are color-coded by department; capacity is fixed at 100%.
 
 ### 组织架构 · Organization
 
 - Department → team tree with headcount.
-- Team roster, availability, skill coverage, and single-point skills held by only one person.
+- Team roster, capacity (100%), skill coverage, and single-point skills held by only one person.
 - **Drag a roster member onto a team** in the left tree to reassign their department/team for organization adjustments.
 - An organization skill matrix (skills × teams) to see where capability is concentrated.
 
 ### 人才匹配 · Team matching
 
-- Set a project name, team size, maximum people from one team, and required skills with a minimum level and weight.
+- Set a project name, team size, maximum people from one team, project stage, and required skills with a minimum level and weight.
+- Matching now follows the project stage: auto-detected **kickoff / delivery / review** from task statuses, or set manually. The stage re-weights requirements — kickoff favours discovery/PM/design skills, delivery favours build skills, review favours acceptance/data skills.
 - Matching evaluates combinations of people across the organization and returns **one best team**:
   **coverage 55% + depth 13% + availability 12% + balance 12% + synergy 8%**.
 - The best team shows the score, per-requirement owner, capability gaps, single-point dependencies, department mix, remaining team capacity after the draw, and backup candidates.
@@ -110,18 +113,15 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 
 ## Capability advice · 能力建设建议
 
-Every single-point risk and missing requirement gets a concrete way forward:
+Every single-point risk and missing requirement gets a concrete way forward, without mentor-led training:
 
-- **Single point** (only one person reaches the level): the only holder becomes the mentor, the best available teammate becomes the learner, and the plan states the target level and estimated weeks.
-- **Gap** (nobody reaches the required level):
-  - one level short → **skill upgrade** for the closest teammate;
-  - internal mentor available → **mentor-led training**;
-  - no internal mentor → **knowledge plan** plus an external-mentor recommendation;
-  - nobody can take over → **external mentor or hire**.
+- **Single point** (only one person reaches the level): the plan picks the best teammate as the learner and gives the target level and estimated weeks.
+- **Gap** (nobody reaches the required level): a **skill upgrade / training plan** for the closest teammate, or a **knowledge plan** when no learner can be assigned.
 - Each recommendation includes three curated knowledge topics for the skill (33 built-in skills; imported/custom skills fall back to fundamentals, methods and case review).
+- Training plans and **技能资料检索 / skill research** remain available; no mentor recommendation is produced.
 - Advice appears under **组织架构 → 能力建设建议** for the selected team and inside each expanded **智能匹配** result.
 
-单点风险会给出“唯一持有人带教 + 最佳后备 + 目标等级 + 参考周期”；技能缺口会按差距大小和导师可用性，明确建议“技能提升 / 导师带教 / 知识点补充 / 外部导师或招聘”，并附该技能的 3 个知识点。全部为本地规则计算，不调用模型。
+单点风险会给出“最佳后备 + 目标等级 + 参考周期”；技能缺口会给出“技能提升 / 知识点补充”，保留培养计划与资料检索，不再出现导师带教或外部导师建议。全部为本地规则计算，不调用模型。
 
 ## Training plan · 培养计划
 
@@ -131,7 +131,7 @@ Each employee profile has a training planner:
 - **Quick add**: existing employee skills are shown as one-click chips before the skill center is opened.
 - **Combine and remove**: random mix picks 1–3 skills; each skill can be removed or the pool cleared.
 - **Vertical depth first**: the planner starts from the employee's strongest deepenable skill (Lv.3–4). It warns when the selection is lateral (more than one skill), a brand-new skill, or has a foundation below Lv.2, and offers a one-click switch back to vertical depth.
-- A valid vertical plan shows target level, estimated weeks, an internal mentor (or none) and three knowledge topics; plans persist in this browser.
+- A valid vertical plan shows target level, estimated weeks, and three knowledge topics; plans persist in this browser.
 - Advice cards under 组织架构 / 智能匹配 link directly into the employee's training plan.
 
 ## Skill research · 技能资料检索
@@ -147,7 +147,7 @@ Only the search keyword is sent to GitHub; employee names, skills and feedback a
 
 ## Project team · 项目团队
 
-After matching, the **项目团队** module shows the recommended team, goal, covered requirements and availability. **立项并跟踪** saves the team as a local project; **开始工作** creates the workspace project and assigns tasks to members; **记录反馈** opens one paste box whose text is parsed into **成果 / 卡点 / 难点 / 变更点**, with a dated feedback history that also feeds the project alert bar and project outcomes. Feedback and workspace tasks stay in this browser and are kept separately for each distinct goal + member combination.
+After matching, the **项目团队** module shows the recommended team, goal, covered requirements, current stage, task completion and capacity. **立项并跟踪** saves the team as a local project; **开始工作** creates the workspace project and assigns tasks to members; **记录反馈** opens one paste box whose text is parsed into **成果 / 卡点 / 难点 / 变更点**, with a dated feedback history that also feeds the project alert bar and project outcomes. Feedback and workspace tasks stay in this browser and are kept separately for each distinct goal + member combination.
 
 ## How matching works · 匹配方式
 
@@ -187,7 +187,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.24.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.24.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.25.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.25.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

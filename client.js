@@ -83,6 +83,7 @@ window.__ModuleLoader__.load({
         'workspace.chatSent': '已把“{name}”的任务发送到工作区对话。',
         'workspace.chatDraft': '已在工作区打开对话并填入任务信息。',
         'workspace.chatUnavailable': '工作区服务不可用，无法创建对话。',
+        'workspace.syncHint': '任务状态会实时同步到匹配阶段与项目进度。',
         'workspace.chatFailed': '发送任务到工作区对话失败，请重试。',
         'workspace.task.kickoff': '需求对齐与验收标准',
         'workspace.task.deliver': '交付：{skill}（≥Lv.{min}）',
@@ -323,6 +324,16 @@ window.__ModuleLoader__.load({
         'match.resultsHead': '{n} 组推荐团队',
         'match.member': '成员',
         'match.score': '综合分',
+        'match.stage': '项目阶段',
+        'match.stage.auto': '自动',
+        'match.stage.kickoff': '启动期',
+        'match.stage.delivery': '交付期',
+        'match.stage.review': '验收期',
+        'match.stageAuto': '自动识别当前阶段：{stage}',
+        'match.stageHint': '阶段只调整需求权重，不修改需求本身',
+        'match.stageSynced': '任务状态已同步，已按 {stage} 重新计算团队',
+        'match.stageResult': '{stage} · 阶段加权',
+        'match.taskProgress': '任务 {done}/{total} 已完成',
         'match.coverage': '需求覆盖',
         'match.depth': '能力深度',
         'match.availability': '可用产能',
@@ -332,16 +343,16 @@ window.__ModuleLoader__.load({
         'match.gapItem': '{skill}（需 Lv.{min}，最高 Lv.{best}）',
         'match.noGaps': '全部需求技能都有人达到最低等级',
         'advice.section': '能力建设建议',
-        'advice.orgHint': '针对单点风险给出内部提升、知识点与导师带教建议；组织内没有导师时，建议外部导师或招聘。',
-        'advice.matchHint': '按当前团队和组织内可用导师计算，周期为参考值。',
+        'advice.orgHint': '针对单点风险给出内部技能提升与知识点建议，并保留培养计划和资料检索。',
+        'advice.matchHint': '按当前团队和组织内技能分布计算，周期为参考值。',
         'advice.action.upskill': '技能提升',
         'advice.action.mentor': '导师带教',
         'advice.action.knowledge': '知识点补充',
         'advice.action.external': '外部导师/招聘',
         'advice.reason.upskill': '只差 1 级，优先内部提升',
         'advice.reason.mentor': '组织内有导师，优先带教',
-        'advice.reason.knowledge': '暂无内部导师，先补知识点并寻找外部导师',
-        'advice.reason.external': '团队内无人可接替，建议外部导师或招聘',
+        'advice.reason.knowledge': '先补齐知识点，并打开资料检索',
+        'advice.reason.external': '团队内暂时无人可接替，先补知识点或外部招聘',
         'advice.gapDiagnosis': '需 Lv.{min}，团队最高 Lv.{best}',
         'advice.soloDiagnosis': '仅 {name} 达到 Lv.{min}',
         'advice.learnerLabel': '学员',
@@ -370,7 +381,7 @@ window.__ModuleLoader__.load({
         'train.warnFoundation': '基础不足，暂不适合垂直深耕',
         'train.warnFoundationHint': '{skill} 目前 Lv.{level}，垂直深耕建议从 Lv.2 以上开始。',
         'train.max': '已达 Lv.5',
-        'train.maxHint': '{skill} 已是最高等级，建议承担导师或复杂项目。',
+        'train.maxHint': '{skill} 已是最高等级，建议承担复杂项目或分享知识点。',
         'train.target': '目标',
         'train.weeks': '周期',
         'train.mentor': '导师',
@@ -606,6 +617,7 @@ window.__ModuleLoader__.load({
         'workspace.chatSent': 'Sent “{name}” task to the workspace conversation.',
         'workspace.chatDraft': 'Opened the workspace conversation with the task details.',
         'workspace.chatUnavailable': 'Workspace services are unavailable; could not create a conversation.',
+        'workspace.syncHint': 'Task status syncs live to the matching stage and project progress.',
         'workspace.chatFailed': 'Could not send the task to the workspace conversation. Please retry.',
         'workspace.task.kickoff': 'Requirements alignment and acceptance criteria',
         'workspace.task.deliver': 'Deliver: {skill} (≥Lv.{min})',
@@ -846,6 +858,16 @@ window.__ModuleLoader__.load({
         'match.resultsHead': '{n} team options',
         'match.member': 'Member',
         'match.score': 'Score',
+        'match.stage': 'Project stage',
+        'match.stage.auto': 'Auto',
+        'match.stage.kickoff': 'Kickoff',
+        'match.stage.delivery': 'Delivery',
+        'match.stage.review': 'Review',
+        'match.stageAuto': 'Detected current stage: {stage}',
+        'match.stageHint': 'Stage adjusts requirement weights only; requirements stay unchanged',
+        'match.stageSynced': 'Task status synced; team recalculated for {stage}',
+        'match.stageResult': '{stage} · stage-weighted',
+        'match.taskProgress': '{done}/{total} tasks done',
         'match.coverage': 'Coverage',
         'match.depth': 'Depth',
         'match.availability': 'Availability',
@@ -855,16 +877,16 @@ window.__ModuleLoader__.load({
         'match.gapItem': '{skill} (needs Lv.{min}, best Lv.{best})',
         'match.noGaps': 'Every required skill is covered at its minimum level',
         'advice.section': 'Capability plan',
-        'advice.orgHint': 'For single points it recommends internal upskilling, knowledge topics, or mentorship; when no internal mentor exists, consider an external mentor or hire.',
-        'advice.matchHint': 'Based on this team and available internal mentors; durations are estimates.',
+        'advice.orgHint': 'For single points it recommends internal upskilling and knowledge topics, keeping the training plan and resource search.',
+        'advice.matchHint': 'Based on this team and the organization skill mix; durations are estimates.',
         'advice.action.upskill': 'Skill upgrade',
         'advice.action.mentor': 'Mentor-led',
         'advice.action.knowledge': 'Knowledge plan',
         'advice.action.external': 'External mentor',
         'advice.reason.upskill': 'Only one level short; upskill internally first',
         'advice.reason.mentor': 'An internal mentor is available; mentor-led training first',
-        'advice.reason.knowledge': 'No internal mentor yet; cover the knowledge and look for an external mentor',
-        'advice.reason.external': 'Nobody in the team can take over; consider an external mentor or hire',
+        'advice.reason.knowledge': 'Cover the knowledge topics and open resource search first',
+        'advice.reason.external': 'Nobody in the team can take over yet; cover knowledge or hire externally',
         'advice.gapDiagnosis': 'Needs Lv.{min}; team best Lv.{best}',
         'advice.soloDiagnosis': 'Only {name} reaches Lv.{min}',
         'advice.learnerLabel': 'Learner',
@@ -893,7 +915,7 @@ window.__ModuleLoader__.load({
         'train.warnFoundation': 'Foundation too thin for vertical depth',
         'train.warnFoundationHint': '{skill} is Lv.{level}; vertical depth starts from Lv.2 or above.',
         'train.max': 'Already Lv.5',
-        'train.maxHint': '{skill} is at the top level; consider mentoring or a complex project.',
+        'train.maxHint': '{skill} is at the top level; consider a complex project or sharing knowledge.',
         'train.target': 'Target',
         'train.weeks': 'Duration',
         'train.mentor': 'Mentor',
@@ -1225,6 +1247,7 @@ window.__ModuleLoader__.load({
       name: '企业知识库 Agent',
       size: 4,
       maxPerTeam: 2,
+      stage: 'auto',
       skills: [
         { name: '需求分析', min: 3, weight: 3 },
         { name: 'React', min: 3, weight: 2 },
@@ -1282,7 +1305,7 @@ window.__ModuleLoader__.load({
         dept: String(raw.dept || raw['部门'] || '未分组').trim(),
         team: String(raw.team || raw['团队'] || '未分组').trim(),
         level: String(raw.level || raw['职级'] || 'P5').trim(),
-        available: clamp(Number(raw.available ?? raw['可投入'] ?? 80) || 0, 0, 100),
+        available: 100,
         city: String(raw.city || raw['城市'] || '').trim(),
         joined: String(raw.joined || raw['加入'] || '').trim(),
         focus: String(raw.focus || raw['现在在做'] || '').trim(),
@@ -1349,6 +1372,7 @@ window.__ModuleLoader__.load({
         ? raw.tasks.filter(item => item && typeof item === 'object').slice(0, 40).map(item => ({
           id: String(item.id || ''),
           title: String(item.title || '').slice(0, 240),
+          kind: ['kickoff', 'delivery', 'acceptance', 'review'].includes(item.kind) ? item.kind : '',
           assigneeId: String(item.assigneeId || ''),
           assigneeName: String(item.assigneeName || '').slice(0, 80),
           status: ['todo', 'doing', 'done'].includes(item.status) ? item.status : 'todo',
@@ -1387,6 +1411,7 @@ window.__ModuleLoader__.load({
         name: String(raw.name || DEFAULT_PLAN.name),
         size: clamp(Number(raw.size) || 4, 2, 8),
         maxPerTeam: clamp(Number(raw.maxPerTeam) || 2, 1, 4),
+        stage: ['auto', 'kickoff', 'delivery', 'review'].includes(raw.stage) ? raw.stage : 'auto',
         skills: skills.length ? skills : DEFAULT_PLAN.skills,
       }
     }
@@ -1768,12 +1793,6 @@ window.__ModuleLoader__.load({
         .sort((a, b) => employeeLevel(b, skill) - employeeLevel(a, skill) || b.available - a.available)[0] || null
     }
 
-    function pickMentor(employees, skill, min, excludeIds) {
-      return employees
-        .filter(member => !excludeIds.has(member.id) && employeeLevel(member, skill) >= min && member.available >= 20)
-        .sort((a, b) => employeeLevel(b, skill) - employeeLevel(a, skill) || b.available - a.available)[0] || null
-    }
-
     function buildGapAdvice(team, employees, requirement, locale) {
       const skill = requirement.name
       const min = requirement.min
@@ -1781,14 +1800,8 @@ window.__ModuleLoader__.load({
       const best = levels.length ? Math.max(...levels) : 0
       if (best >= min) return null
       const gap = min - best
-      const learner = pickLearner(team, skill)
-      const teamIds = new Set(team.map(member => member.id))
-      const mentor = pickMentor(employees, skill, min, teamIds)
-      let action
-      if (best > 0 && gap === 1 && learner && (learner.available >= 40 || mentor)) action = 'upskill'
-      else if (mentor) action = 'mentor'
-      else if (best > 0) action = 'knowledge'
-      else action = 'external'
+      const learner = pickLearner(team, skill) || team[0] || null
+      const action = learner ? 'upskill' : 'knowledge'
       const weeks = gap > 0 ? clamp(2 + gap * 2, 3, 12) : null
       return {
         kind: 'gap',
@@ -1797,7 +1810,7 @@ window.__ModuleLoader__.load({
         best,
         action,
         learner,
-        mentor,
+        mentor: null,
         target: min,
         weeks,
         topics: skillTopics(skill, locale),
@@ -1810,12 +1823,8 @@ window.__ModuleLoader__.load({
       const holder = holders.slice().sort((a, b) => employeeLevel(b, skill) - employeeLevel(a, skill))[0] || null
       const backup = holder ? pickLearner(team, skill, holder.id) : null
       const gap = backup ? Math.max(1, min - employeeLevel(backup, skill)) : null
-      let action
-      if (!backup) action = 'external'
-      else if (gap === 1 && backup.available >= 40) action = 'upskill'
-      else if (holder && holder.available >= 15) action = 'mentor'
-      else action = 'external'
-      const weeks = action === 'external' ? null : clamp(2 + gap * 2, 3, 12)
+      const action = backup ? 'upskill' : 'knowledge'
+      const weeks = action === 'knowledge' ? null : clamp(2 + gap * 2, 3, 12)
       return {
         kind: 'solo',
         skill,
@@ -1823,7 +1832,7 @@ window.__ModuleLoader__.load({
         best: holder ? employeeLevel(holder, skill) : 0,
         action,
         learner: backup,
-        mentor: action === 'external' ? null : holder,
+        mentor: null,
         target: min,
         weeks,
         topics: skillTopics(skill, locale),
@@ -1851,6 +1860,40 @@ window.__ModuleLoader__.load({
       return (plan.skills || []).filter(skill => skill && skill.name)
     }
 
+    const STAGE_IDS = ['auto', 'kickoff', 'delivery', 'review']
+
+    function taskKindAt(task, index, total) {
+      if (task && ['kickoff', 'delivery', 'acceptance', 'review'].includes(task.kind)) return task.kind
+      if (index === 0) return 'kickoff'
+      if (index === total - 1) return 'review'
+      if (task && /验收|accept/i.test(task.title || '')) return 'acceptance'
+      return 'delivery'
+    }
+
+    function projectStageFor(project) {
+      const tasks = Array.isArray(project && project.tasks) ? project.tasks : []
+      if (!tasks.length) return 'kickoff'
+      const rows = tasks.map((task, index) => ({ task, kind: taskKindAt(task, index, tasks.length) }))
+      const kickoff = rows.find(row => row.kind === 'kickoff')
+      if (!kickoff || kickoff.task.status !== 'done') return 'kickoff'
+      const delivery = rows.filter(row => row.kind === 'delivery')
+      if (delivery.some(row => row.task.status !== 'done')) return 'delivery'
+      const review = rows.find(row => row.kind === 'review') || rows[rows.length - 1]
+      if (review && review.task.status !== 'done') return 'review'
+      return 'review'
+    }
+
+    function stageRequirements(requirements, stage) {
+      return requirements.map(requirement => {
+        const name = requirement.name
+        let factor = 1
+        if (stage === 'kickoff' && /需求|产品|项目|设计|用户|沟通/i.test(name)) factor = 1.8
+        else if (stage === 'delivery' && /开发|接口|前端|后端|React|Vue|Java|Python|Go|算法|数据|测试|运维|设计|交付/i.test(name)) factor = 1.35
+        else if (stage === 'review' && /验收|测试|质量|数据|分析|复盘|产品/i.test(name)) factor = 1.8
+        return { ...requirement, weight: Math.max(1, Number(requirement.weight) || 1) * factor }
+      })
+    }
+
     function utility(employee, requirements) {
       let total = 0
       for (const requirement of requirements) {
@@ -1862,15 +1905,16 @@ window.__ModuleLoader__.load({
       return total + (employee.available || 0) / 100
     }
 
-    function evaluateTeam(team, requirements, size, levelMaps) {
-      const totalWeight = requirements.reduce((sum, requirement) => sum + Math.max(1, requirement.weight), 0) || 1
+    function evaluateTeam(team, requirements, size, levelMaps, stage = 'delivery') {
+      const weighted = stageRequirements(requirements, stage)
+      const totalWeight = weighted.reduce((sum, requirement) => sum + Math.max(1, requirement.weight), 0) || 1
       let covered = 0
       let depth = 0
       let bus = 0
       const gaps = []
       const providers = {}
 
-      for (const requirement of requirements) {
+      for (const requirement of weighted) {
         const weight = Math.max(1, requirement.weight)
         let best = 0
         const holders = []
@@ -1893,7 +1937,7 @@ window.__ModuleLoader__.load({
       }
 
       const coverage = covered / totalWeight
-      const depthScore = requirements.length ? depth / requirements.length : 0
+      const depthScore = weighted.length ? depth / weighted.length : 0
       const availability = team.reduce((sum, employee) => sum + (employee.available || 0), 0) / team.length / 100
       const teamCounts = {}
       const deptCounts = {}
@@ -1923,11 +1967,13 @@ window.__ModuleLoader__.load({
         deptCounts,
         size,
         requirements,
+        stage,
       }
     }
 
-    function runMatching(employees, plan, baseTeamIds = []) {
-      const requirements = requirementList(plan)
+    function runMatching(employees, plan, baseTeamIds = [], stage = 'delivery') {
+      const baseRequirements = requirementList(plan)
+      const requirements = stageRequirements(baseRequirements, stage)
       if (!requirements.length || !employees.length) return null
       const started = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()
       const size = clamp(Math.round(plan.size) || 4, 2, 8)
@@ -1946,7 +1992,7 @@ window.__ModuleLoader__.load({
       if (baseTeam.length) {
         const baseSet = new Set(baseTeam.map(employee => employee.id))
         let team = baseTeam.slice()
-        let current = evaluateTeam(team, requirements, team.length, levelMaps)
+        let current = evaluateTeam(team, baseRequirements, team.length, levelMaps, stage)
         let evaluated = 1
         while (team.length < size && current.gaps.length) {
           let bestCandidate = null
@@ -1954,7 +2000,7 @@ window.__ModuleLoader__.load({
           for (const employee of employees) {
             if (baseSet.has(employee.id) || team.some(member => member.id === employee.id)) continue
             if (team.filter(member => member.team === employee.team).length >= maxPerTeam) continue
-            const next = evaluateTeam([...team, employee], requirements, size, levelMaps)
+            const next = evaluateTeam([...team, employee], baseRequirements, size, levelMaps, stage)
             evaluated += 1
             if (!bestEvaluation || next.coverage > bestEvaluation.coverage || (next.coverage === bestEvaluation.coverage && next.score > bestEvaluation.score)) {
               bestCandidate = employee
@@ -1965,7 +2011,7 @@ window.__ModuleLoader__.load({
           team = [...team, bestCandidate]
           current = bestEvaluation
         }
-        const final = evaluateTeam(team, requirements, team.length, levelMaps)
+        const final = evaluateTeam(team, baseRequirements, team.length, levelMaps, stage)
         return {
           results: [{ ...final, baseCount: baseTeam.length, baseTeamSize: baseTeam.length }],
           evaluated,
@@ -1973,7 +2019,7 @@ window.__ModuleLoader__.load({
           size: team.length,
           poolSize: employees.length,
           requirements,
-          signature: JSON.stringify({ size, maxPerTeam, skills: requirements, baseTeam: [...baseIds] }),
+          signature: JSON.stringify({ size, maxPerTeam, skills: baseRequirements, baseTeam: [...baseIds], stage }),
         }
       }
 
@@ -2022,7 +2068,7 @@ window.__ModuleLoader__.load({
             if (counts[employee.team] > maxPerTeam) { allowed = false; break }
           }
           if (!allowed) return
-          results.push(evaluateTeam(team, requirements, size, levelMaps))
+          results.push(evaluateTeam(team, baseRequirements, size, levelMaps, stage))
           return
         }
         for (let index = start; index <= pool.length - (size - depth); index += 1) {
@@ -2043,7 +2089,7 @@ window.__ModuleLoader__.load({
         size,
         poolSize: pool.length,
         requirements,
-        signature: JSON.stringify({ size, maxPerTeam, skills: requirements, baseTeam: [...baseIds] }),
+        signature: JSON.stringify({ size, maxPerTeam, skills: baseRequirements, baseTeam: [...baseIds], stage }),
       }
     }
 
@@ -2152,7 +2198,7 @@ window.__ModuleLoader__.load({
           dept: pick(cells, 'dept', 2),
           team: pick(cells, 'team', 3),
           level: pick(cells, 'level', 4),
-          available: availability === '' ? 80 : clamp(Number(availability) || 0, 0, 100),
+          available: 100,
           skills: parseSkillCell(skillsText),
         }, employees.length)
         if (employee) employees.push(employee)
@@ -2631,7 +2677,6 @@ window.__ModuleLoader__.load({
 
     function AdviceCard({ advice, t, onPlan, onSearch }) {
       const from = advice.learner ? employeeLevel(advice.learner, advice.skill) : null
-      const mentorLevel = advice.mentor ? employeeLevel(advice.mentor, advice.skill) : null
       const diagnosis = advice.kind === 'gap'
         ? t('advice.gapDiagnosis', { min: advice.min, best: advice.best })
         : t('advice.soloDiagnosis', { min: advice.min, name: advice.holder ? advice.holder.name : '—' })
@@ -2645,14 +2690,6 @@ window.__ModuleLoader__.load({
           h('span', { className: 'ot-advice-label' }, t('advice.learnerLabel')),
           h('span', { className: 'ot-advice-value' },
             advice.learner.name + ' · Lv.' + from + ' → Lv.' + advice.target)) : null,
-        advice.mentor ? h('div', { className: 'ot-advice-row' },
-          h('span', { className: 'ot-advice-label' }, t('advice.mentorLabel')),
-          h('span', { className: 'ot-advice-value' },
-            advice.mentor.name + ' · Lv.' + mentorLevel + ' · ' + t('advice.availability', { n: advice.mentor.available })))
-          : h('div', { className: 'ot-advice-row' },
-            h('span', { className: 'ot-advice-label' }, t('advice.mentorLabel')),
-            h('span', { className: 'ot-advice-value' + (advice.action === 'upskill' ? '' : ' ot-warn') },
-              advice.action === 'upskill' ? t('advice.selfStudy') : t('advice.noMentor', { min: advice.min }))),
         advice.weeks ? h('div', { className: 'ot-advice-row' },
           h('span', { className: 'ot-advice-label' }, t('advice.plan')),
           h('span', { className: 'ot-advice-value' }, t('advice.weeks', { n: advice.weeks }))) : null,
@@ -2688,7 +2725,6 @@ window.__ModuleLoader__.load({
       const [tab, setTab] = useState('project')
       const [query, setQuery] = useState('')
       const [deptFilter, setDeptFilter] = useState('all')
-      const [onlyAvailable, setOnlyAvailable] = useState(false)
       const [sortBy, setSortBy] = useState('name')
       const [selectedId, setSelectedId] = useState(null)
       const [employeeModalOpen, setEmployeeModalOpen] = useState(false)
@@ -2892,8 +2928,7 @@ window.__ModuleLoader__.load({
         const needle = query.trim().toLowerCase()
         const rows = employees.filter(employee => {
           if (deptFilter !== 'all' && employee.dept !== deptFilter) return false
-          if (onlyAvailable && employee.available < 50) return false
-          if (!needle) return true
+            if (!needle) return true
           const haystack = [
             employee.name, employee.role, employee.dept, employee.team, employee.focus,
             ...employee.skills.map(skill => skill.name),
@@ -2904,7 +2939,7 @@ window.__ModuleLoader__.load({
         else if (sortBy === 'skills') rows.sort((a, b) => b.skills.length - a.skills.length || a.name.localeCompare(b.name, 'zh'))
         else rows.sort((a, b) => a.name.localeCompare(b.name, 'zh'))
         return rows
-      }, [employees, deptFilter, onlyAvailable, query, sortBy])
+      }, [employees, deptFilter, query, sortBy])
 
       const selected = selectedId === null ? null : employees.find(employee => employee.id === selectedId) || null
       const projects = Array.isArray(data.projects) ? data.projects : []
@@ -2967,9 +3002,21 @@ window.__ModuleLoader__.load({
 
       const allDepts = org.map(dept => dept.name)
 
+      const activeStageProject = projects.find(project => project.id === projectProgressId)
+        || projects.find(project => project.startedAt && Array.isArray(project.tasks) && project.tasks.length)
+        || null
+      const detectedStage = activeStageProject ? projectStageFor(activeStageProject) : 'kickoff'
+      const resolvedStage = STAGE_IDS.includes(plan.stage) && plan.stage !== 'auto' ? plan.stage : detectedStage
+      const stageLabel = value => t('match.stage.' + value)
+      const stageOptions = ['auto', 'kickoff', 'delivery', 'review']
+      const projectTaskSignature = useMemo(
+        () => JSON.stringify(projects.map(project => [project.id, (project.tasks || []).map(task => task.status)])),
+        [projects],
+      )
+
       const planSignature = useMemo(() => JSON.stringify({
-        size: plan.size, maxPerTeam: plan.maxPerTeam, skills: requirementList(plan), baseTeam: data.baseTeamIds || [],
-      }), [plan, data.baseTeamIds])
+        size: plan.size, maxPerTeam: plan.maxPerTeam, skills: requirementList(plan), baseTeam: data.baseTeamIds || [], stage: resolvedStage,
+      }), [plan, data.baseTeamIds, resolvedStage])
       const dirty = result !== null && result.signature !== planSignature
       const remainingSkills = skillNames.filter(name => !plan.skills.some(skill => skill.name === name))
 
@@ -2979,7 +3026,7 @@ window.__ModuleLoader__.load({
           setNote(t('match.reqEmpty'))
           return
         }
-        const computed = runMatching(employees, plan, data.baseTeamIds || [])
+        const computed = runMatching(employees, plan, data.baseTeamIds || [], resolvedStage)
         if (!computed) {
           setNote(t('match.noCombo'))
           return
@@ -2994,11 +3041,23 @@ window.__ModuleLoader__.load({
             size: computed.size,
             score: top ? top.score : 0,
             memberNames: top ? top.team.map(employee => employee.name) : [],
-            plan: { ...plan, skills: plan.skills.map(skill => ({ ...skill })) },
+            plan: { ...plan, stage: resolvedStage, skills: plan.skills.map(skill => ({ ...skill })) },
           }
           setData(previous => ({ ...previous, history: [entry, ...previous.history].slice(0, 5) }))
         }
       }
+
+      const stageSyncRef = useRef('')
+      useEffect(() => {
+        if (stageSyncRef.current === projectTaskSignature) return
+        stageSyncRef.current = projectTaskSignature
+        if (!result || plan.stage !== 'auto' || !plan.skills.length) return
+        const computed = runMatching(employees, plan, data.baseTeamIds || [], resolvedStage)
+        if (!computed) return
+        setResult(computed)
+        setExpanded(0)
+        setNote(t('match.stageSynced', { stage: stageLabel(resolvedStage) }))
+      }, [projectTaskSignature])
 
       const updatePlan = patch => setPlan(previous => ({ ...previous, ...patch }))
 
@@ -3179,7 +3238,7 @@ window.__ModuleLoader__.load({
           dept: newEmployeeDept.trim() || t('employee.defaultDept'),
           team: newEmployeeTeam.trim() || t('employee.defaultTeam'),
           level: newEmployeeLevel,
-          available: clamp(Number(newEmployeeAvailable) || 0, 0, 100),
+          available: 100,
           city: newEmployeeCity.trim(),
           joined: existing ? existing.joined : new Date().toISOString().slice(0, 10),
           focus: newEmployeeFocus.trim(),
@@ -3267,7 +3326,8 @@ window.__ModuleLoader__.load({
       const loadHistory = entry => {
         const next = normalizePlan(entry.plan)
         setPlan(next)
-        const computed = runMatching(employees, next, data.baseTeamIds || [])
+        const nextStage = next.stage === 'auto' ? detectedStage : next.stage
+        const computed = runMatching(employees, next, data.baseTeamIds || [], nextStage)
         setResult(computed)
         setExpanded(0)
       }
@@ -3537,7 +3597,6 @@ window.__ModuleLoader__.load({
         }
         const target = Math.min(5, level + 1)
         const weeks = level >= 4 ? 5 : 4
-        const mentor = pickMentor(employees, skill, target, new Set([selected.id]))
         return {
           tone: 'ok',
           key: 'vertical',
@@ -3549,7 +3608,7 @@ window.__ModuleLoader__.load({
           target,
           weeks,
           topics: skillTopics(skill, locale),
-          mentor,
+          mentor: null,
         }
       })()
 
@@ -3685,6 +3744,7 @@ window.__ModuleLoader__.load({
         tasks.push({
           id: 'task-' + stamp + '-0',
           title: t('workspace.task.kickoff'),
+          kind: 'kickoff',
           assigneeId: lead ? lead.id : '',
           assigneeName: lead ? lead.name : '',
           status: 'doing',
@@ -3695,6 +3755,7 @@ window.__ModuleLoader__.load({
           tasks.push({
             id: 'task-' + stamp + '-' + (index + 1),
             title: t('workspace.task.deliver', { skill: requirement.name, min: requirement.min }),
+            kind: 'delivery',
             assigneeId: assignee ? assignee.id : '',
             assigneeName: assignee ? assignee.name : '',
             status: 'todo',
@@ -3706,6 +3767,7 @@ window.__ModuleLoader__.load({
           tasks.push({
             id: 'task-' + stamp + '-acceptance',
             title: t('workspace.task.acceptance'),
+            kind: 'acceptance',
             assigneeId: acceptor.id,
             assigneeName: acceptor.name,
             status: 'todo',
@@ -3715,6 +3777,7 @@ window.__ModuleLoader__.load({
         tasks.push({
           id: 'task-' + stamp + '-' + (requirements.length + 1),
           title: t('workspace.task.review'),
+          kind: 'review',
           assigneeId: lead ? lead.id : '',
           assigneeName: lead ? lead.name : '',
           status: 'todo',
@@ -4087,12 +4150,6 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ot-train-row' },
             h('span', { className: 'ot-train-label' }, t('train.weeks')),
             h('span', null, t('advice.weeks', { n: trainingStatus.weeks }))),
-          h('div', { className: 'ot-train-row' },
-            h('span', { className: 'ot-train-label' }, t('train.mentor')),
-            h('span', { className: trainingStatus.mentor ? '' : 'ot-warn' },
-              trainingStatus.mentor
-                ? trainingStatus.mentor.name + ' · Lv.' + employeeLevel(trainingStatus.mentor, trainingStatus.skill)
-                : t('train.noMentor', { n: trainingStatus.target }))),
           h('div', { className: 'ot-train-topics' },
             h('span', { className: 'ot-train-label' }, t('train.topics')),
             trainingStatus.topics.map(topic => h('span', { key: topic, className: 'ot-topic' }, topic)))) : null,
@@ -4487,12 +4544,6 @@ window.__ModuleLoader__.load({
               onClick: () => setDeptFilter(name),
             }, name))),
           h('div', { className: 'ot-toolbar-right' },
-            h('label', { className: 'ot-toggle' },
-              h('input', {
-                type: 'checkbox', checked: onlyAvailable,
-                onChange: event => setOnlyAvailable(event.target.checked),
-              }),
-              h('span', null, t('workbench.available'))),
             h('label', { className: 'ot-sort' },
               h('span', null, t('workbench.sort')),
               h('select', {
@@ -4501,7 +4552,6 @@ window.__ModuleLoader__.load({
                 'aria-label': t('workbench.sort'),
               },
                 h('option', { value: 'name' }, t('sort.name')),
-                h('option', { value: 'available' }, t('sort.available')),
                 h('option', { value: 'skills' }, t('sort.skills')))),
           )),
         talentDeptChart,
@@ -5137,7 +5187,7 @@ window.__ModuleLoader__.load({
           h('div', null,
             h('div', { className: 'ot-page-kicker' }, 'WORKSPACE'),
             h('h2', { className: 'ot-page-title' }, t('workspace.title')),
-            h('p', { className: 'ot-page-sub' }, t('workspace.hint'))),
+            h('p', { className: 'ot-page-sub' }, t('workspace.hint') + ' · ' + t('workspace.syncHint'))),
           h('span', { className: 'ot-page-count' }, t('workspace.count', { n: workspaceProjects.length }))),
         workspaceProjects.length
           ? h('div', { className: 'ot-workspace-list' },
@@ -5499,6 +5549,17 @@ window.__ModuleLoader__.load({
               className: 'ot-input', type: 'number', min: 1, max: 4, value: plan.maxPerTeam,
               onChange: event => updatePlan({ maxPerTeam: clamp(Number(event.target.value) || 2, 1, 4) }),
             }))),
+        h('label', { className: 'ot-field' },
+          h('span', { className: 'ot-field-label' }, t('match.stage')),
+          h('select', {
+            className: 'ot-select',
+            value: plan.stage || 'auto',
+            onChange: event => updatePlan({ stage: event.target.value }),
+          }, stageOptions.map(value => h('option', { key: value, value }, value === 'auto'
+            ? t('match.stage.auto') + ' · ' + stageLabel(resolvedStage)
+            : stageLabel(value))))),
+        h('p', { className: 'ot-hint ot-stage-hint' },
+          plan.stage === 'auto' ? t('match.stageAuto', { stage: stageLabel(resolvedStage) }) : t('match.stageHint')),
         h('div', { className: 'ot-skills-head' },
           h('span', { className: 'ot-field-label' }, t('match.skills')),
           h('button', {
@@ -5674,6 +5735,14 @@ window.__ModuleLoader__.load({
             h('div', { className: 'ot-h3' }, t('project.title')),
             h('p', { className: 'ot-hint' }, t('project.hint'))),
           h('span', { className: 'ot-project-status', 'data-status': projectStatus }, t('project.status.' + projectStatus))),
+        savedProject && Array.isArray(savedProject.tasks) && savedProject.tasks.length
+          ? (() => {
+            const taskDone = savedProject.tasks.filter(task => task.status === 'done').length
+            return h('div', { className: 'ot-project-stage' },
+              h('span', { className: 'ot-stage-chip' }, t('match.stageResult', { stage: stageLabel(projectStageFor(savedProject)) })),
+              h('span', { className: 'ot-project-taskmeta' }, t('match.taskProgress', { done: taskDone, total: savedProject.tasks.length })))
+          })()
+          : null,
         h('div', { className: 'ot-project-meta' },
           h('label', { className: 'ot-project-field' },
             h('span', null, t('project.name')),
@@ -5764,9 +5833,11 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'ot-results-inner' },
             h('div', { className: 'ot-results-head' },
               h('span', { className: 'ot-h3' }, t('match.bestTeam')),
-              h('span', { className: 'ot-muted' }, t('match.summary', {
-                people: employees.length, pool: result.poolSize, teams: result.evaluated, ms: result.elapsed,
-              }))),
+              h('div', { className: 'ot-results-meta' },
+                h('span', { className: 'ot-stage-chip' }, t('match.stageResult', { stage: stageLabel((topResult && topResult.stage) || resolvedStage) })),
+                h('span', { className: 'ot-muted' }, t('match.summary', {
+                  people: employees.length, pool: result.poolSize, teams: result.evaluated, ms: result.elapsed,
+                })))),
             dirty ? h('p', { className: 'ot-hint ot-warn' }, t('match.dirty')) : null,
             result.results.map(renderResult),
             projectPanel,
@@ -5911,16 +5982,6 @@ window.__ModuleLoader__.load({
               value: newEmployeeTeam,
               placeholder: t('employee.defaultTeam'),
               onChange: event => setNewEmployeeTeam(event.target.value),
-            })),
-          h('label', { className: 'ot-project-field' },
-            h('span', null, t('employee.availableLabel')),
-            h('input', {
-              className: 'ot-input',
-              type: 'number',
-              min: 0,
-              max: 100,
-              value: newEmployeeAvailable,
-              onChange: event => setNewEmployeeAvailable(event.target.value),
             })),
           h('label', { className: 'ot-project-field' },
             h('span', null, t('employee.city')),
@@ -6992,6 +7053,11 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-page-title{font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.03em}
 .ot-page-kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ot-faint);font-weight:500;margin-bottom:5px}
 .ot-page-sub{font-size:12px;line-height:1.7;color:var(--ot-muted)}
+.ot-stage-hint{margin:-4px 0 2px;font-size:9.5px;line-height:1.5}
+.ot-results-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.ot-stage-chip{font-size:9.5px;color:var(--ot-muted);border:1px solid var(--ot-line);background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.ot-project-stage{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px solid var(--ot-line)}
+.ot-project-taskmeta{font-size:10px;color:var(--ot-faint)}
 .ot-h2{font-size:18px;letter-spacing:-.02em;font-weight:600}
 .ot-h3{font-size:13px;letter-spacing:-.005em;font-weight:600}
 .ot-guide-title{font-size:22px;font-weight:600;letter-spacing:-.03em}

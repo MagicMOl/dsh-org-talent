@@ -1,4 +1,21 @@
-# Changelog
+﻿# Changelog
+
+## 1.25.0 — 2026-11-30
+
+- Matching now follows the project stage:
+  - auto-detects kickoff / delivery / review from the project's task statuses;
+  - offers an auto/manual stage selector;
+  - re-weights requirements by stage, so kickoff favours discovery/PM skills, delivery favours build skills and review favours acceptance/data skills;
+  - shows the detected stage on the matching result.
+- Workspace → matching live sync:
+  - completing/starting a task in the workspace recalculates the best team for the new stage when stage is auto;
+  - the project progress and matching stage update from the same task state.
+- Mentor-led advice removed:
+  - no mentor recommendation, mentor row or mentor prompt remains in capability advice/training;
+  - training plans, knowledge topics and skill-resource search are retained.
+- Capacity policy simplified:
+  - every employee has 100% capacity;
+  - no availability input, leave exceptions or low-capacity warnings.
 
 ## 1.24.0 — 2026-11-30
 

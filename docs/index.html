@@ -16,15 +16,15 @@
   <style>
     :root{
       --ink:#25262a;
-      --ink-soft:#4e5055;
-      --muted:#737478;
-      --faint:#94959a;
-      --line:rgba(37,38,42,.11);
-      --line-strong:rgba(37,38,42,.18);
-      --paper:#e9e9e5;
-      --glass:rgba(255,255,255,.52);
-      --glass-soft:rgba(255,255,255,.33);
-      --glass-strong:rgba(255,255,255,.76);
+      --ink-soft:#4b4d52;
+      --muted:#6d6f74;
+      --faint:#8b8d92;
+      --line:rgba(37,38,42,.13);
+      --line-strong:rgba(37,38,42,.21);
+      --paper:#e5e5e0;
+      --glass:rgba(255,255,255,.58);
+      --glass-soft:rgba(255,255,255,.40);
+      --glass-strong:rgba(255,255,255,.80);
       --sage:#6f7f73;
       --sage-soft:#b8c3ba;
       --mauve:#82798b;
@@ -53,10 +53,10 @@
       inset:0;
       z-index:-3;
       background:
-        radial-gradient(900px 680px at 8% 0%,rgba(163,178,166,.34),transparent 62%),
-        radial-gradient(820px 620px at 96% 4%,rgba(176,166,185,.25),transparent 60%),
-        radial-gradient(760px 560px at 58% 100%,rgba(161,174,188,.20),transparent 62%),
-        linear-gradient(180deg,#eeeeea 0%,#e7e7e2 52%,#e9e9e5 100%);
+        radial-gradient(900px 680px at 8% 0%,rgba(163,178,166,.40),transparent 62%),
+        radial-gradient(820px 620px at 96% 4%,rgba(176,166,185,.30),transparent 60%),
+        radial-gradient(760px 560px at 58% 100%,rgba(161,174,188,.25),transparent 62%),
+        linear-gradient(180deg,#eaeae5 0%,#e2e2dc 52%,#e5e5e0 100%);
     }
     body::after{
       content:"";
@@ -83,8 +83,8 @@
     .nav-inner{
       display:flex;align-items:center;gap:18px;
       padding:9px 12px 9px 14px;border-radius:20px;
-      background:rgba(250,250,247,.62);border:1px solid rgba(37,38,42,.10);
-      box-shadow:0 12px 36px rgba(35,36,40,.06),inset 0 1px 0 rgba(255,255,255,.72);
+      background:rgba(250,250,247,.70);border:1px solid rgba(37,38,42,.11);
+      box-shadow:0 12px 36px rgba(35,36,40,.07),inset 0 1px 0 rgba(255,255,255,.78);
       backdrop-filter:blur(22px) saturate(1.08);-webkit-backdrop-filter:blur(22px) saturate(1.08);
     }
     .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -114,6 +114,7 @@
     .nav-github svg{width:14px;height:14px}
     main{display:block}
     .hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:48px;align-items:center;padding:82px 0 34px}
+    .hero-copy,.hero-visual{min-width:0}
     .eyebrow{
       display:inline-flex;align-items:center;gap:8px;
       font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
@@ -162,7 +163,7 @@
       filter:blur(26px);
     }
     .mock{
-      position:relative;
+      position:relative;width:100%;min-width:0;
       border-radius:18px;
       border:1px solid rgba(255,255,255,.64);
       background:rgba(250,250,247,.67);
@@ -186,11 +187,11 @@
     .mock-title{font-size:14px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pill{font-size:7.5px;color:var(--sage);border:1px solid rgba(111,127,115,.22);background:rgba(111,127,115,.08);border-radius:99px;padding:2px 6px;white-space:nowrap}
     .mock-sub{font-size:8px;color:var(--muted);margin:3px 0 10px}
-    .mock-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-    .mock-stat{border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.36);border-radius:8px;padding:7px}
+    .mock-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .mock-stat{min-width:0;border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.36);border-radius:8px;padding:7px}
     .mock-stat span{display:block;font-size:7px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .mock-stat b{display:block;font-size:14px;font-weight:600;letter-spacing:-.03em;margin-top:1px}
-    .mock-grid{display:grid;grid-template-columns:1.18fr .82fr;gap:6px;margin-top:7px}
+    .mock-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:6px;margin-top:7px}
     .mock-card{border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.39);border-radius:9px;padding:8px;min-width:0}
     .mock-card-title{display:flex;justify-content:space-between;align-items:center;font-size:8px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
     .mock-card-title span{font-size:7px;color:var(--faint);font-weight:400}
@@ -210,9 +211,9 @@
     .mock-alert span:nth-child(2){color:#a4727f;text-align:center}
     .mock-alert span:nth-child(3){color:#947d5e;text-align:center}
     .mock-alert span:nth-child(4){color:#6e7f99;text-align:center}
-    .mock-note{position:absolute;right:-16px;bottom:20px;font-size:9px;color:var(--faint);letter-spacing:.06em;transform:rotate(-2deg);background:rgba(255,255,255,.44);border:1px solid rgba(255,255,255,.7);padding:5px 8px;border-radius:7px;backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(35,36,40,.06)}
+    .mock-note{position:absolute;right:-4px;bottom:10px;font-size:9px;color:var(--faint);letter-spacing:.06em;transform:rotate(-2deg);background:rgba(255,255,255,.54);border:1px solid rgba(255,255,255,.7);padding:5px 8px;border-radius:7px;backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(35,36,40,.06);z-index:2}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:30px 0 0}
-    .stat{padding:16px 18px;border-radius:14px;border:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.26);display:flex;flex-direction:column;gap:2px}
+    .stat{padding:16px 18px;border-radius:14px;border:1px solid rgba(37,38,42,.10);background:rgba(255,255,255,.34);display:flex;flex-direction:column;gap:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 24px rgba(35,36,40,.035)}
     .stat b{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.03em}
     .stat span{font-size:10.5px;color:var(--faint);letter-spacing:.03em}
     .section{padding:92px 0 0}
@@ -222,8 +223,8 @@
     .section-sub{margin:8px 0 0;color:var(--muted);font-size:13.5px;max-width:520px}
     .section-index{font-size:11px;color:var(--faint);letter-spacing:.08em;white-space:nowrap;padding-bottom:5px}
     .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
-    .feature{position:relative;min-height:218px;padding:20px;border-radius:18px;border:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.46);overflow:hidden;transition:background .2s,transform .2s,border-color .2s}
-    .feature:hover{background:rgba(255,255,255,.42);border-color:rgba(37,38,42,.13);transform:translateY(-2px)}
+    .feature{position:relative;min-height:218px;padding:20px;border-radius:18px;border:1px solid rgba(37,38,42,.10);background:rgba(255,255,255,.37);box-shadow:inset 0 1px 0 rgba(255,255,255,.58),0 10px 30px rgba(35,36,40,.035);overflow:hidden;transition:background .2s,transform .2s,border-color .2s,box-shadow .2s}
+    .feature:hover{background:rgba(255,255,255,.52);border-color:rgba(37,38,42,.15);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.66),0 16px 38px rgba(35,36,40,.06)}
     .span7{grid-column:span 7}.span5{grid-column:span 5}
     .feature-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
     .feature-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;border:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.46);color:var(--ink-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
@@ -263,15 +264,16 @@
     .type-sample .big{font-size:24px;line-height:1.15;letter-spacing:-.035em;font-weight:600}
     .type-sample .small{font-size:11px;line-height:1.65;color:var(--muted);margin-top:5px;max-width:360px}
     .type-sample .tag{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
-    .install{margin-top:92px;padding:32px;border-radius:22px;border:1px solid rgba(37,38,42,.10);background:rgba(255,255,255,.36);box-shadow:var(--shadow);display:grid;grid-template-columns:1fr .92fr;gap:28px;align-items:center;backdrop-filter:blur(22px)}
+    .install{margin-top:92px;padding:32px;border-radius:22px;border:1px solid rgba(37,38,42,.10);background:rgba(255,255,255,.36);box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:28px;align-items:center;backdrop-filter:blur(22px)}
+    .install>div{min-width:0}
     .install h2{font-size:clamp(26px,3vw,38px);max-width:460px}
     .install p{font-size:12.5px;line-height:1.75;color:var(--muted);margin:8px 0 0;max-width:470px}
     .install-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-    .codebox{position:relative;border-radius:13px;background:#28292e;border:1px solid #34353b;box-shadow:0 18px 38px rgba(35,36,40,.16);overflow:hidden}
+    .codebox{position:relative;min-width:0;max-width:100%;border-radius:13px;background:#28292e;border:1px solid #34353b;box-shadow:0 18px 38px rgba(35,36,40,.16);overflow:hidden}
     .codebar{display:flex;align-items:center;gap:5px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.08);color:#91939a;font-size:9px;letter-spacing:.10em}
     .codebar i{width:5px;height:5px;border-radius:50%;background:#5c5e66}
     .codebar span{margin-left:auto;color:#777a82;text-transform:none;letter-spacing:0}
-    .codebody{padding:16px;color:#dcddd8;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.85;overflow:auto;white-space:nowrap}
+    .codebody{padding:16px;color:#dcddd8;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.85;overflow:auto;white-space:nowrap;max-width:100%;min-width:0}
     .codebody .p{color:#9bae9f}.codebody .q{color:#c7bda9}
     .copy{position:absolute;right:9px;bottom:9px;height:25px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#b9bbc1;font-size:9.5px;cursor:pointer;backdrop-filter:blur(8px)}
     .copy:hover{background:rgba(255,255,255,.12);color:#fff}
@@ -298,7 +300,11 @@
       .nav{width:calc(100% - 20px);top:8px;margin-top:8px}
       .nav-github span{display:none}
       .nav-github{padding:9px 10px}
-      .hero{padding-top:48px}
+      .hero{display:block;padding-top:48px}
+      .hero-copy{max-width:100%}
+      .hero-visual{width:100%;max-width:100%;margin-top:34px;overflow:hidden}
+      .mock{transform:none}
+      .lede{max-width:100%}
       h1{font-size:clamp(40px,12vw,58px)}
       .lede{font-size:14.5px}
       .section{padding-top:68px}
@@ -417,8 +423,8 @@
                 </div>
               </div>
             </div>
-            <span class="mock-note">界面示意 · 静态 mockup</span>
           </div>
+          <span class="mock-note">界面示意 · 静态 mockup</span>
         </div>
       </section>
 

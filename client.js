@@ -300,6 +300,8 @@ window.__ModuleLoader__.load({
         'org.empty': '选择左侧的团队查看详情',
         'org.openProfile': '档案',
         'match.title': '项目需求',
+        'match.pageTitle': '人才匹配',
+        'match.pageHint': '从基础团队出发，只补足缺口；结果只有一组最佳团队。',
         'match.formTitle': '匹配条件',
         'match.untitled': '未命名项目',
         'match.name': '项目名称',
@@ -820,6 +822,8 @@ window.__ModuleLoader__.load({
         'org.empty': 'Pick a team on the left',
         'org.openProfile': 'Profile',
         'match.title': 'Project requirement',
+        'match.pageTitle': 'Team matching',
+        'match.pageHint': 'Start from the base team and fill only the gaps; the result is one best team.',
         'match.formTitle': 'Matching criteria',
         'match.untitled': 'Untitled project',
         'match.name': 'Project name',
@@ -5781,15 +5785,20 @@ window.__ModuleLoader__.load({
             h('p', null, t('match.noResult')),
             h('p', { className: 'ot-muted' }, t('match.noResultHint'))))
 
-      const matchView = h('div', { className: 'ot-pane ot-match' }, planCard, resultsPane)
+      const matchView = h('div', { className: 'ot-pane ot-match-page' },
+        h('div', { className: 'ot-page-head' },
+          h('div', null,
+            h('h2', { className: 'ot-page-title' }, t('match.pageTitle')),
+            h('p', { className: 'ot-page-sub' }, t('match.pageHint')))),
+        h('div', { className: 'ot-match' }, planCard, resultsPane))
 
       const tabs = [
         ['project', t('tab.project'), 'chart'],
-        ['match', t('tab.match'), 'target'],
+        ['pool', t('tab.pool'), 'grid'],
         ['workspace', t('tab.workspace'), 'check'],
         ['talent', t('tab.talent'), 'users'],
         ['org', t('tab.org'), 'org'],
-        ['pool', t('tab.pool'), 'grid'],
+        ['match', t('tab.match'), 'target'],
       ]
 
       const memoUpdatedAt = data.memos && data.memos[memoProjectId] ? data.memos[memoProjectId].updatedAt : ''
@@ -6383,7 +6392,8 @@ html[data-platform='darwin'] .ot-head{padding-top:calc(18px + var(--dsh-frame-to
 .ot-matrix thead th:first-child{left:0;z-index:3}
 .ot-matrix tbody tr:last-child th,.ot-matrix tbody tr:last-child td{border-bottom:0}
 .ot-matrix td{color:var(--ot-muted);font-variant-numeric:tabular-nums;min-width:56px}
-.ot-match{flex-direction:row;gap:18px}
+.ot-match{display:flex;flex:1;min-height:0;flex-direction:row;gap:18px}
+.ot-match-page{gap:0}
 .ot-plan{width:380px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:0}
 .ot-plan-head{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .ot-plan-head .ot-muted{font-size:11px;line-height:16px}
@@ -6917,6 +6927,190 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 @media (max-width: 1279px){.ot-scrim{display:block}}
 @media (max-width: 1100px){.ot-match{flex-direction:column;overflow:auto}.ot-plan{width:auto;overflow:visible}.ot-results{overflow:visible}.ot-two-col{grid-template-columns:1fr}.ot-team-head{flex-direction:column}.ot-guide-hero,.ot-guide-grid{grid-template-columns:1fr}.ot-warning-layout{grid-template-columns:1fr}}
 @media (max-width: 820px){.ot-head{padding-left:16px;padding-right:16px}.ot-tabs{margin-left:16px}.ot-pane{padding-left:16px;padding-right:16px}.ot-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ot-stat{padding:12px}.ot-guide-charts{grid-template-columns:1fr;gap:12px}.ot-chart-visual{gap:12px}.ot-donut{width:96px;height:96px}.ot-org{flex-direction:column}.ot-tree{width:auto;max-height:190px;display:flex;flex-wrap:wrap;gap:4px}.ot-tree-dept{margin:0}.ot-tree-dept-name{padding:4px 6px}.ot-detail{width:100%}.ot-detail-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.ot-toolbar-right{width:100%;margin-left:0}.ot-search{max-width:none}.ot-breakdown{grid-template-columns:1fr}.ot-project-meta{grid-template-columns:1fr}.ot-project-head{flex-direction:column}.ot-project-member-id{max-width:120px}.ot-skill-search{max-height:88vh;padding:14px}.ot-search-form{grid-template-columns:1fr}.ot-search-submit .ot-btn{width:100%}.ot-skill-search-target{flex-wrap:wrap}.ot-skill-search-target-meta{width:100%;margin-left:0;padding-left:39px;text-align:left}.ot-search-result-head b{max-width:100%}.ot-page-head{align-items:flex-start;flex-direction:column}.ot-page-actions{width:100%}.ot-page-actions .ot-btn{flex:1}.ot-guide-title{white-space:normal}.ot-guide-actions .ot-btn{flex:1}.ot-warning-cols{grid-template-columns:1fr}.ot-warning-col{padding:8px}.ot-progress-summary{gap:14px}.ot-progress-head{flex-wrap:wrap}.ot-progress-actions{width:100%;justify-content:flex-start}.ot-progress-outcome-row{flex-wrap:wrap}.ot-progress-outcome-more{margin-left:0}.ot-progress-toggle{width:100%}.ot-progress-detail-grid{grid-template-columns:1fr}.ot-progress-stages{grid-template-columns:1fr}.ot-workspace-head{flex-direction:column}.ot-workspace-progress{width:100%}.ot-workspace-project{padding:14px}.ot-task{gap:7px}.ot-task-status{justify-self:end}.ot-task-assignee{max-width:100%}.ot-pool-add-grid{grid-template-columns:1fr 1fr}.ot-pool-name,.ot-pool-note{grid-column:1 / -1}.ot-pool-add-action{grid-column:1 / -1}.ot-pool-add-action .ot-btn{width:100%}.ot-pool-item{flex-direction:column}.ot-pool-item-actions{width:100%;justify-content:flex-end}.ot-guide-card-tools{width:100%}.ot-pselect{flex:1;max-width:none}.ot-recent-project{flex-wrap:wrap}.ot-outcome-head b{max-width:100%}.ot-memo{left:12px;right:12px;bottom:12px;width:auto;max-height:74vh}.ot-modal-scrim{padding:12px}.ot-modal{max-height:90vh}.ot-parse-row{grid-template-columns:1fr}.ot-parse-row b{padding-bottom:1px}.ot-employee-form-grid{grid-template-columns:1fr}.ot-demand-skill-row{grid-template-columns:minmax(0,1fr) 70px 78px 26px}.ot-alert-matrix-head,.ot-alert-row{grid-template-columns:minmax(0,1fr) 34px 34px 34px 58px;gap:3px;padding:7px}.ot-alert-side{max-height:none}}
+/* prototype sync · 灰调玻璃原型同步 */
+.ot-root{
+  --ot-line:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);
+  --ot-line-2:color-mix(in srgb,var(--dsw-alias-label-primary) 14%,transparent);
+  --ot-edge:color-mix(in srgb,#fff 46%,transparent);
+  --ot-card:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 46%,transparent);
+  --ot-card-2:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 32%,transparent);
+  --ot-muted:color-mix(in srgb,var(--dsw-alias-label-secondary) 90%,var(--dsw-alias-bg-base));
+  --ot-faint:color-mix(in srgb,var(--dsw-alias-label-secondary) 64%,var(--dsw-alias-bg-base));
+  --ot-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 46%,transparent);
+  --ot-glass-soft:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 34%,transparent);
+  --ot-glass-strong:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);
+  --ot-glass-border:var(--ot-edge);
+  --ot-shadow:0 16px 44px rgba(41,42,47,.08);
+  --ot-glass-shadow:var(--ot-shadow);
+  font-size:13.5px;
+  line-height:1.6;
+  background:
+    radial-gradient(980px 700px at 10% -8%,color-mix(in srgb,#d9d5d0 26%,transparent),transparent 62%),
+    radial-gradient(900px 640px at 96% 0%,color-mix(in srgb,#d2d8dc 24%,transparent),transparent 60%),
+    radial-gradient(820px 600px at 58% 108%,color-mix(in srgb,#d9d5d0 18%,transparent),transparent 64%),
+    var(--dsw-alias-bg-base);
+}
+.ot-head{padding-top:18px;border-bottom:1px solid var(--ot-line);background:transparent}
+.ot-mark{width:36px;height:36px;border-radius:12px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);box-shadow:none;border:0}
+.ot-title{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.ot-tabs{
+  margin:0 18px;
+  padding:9px 0 0;
+  max-width:none;
+  align-self:stretch;
+  gap:2px;
+  border:0;
+  border-bottom:1px solid var(--ot-line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.ot-tab{
+  position:relative;
+  height:auto;
+  padding:8px 9px 10px;
+  gap:6px;
+  border:0;
+  border-radius:0;
+  font-size:12px;
+  color:var(--ot-muted);
+  background:transparent;
+  box-shadow:none;
+  transition:color .16s;
+}
+.ot-tab:hover{background:transparent;color:var(--dsw-alias-label-primary)}
+.ot-tab svg{display:none!important}
+.ot-tab::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ot-faint);flex:none;transition:background .16s}
+.ot-tab[data-on]{
+  color:var(--dsw-alias-label-primary);
+  font-weight:500;
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+.ot-tab[data-on]::before{background:var(--dsw-alias-label-primary)}
+.ot-tab[data-on]::after{content:"";position:absolute;left:9px;right:9px;bottom:-1px;height:2px;border-radius:99px;background:var(--dsw-alias-label-primary)}
+.ot-brand .ot-mark{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border:0;box-shadow:none}
+.ot-brand .ot-mark svg{display:block!important}
+.ot-tab-num{display:none}
+.ot-pane{padding-top:20px}
+.ot-page-title{font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.03em}
+.ot-page-sub{font-size:12px;line-height:1.7;color:var(--ot-muted)}
+.ot-h2{font-size:18px;letter-spacing:-.02em;font-weight:600}
+.ot-h3{font-size:13px;letter-spacing:-.005em;font-weight:600}
+.ot-guide-title{font-size:22px;font-weight:600;letter-spacing:-.03em}
+.ot-guide-edit,.ot-guide-score b{font-variant-numeric:tabular-nums}
+.ot-guide-score b{font-size:40px;line-height:1.1;font-weight:300;letter-spacing:-.03em;color:var(--dsw-alias-label-primary)}
+.ot-stat{
+  display:block;
+  padding:16px 18px;
+  border-radius:18px;
+  border-color:var(--ot-edge);
+  background:var(--ot-glass-soft);
+  box-shadow:none;
+  backdrop-filter:blur(22px) saturate(1.02);
+}
+.ot-stat-icon{display:none}
+.ot-stat-body{display:block;grid-column:auto;grid-row:auto}
+.ot-stat b{font-size:30px;line-height:1.25;font-weight:300;letter-spacing:-.02em;margin-top:2px}
+.ot-stat b small{font-size:12px;font-weight:400}
+.ot-stat-body span{display:block;font-size:10px;line-height:1.5;color:var(--ot-faint);margin-top:1px}
+.ot-btn{
+  height:34px;
+  padding:0 16px;
+  border-radius:999px;
+  border-color:var(--ot-line);
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 44%,transparent);
+  box-shadow:none;
+  font-size:12px;
+  color:var(--ot-muted);
+  backdrop-filter:blur(18px);
+}
+.ot-btn:hover{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);border-color:var(--ot-line-2);color:var(--dsw-alias-label-primary)}
+.ot-btn-primary{background:var(--dsw-alias-label-primary);border-color:transparent;color:var(--dsw-alias-bg-base);box-shadow:none}
+.ot-btn-primary:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 88%,var(--ot-brand));color:var(--dsw-alias-bg-base);opacity:1}
+.ot-btn-primary .ot-btn-icon,.ot-btn-primary svg{color:inherit}
+.ot-root .ot-btn{height:34px;padding:0 16px;border-radius:999px;border-color:var(--ot-line);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 44%,transparent);box-shadow:none;font-size:12px;color:var(--ot-muted);backdrop-filter:blur(18px)}
+.ot-root .ot-btn:hover{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);border-color:var(--ot-line-2);color:var(--dsw-alias-label-primary)}
+.ot-root .ot-btn-primary{background:var(--dsw-alias-label-primary);border-color:transparent;color:var(--dsw-alias-bg-base);box-shadow:none}
+.ot-root .ot-btn-primary:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 88%,var(--ot-brand));color:var(--dsw-alias-bg-base);opacity:1}
+.ot-root .ot-btn-sm{height:28px;padding:0 10px;font-size:12px;border-radius:999px}
+.ot-root .ot-btn-block{height:36px;margin-top:14px}
+.ot-input,.ot-select,.ot-textarea{
+  border-radius:10px;
+  border-color:var(--ot-line);
+  background:color-mix(in srgb,var(--dsw-alias-bg-base) 52%,transparent);
+  box-shadow:none;
+  font-size:12px;
+}
+.ot-select{border-radius:999px;padding-left:11px;padding-right:24px}
+.ot-input:focus,.ot-select:focus,.ot-textarea:focus{border-color:var(--ot-line-2);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
+.ot-card,.ot-block,.ot-guide-card,.ot-chart-card,.ot-plan,.ot-result,.ot-base-team,.ot-project,.ot-pool-add,.ot-pool-item,.ot-workspace-project,.ot-import,.ot-warnings,.ot-progress-project,.ot-detail,.ot-skill-search,.ot-guide-hero-main,.ot-guide-hero-side{
+  border-radius:20px;
+  border-color:var(--ot-edge);
+  background:var(--ot-glass);
+  box-shadow:var(--ot-shadow);
+  backdrop-filter:blur(22px) saturate(1.02);
+  -webkit-backdrop-filter:blur(22px) saturate(1.02);
+}
+.ot-guide-card{border-top:1px solid var(--ot-edge)}
+.ot-chart-card{border-top:1px solid var(--ot-edge)}
+.ot-warnings{background:var(--ot-glass-soft);border-top:1px solid var(--ot-edge)}
+.ot-guide-hero-main{background:var(--ot-glass);border-top:1px solid var(--ot-edge)}
+.ot-guide-hero-side{background:var(--ot-glass-soft);border-color:var(--ot-edge)}
+.ot-guide-card,.ot-chart-card,.ot-progress-project{padding:16px 18px}
+.ot-guide-hero-main{padding:20px}
+.ot-guide-hero-side{padding:20px}
+.ot-avatar{
+  border-radius:50%;
+  border-color:transparent;
+  background:color-mix(in srgb,var(--ot-dept) 72%,#74777c);
+  color:#f7f7f4;
+}
+.ot-member-tag,.ot-mini-chip,.ot-pool-badge{border-radius:999px}
+.ot-member-tag{border-color:transparent}
+.ot-plan{width:340px;border-radius:20px;padding:20px}
+.ot-plan .ot-h3{font-size:16px;font-weight:600}
+.ot-plan .ot-field-label,.ot-skills-head .ot-field-label{font-size:10px;color:var(--ot-faint)}
+.ot-field{margin-bottom:12px}
+.ot-field-label{font-size:10px;color:var(--ot-faint)}
+.ot-req{border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-bg-base) 30%,transparent)}
+.ot-req-bottom{margin-top:5px}
+.ot-base-team{border-left:0;background:var(--ot-glass-soft);padding:14px 16px}
+.ot-base-member{border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-base) 28%,transparent)}
+.ot-results{gap:14px}
+.ot-result{padding:20px;border-radius:20px;gap:14px}
+.ot-result-head{align-items:flex-start;gap:14px}
+.ot-rank{display:none}
+.ot-score,.ot-score-ring,.ot-score-inner{display:block;width:auto;height:auto;background:none;border:0;box-shadow:none}
+.ot-score{text-align:right}
+.ot-score b{font-size:44px;line-height:1;font-weight:300;letter-spacing:-.03em}
+.ot-score-inner span{display:block;font-size:9.5px;line-height:1.4;color:var(--ot-faint);text-align:right;margin-top:2px}
+.ot-result-title{gap:5px}
+.ot-result-name{font-size:16px;font-weight:600;letter-spacing:-.02em}
+.ot-result-meta{font-size:10.5px;color:var(--ot-faint)}
+.ot-result-body{border-top-color:var(--ot-line);padding-top:14px}
+.ot-results-head .ot-h2{font-size:18px}
+.ot-detail{border-top-width:0;border-radius:20px}
+.ot-modal{border-radius:24px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 88%,transparent)}
+.ot-memo{border-radius:20px}
+.ot-icon-btn{border-radius:50%}
+.ot-search{border-radius:999px}
+.ot-select-sm,.ot-req-name{border-radius:999px}
+.ot-status,.ot-avail{border-radius:999px}
+@media (max-width:1100px){.ot-plan{width:auto}}
+@media (max-width:820px){
+  .ot-tabs{margin:0 12px;padding-left:0;padding-right:0}
+  .ot-tab{font-size:11.5px;padding:8px 7px 10px;gap:5px}  .ot-page-title{font-size:26px}
+  .ot-guide-title{font-size:19px}
+  .ot-stat b{font-size:24px}
+  .ot-plan{width:auto;padding:16px}
+  .ot-result{padding:16px}
+  .ot-guide-card,.ot-chart-card,.ot-progress-project{padding:14px}
+  .ot-guide-hero-main,.ot-guide-hero-side{padding:16px}
+}
 `
 
     /* ------------------------------------------------------------------ apply */

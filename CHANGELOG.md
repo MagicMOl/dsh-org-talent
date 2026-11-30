@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.21.0 — 2026-11-30
+
+- Synced the plugin UI with the approved standalone prototype:
+  - larger editorial page titles (30px) and lighter 30px stat numbers;
+  - flat underline tabs with dot markers instead of capsule tabs; tab order now **项目导览 / 需求池 / 工作区 / 人才库 / 组织架构 / 人才匹配**;
+  - brand mark and primary actions use the ink color instead of brand fill;
+  - pill buttons, rounded glass panels (20px), softer borders and lighter inner surfaces;
+  - avatars switch to the filled color treatment from the prototype;
+  - 人才匹配 gains the same page header and subtitle as the prototype;
+  - result score is shown as a large thin number instead of a score ring.
+
 ## 1.20.0 — 2026-11-30
 
 - Applied a restrained **gray-tone glassmorphism** visual refresh:

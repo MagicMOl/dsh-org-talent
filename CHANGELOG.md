@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 1.26.0 — 2026-11-30
+
+- Embedded **Inter** (SIL OFL 1.1) locally as the UI Latin/numeral typeface:
+  - no network font request; the woff2 variable font ships inside the plugin;
+  - Latin labels, English kickers and tabular numbers use Inter;
+  - Chinese text falls back to PingFang SC / Microsoft YaHei;
+  - optical sizing and tabular numerals enabled for the matching dashboard;
+  - license included at docs/INTER-LICENSE.txt.
+
 ## 1.25.0 — 2026-11-30
 
 - Matching now follows the project stage:

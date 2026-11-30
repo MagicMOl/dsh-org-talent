@@ -7183,6 +7183,60 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
   .ot-guide-card,.ot-chart-card,.ot-progress-project{padding:14px}
   .ot-guide-hero-main,.ot-guide-hero-side{padding:16px}
 }
+
+/* Windows type hierarchy · derived from windows-type-hierarchy.kui.fig
+   Display 68/92 · Title Large 40/52 · Title 28/36 · Subtitle 20/28
+   Body Strong 14/20 · Body 14/20 · Caption 12/16 */
+.ot-root{
+  --ot-font-ui:'OT Inter','Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',ui-sans-serif,system-ui,sans-serif;
+  --ot-type-display:68px;--ot-leading-display:92px;
+  --ot-type-title-large:40px;--ot-leading-title-large:52px;
+  --ot-type-title:28px;--ot-leading-title:36px;
+  --ot-type-subtitle:20px;--ot-leading-subtitle:28px;
+  --ot-type-body-strong:14px;--ot-type-body:14px;--ot-leading-body:20px;
+  --ot-type-caption:12px;--ot-leading-caption:16px;
+  font-family:var(--ot-font-ui);
+  font-size:var(--ot-type-body);
+  line-height:var(--ot-leading-body);
+}
+.ot-title{font-size:14px;line-height:20px;font-weight:600}
+.ot-page-title{font-size:var(--ot-type-title);line-height:var(--ot-leading-title);font-weight:600;letter-spacing:-.02em}
+.ot-page-kicker,.ot-guide-kicker{font-size:var(--ot-type-caption);line-height:var(--ot-leading-caption);font-weight:400;letter-spacing:.14em}
+.ot-page-sub{font-size:var(--ot-type-body);line-height:var(--ot-leading-body);font-weight:400}
+.ot-guide-title{font-size:var(--ot-type-subtitle);line-height:var(--ot-leading-subtitle);font-weight:600;letter-spacing:-.015em}
+.ot-h2{font-size:var(--ot-type-subtitle);line-height:var(--ot-leading-subtitle);font-weight:600;letter-spacing:-.01em}
+.ot-h3{font-size:var(--ot-type-body);line-height:var(--ot-leading-body);font-weight:600;letter-spacing:0}
+.ot-hint,.ot-muted,.ot-footnote,.ot-page-count,.ot-warning-total,.ot-base-count,.ot-chart-meta{font-size:var(--ot-type-caption);line-height:var(--ot-leading-caption);font-weight:400}
+.ot-field-label,.ot-guide-side-label,.ot-guide-desc,.ot-guide-kicker,.ot-project-field>span,.ot-base-member-id small,.ot-member-id span{font-size:var(--ot-type-caption);line-height:var(--ot-leading-caption);font-weight:400}
+.ot-tab{font-size:var(--ot-type-body);line-height:var(--ot-leading-body);font-weight:400;padding:8px 9px 10px}
+.ot-tab[data-on]{font-weight:600}
+.ot-tab-num{font-size:var(--ot-type-caption);line-height:16px;min-width:18px;height:16px}
+.ot-btn{font-size:var(--ot-type-body);line-height:var(--ot-leading-body);font-weight:600;height:36px;padding:0 16px}
+.ot-btn-sm{font-size:var(--ot-type-body-strong);height:30px;padding:0 12px}
+.ot-input,.ot-select,.ot-textarea{font-size:var(--ot-type-body);line-height:var(--ot-leading-body);min-height:36px;border-radius:10px}
+.ot-select{border-radius:10px}
+.ot-page-actions .ot-btn{font-size:var(--ot-type-body)}
+.ot-guide-title,.ot-result-name,.ot-plan .ot-h3{font-weight:600}
+.ot-stat b{font-size:var(--ot-type-title);line-height:var(--ot-leading-title);font-weight:600;letter-spacing:-.02em}
+.ot-stat-body span{font-size:var(--ot-type-caption);line-height:var(--ot-leading-caption);font-weight:400}
+.ot-progress-kpi b{font-size:var(--ot-type-subtitle);line-height:var(--ot-leading-subtitle);font-weight:600}
+.ot-progress-kpi span{font-size:var(--ot-type-caption);line-height:var(--ot-leading-caption)}
+.ot-score b,.ot-guide-score b{font-size:var(--ot-type-title-large);line-height:var(--ot-leading-title-large);font-weight:600;letter-spacing:-.02em}
+.ot-result-name{font-size:var(--ot-type-subtitle);line-height:var(--ot-leading-subtitle);font-weight:600}
+.ot-plan .ot-h3{font-size:var(--ot-type-subtitle);line-height:var(--ot-leading-subtitle)}
+.ot-guide-skill-strip .ot-mini-chip,.ot-mini-chip,.ot-member-tag{font-size:var(--ot-type-caption);line-height:16px}
+.ot-result-meta,.ot-chart-meta{font-size:var(--ot-type-caption);line-height:var(--ot-leading-caption)}
+.ot-advice-diagnosis,.ot-advice-reason,.ot-train-row,.ot-detail-meta{font-size:var(--ot-type-caption);line-height:var(--ot-leading-caption)}
+@media (max-width:820px){
+  .ot-page-title{font-size:24px;line-height:32px}
+  .ot-guide-title{font-size:18px;line-height:24px}
+  .ot-h2{font-size:18px;line-height:24px}
+  .ot-tab{font-size:13px}
+  .ot-btn{font-size:13px;height:32px}
+  .ot-input,.ot-select,.ot-textarea{min-height:32px;font-size:13px}
+  .ot-stat b{font-size:24px;line-height:32px}
+  .ot-score b,.ot-guide-score b{font-size:32px;line-height:40px}
+}
 `
 
     /* ------------------------------------------------------------------ apply */

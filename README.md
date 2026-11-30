@@ -39,7 +39,7 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - Click a progress row to expand **项目成果**, **阶段成果预览** and **成员完成情况**. Outcomes appear once here, not duplicated in the row.
 - Each project gets a **产品验收 / Product acceptance** reviewer, selected automatically from the organization (preferring product/quality roles and excluding project members). Their workspace task is **产品验收：需求与成果校核**.
 - Requirements are normalized before task generation; duplicate requirements and pool references pointing at an existing requirement or development task are blocked to avoid rebuilding the same feature.
-- **Typography**: Inter (embedded locally, SIL OFL 1.1) handles Latin labels, English kickers and tabular numerals; Chinese falls back to PingFang SC / Microsoft YaHei. Card/section titles stay 14px/600, in-card subheads 12.5px/600, primary body 12px, secondary hints 11.5px, and meta labels 11px.
+- **Typography**: Inter (embedded locally, SIL OFL 1.1) handles Latin labels, English kickers and tabular numerals; Chinese falls back to Microsoft YaHei / PingFang SC. The Windows type hierarchy is applied as Display 68/92, Title Large 40/52, Title 28/36, Subtitle 20/28, Body Strong 14/20, Body 14/20 and Caption 12/16, with responsive reductions in narrow panels.
 - **Visual style**: the plugin UI now follows the approved standalone prototype — kicker + editorial page titles, 30px thin stat numbers, flat underline tabs with dot markers and quiet count badges, pill actions, 20px glass panels, filled-color avatars and the prototype tab order. The 人才匹配 plan column now contains the base team, and the best-team result leads the right column; historical and project details remain below rather than being removed.
 - **Data charts**: the project guide adds a **项目状态分布** donut and **项目进度分布** bars; the talent pool adds **部门人数分布** bars. They are dependency-free SVG/CSS charts with numeric legends and responsive stacking.
 - Created project teams show **开始工作** / **进入工作区**; the project's planned end date is stored when work starts.
@@ -187,7 +187,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.26.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.26.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.27.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.27.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

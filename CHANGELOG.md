@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 1.27.0 — 2026-11-30
+
+- Applied the Windows type hierarchy from windows-type-hierarchy.kui.fig:
+  - Display 68/92, Title Large 40/52, Title 28/36, Subtitle 20/28;
+  - Body Strong 14/20, Body 14/20, Caption 12/16;
+  - page titles, section headings, result score, body, buttons, inputs, tabs and captions now use the corresponding level;
+  - font stack remains Inter for Latin/numerals plus Segoe UI / Microsoft YaHei for Chinese;
+  - responsive reductions for narrow panels.
+
 ## 1.26.0 — 2026-11-30
 
 - Embedded **Inter** (SIL OFL 1.1) locally as the UI Latin/numeral typeface:

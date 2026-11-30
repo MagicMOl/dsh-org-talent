@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Org Talent Match · 把组织能力放进项目现场</title>
+  <meta name="description" content="一个运行在 DeepSeek Harness 左侧栏的组织人才匹配插件：项目需求、团队配置、工作区对话、预警与成果，全部放进一条清晰的项目链路。">
+  <meta name="theme-color" content="#e9e9e5">
+  <link rel="canonical" href="https://MagicMOl.github.io/dsh-org-talent/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Org Talent Match · 把组织能力放进项目现场">
+  <meta property="og:description" content="DSH 左侧栏的组织人才匹配插件：项目需求、团队配置、工作区对话、预警与成果。">
+  <meta property="og:url" content="https://MagicMOl.github.io/dsh-org-talent/">
+  <meta property="og:image" content="https://MagicMOl.github.io/dsh-org-talent/preview.svg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2325262a'/%3E%3Ccircle cx='23' cy='23' r='7' fill='%23e9e9e4'/%3E%3Ccircle cx='41' cy='23' r='7' fill='%23b9c3bb'/%3E%3Ccircle cx='32' cy='42' r='7' fill='%23b8afc1'/%3E%3Cpath d='M23 23h18M23 23l9 19M41 23l-9 19' stroke='%23e9e9e4' stroke-width='2.4'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --ink:#25262a;
+      --ink-soft:#4e5055;
+      --muted:#737478;
+      --faint:#94959a;
+      --line:rgba(37,38,42,.11);
+      --line-strong:rgba(37,38,42,.18);
+      --paper:#e9e9e5;
+      --glass:rgba(255,255,255,.52);
+      --glass-soft:rgba(255,255,255,.33);
+      --glass-strong:rgba(255,255,255,.76);
+      --sage:#6f7f73;
+      --sage-soft:#b8c3ba;
+      --mauve:#82798b;
+      --blue:#718095;
+      --amber:#aa9073;
+      --shadow:0 24px 70px rgba(35,36,40,.10),inset 0 1px 0 rgba(255,255,255,.72);
+      --shadow-soft:0 12px 38px rgba(35,36,40,.06),inset 0 1px 0 rgba(255,255,255,.64);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      background:var(--paper);
+      color:var(--ink);
+      font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+      font-size:15px;
+      line-height:1.68;
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+      overflow-x:hidden;
+    }
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      z-index:-3;
+      background:
+        radial-gradient(900px 680px at 8% 0%,rgba(163,178,166,.34),transparent 62%),
+        radial-gradient(820px 620px at 96% 4%,rgba(176,166,185,.25),transparent 60%),
+        radial-gradient(760px 560px at 58% 100%,rgba(161,174,188,.20),transparent 62%),
+        linear-gradient(180deg,#eeeeea 0%,#e7e7e2 52%,#e9e9e5 100%);
+    }
+    body::after{
+      content:"";
+      position:fixed;
+      inset:0;
+      z-index:-2;
+      pointer-events:none;
+      opacity:.28;
+      background-image:linear-gradient(rgba(255,255,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px);
+      background-size:96px 96px;
+      -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.38),transparent 66%);
+      mask-image:linear-gradient(180deg,rgba(0,0,0,.38),transparent 66%);
+    }
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;color:inherit}
+    ::selection{background:rgba(111,127,115,.22)}
+    .wrap{width:min(1180px,calc(100% - 48px));margin:0 auto}
+    .glass{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow-soft);backdrop-filter:blur(22px) saturate(1.05);-webkit-backdrop-filter:blur(22px) saturate(1.05)}
+    .nav{
+      position:sticky;top:14px;z-index:30;
+      width:min(1180px,calc(100% - 32px));
+      margin:14px auto 0;
+    }
+    .nav-inner{
+      display:flex;align-items:center;gap:18px;
+      padding:9px 12px 9px 14px;border-radius:20px;
+      background:rgba(250,250,247,.62);border:1px solid rgba(37,38,42,.10);
+      box-shadow:0 12px 36px rgba(35,36,40,.06),inset 0 1px 0 rgba(255,255,255,.72);
+      backdrop-filter:blur(22px) saturate(1.08);-webkit-backdrop-filter:blur(22px) saturate(1.08);
+    }
+    .brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .mark{
+      width:34px;height:34px;flex:none;border-radius:11px;
+      display:grid;place-items:center;
+      background:rgba(37,38,42,.92);color:#f2f2ed;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 16px rgba(31,32,36,.18);
+    }
+    .mark svg{width:19px;height:19px;display:block}
+    .brand-text{display:flex;flex-direction:column;line-height:1.12;min-width:0}
+    .brand-text b{font-size:13px;font-weight:600;letter-spacing:.005em;white-space:nowrap}
+    .brand-text span{font-size:10.5px;color:var(--faint);letter-spacing:.08em;white-space:nowrap;margin-top:2px}
+    .nav-links{display:flex;align-items:center;gap:2px;margin-left:auto}
+    .nav-links a{
+      font-size:12.5px;color:var(--muted);padding:8px 10px;border-radius:9px;
+      transition:background .18s,color .18s;
+    }
+    .nav-links a:hover{background:rgba(255,255,255,.55);color:var(--ink)}
+    .nav-github{
+      display:flex;align-items:center;gap:7px;margin-left:4px;
+      font-size:12.5px;font-weight:500;color:var(--ink);
+      padding:8px 12px;border-radius:10px;border:1px solid var(--line);
+      background:rgba(255,255,255,.54);transition:background .18s,border-color .18s;
+    }
+    .nav-github:hover{background:rgba(255,255,255,.78);border-color:var(--line-strong)}
+    .nav-github svg{width:14px;height:14px}
+    main{display:block}
+    .hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:48px;align-items:center;padding:82px 0 34px}
+    .eyebrow{
+      display:inline-flex;align-items:center;gap:8px;
+      font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+      padding:6px 10px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(255,255,255,.38);backdrop-filter:blur(12px);
+    }
+    .eyebrow i{width:5px;height:5px;border-radius:50%;background:var(--sage);flex:none;box-shadow:0 0 0 3px rgba(111,127,115,.12)}
+    h1{
+      margin:22px 0 20px;
+      font-size:clamp(45px,5.4vw,72px);
+      line-height:1.05;
+      letter-spacing:-.045em;
+      font-weight:600;
+      max-width:700px;
+    }
+    h1 em{
+      font-style:normal;
+      font-family:"Songti SC","STSong","SimSun",serif;
+      font-weight:400;
+      color:#62646a;
+      letter-spacing:-.02em;
+    }
+    .lede{max-width:570px;margin:0;color:var(--ink-soft);font-size:16.5px;line-height:1.85}
+    .lede strong{font-weight:600;color:var(--ink)}
+    .actions{display:flex;flex-wrap:wrap;gap:9px;margin:28px 0 0}
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      height:44px;padding:0 18px;border-radius:12px;
+      font-size:13px;font-weight:500;letter-spacing:.005em;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.48);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+      transition:transform .18s,background .18s,border-color .18s,box-shadow .18s;
+    }
+    .btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.72);border-color:var(--line-strong)}
+    .btn svg{width:15px;height:15px;flex:none}
+    .btn.primary{background:#292a2f;color:#f3f3ee;border-color:#292a2f;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 24px rgba(35,36,40,.16)}
+    .btn.primary:hover{background:#35363b;border-color:#35363b}
+    .meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px;color:var(--faint);font-size:11px}
+    .meta span{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.25)}
+    .meta span::before{content:"";width:3px;height:3px;border-radius:50%;background:var(--sage-soft)}
+    .hero-visual{position:relative;min-width:0}
+    .hero-visual::before{
+      content:"";position:absolute;inset:12% 8% 4% 8%;z-index:-1;
+      background:radial-gradient(closest-side,rgba(255,255,255,.64),transparent 72%);
+      filter:blur(26px);
+    }
+    .mock{
+      position:relative;
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,.64);
+      background:rgba(250,250,247,.67);
+      box-shadow:0 30px 80px rgba(35,36,40,.16),inset 0 1px 0 rgba(255,255,255,.92);
+      backdrop-filter:blur(26px) saturate(1.05);-webkit-backdrop-filter:blur(26px) saturate(1.05);
+      overflow:hidden;
+      transform:rotate(.25deg);
+    }
+    .mock-top{display:flex;align-items:center;gap:9px;height:37px;padding:0 13px;border-bottom:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.40)}
+    .dots{display:flex;gap:4px}
+    .dots i{display:block;width:6px;height:6px;border-radius:50%;background:rgba(37,38,42,.16)}
+    .mock-appname{font-size:9.5px;color:var(--faint);letter-spacing:.08em;margin-left:3px}
+    .mock-live{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:8.5px;color:var(--sage);letter-spacing:.04em}
+    .mock-live i{width:4px;height:4px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(111,127,115,.12)}
+    .mock-tabs{display:flex;gap:3px;padding:9px 12px 0;overflow:hidden}
+    .mock-tab{font-size:8.5px;color:var(--faint);padding:5px 7px;border-radius:7px;white-space:nowrap}
+    .mock-tab.on{background:rgba(255,255,255,.74);color:var(--ink);box-shadow:0 2px 8px rgba(35,36,40,.05);border:1px solid rgba(37,38,42,.06)}
+    .mock-body{padding:14px;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.08))}
+    .mock-kicker{font-size:7.5px;color:var(--faint);letter-spacing:.12em;text-transform:uppercase}
+    .mock-title-row{display:flex;align-items:center;gap:7px;margin-top:4px}
+    .mock-title{font-size:14px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pill{font-size:7.5px;color:var(--sage);border:1px solid rgba(111,127,115,.22);background:rgba(111,127,115,.08);border-radius:99px;padding:2px 6px;white-space:nowrap}
+    .mock-sub{font-size:8px;color:var(--muted);margin:3px 0 10px}
+    .mock-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .mock-stat{border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.36);border-radius:8px;padding:7px}
+    .mock-stat span{display:block;font-size:7px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mock-stat b{display:block;font-size:14px;font-weight:600;letter-spacing:-.03em;margin-top:1px}
+    .mock-grid{display:grid;grid-template-columns:1.18fr .82fr;gap:6px;margin-top:7px}
+    .mock-card{border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.39);border-radius:9px;padding:8px;min-width:0}
+    .mock-card-title{display:flex;justify-content:space-between;align-items:center;font-size:8px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
+    .mock-card-title span{font-size:7px;color:var(--faint);font-weight:400}
+    .mock-progress{height:4px;background:rgba(37,38,42,.08);border-radius:99px;overflow:hidden;margin:3px 0 5px}
+    .mock-progress i{display:block;height:100%;width:64%;background:linear-gradient(90deg,#8b9a8e,#b4bdaF);border-radius:99px}
+    .mock-project{display:flex;justify-content:space-between;font-size:7px;color:var(--muted);gap:6px}
+    .mock-project b{font-weight:500;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mock-member{display:flex;align-items:center;gap:4px;font-size:7.5px;color:var(--ink-soft);padding:2.5px 0}
+    .ava{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:5px;background:rgba(111,127,115,.14);color:var(--sage);font-size:6.5px;font-weight:600;flex:none}
+    .ava.b{background:rgba(113,128,149,.13);color:var(--blue)}
+    .ava.c{background:rgba(130,121,139,.13);color:var(--mauve)}
+    .ava.d{background:rgba(170,144,115,.13);color:var(--amber)}
+    .mock-gap{margin-top:5px;padding:5px 6px;border-radius:6px;background:rgba(170,144,115,.08);border:1px solid rgba(170,144,115,.16);font-size:7px;line-height:1.45;color:#7e6c58}
+    .mock-gap b{font-weight:600;color:#695c4d}
+    .mock-alert{display:grid;grid-template-columns:1.4fr .6fr .6fr .6fr;gap:4px;align-items:center;margin-top:6px;padding:6px 7px;border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.32);border-radius:8px;font-size:7px;color:var(--muted)}
+    .mock-alert b{font-weight:500;color:var(--ink-soft)}
+    .mock-alert span:nth-child(2){color:#a4727f;text-align:center}
+    .mock-alert span:nth-child(3){color:#947d5e;text-align:center}
+    .mock-alert span:nth-child(4){color:#6e7f99;text-align:center}
+    .mock-note{position:absolute;right:-16px;bottom:20px;font-size:9px;color:var(--faint);letter-spacing:.06em;transform:rotate(-2deg);background:rgba(255,255,255,.44);border:1px solid rgba(255,255,255,.7);padding:5px 8px;border-radius:7px;backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(35,36,40,.06)}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:30px 0 0}
+    .stat{padding:16px 18px;border-radius:14px;border:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.26);display:flex;flex-direction:column;gap:2px}
+    .stat b{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.03em}
+    .stat span{font-size:10.5px;color:var(--faint);letter-spacing:.03em}
+    .section{padding:92px 0 0}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+    .kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);margin-bottom:8px}
+    h2{font-size:clamp(30px,3.4vw,46px);line-height:1.14;letter-spacing:-.035em;margin:0;font-weight:600;max-width:720px}
+    .section-sub{margin:8px 0 0;color:var(--muted);font-size:13.5px;max-width:520px}
+    .section-index{font-size:11px;color:var(--faint);letter-spacing:.08em;white-space:nowrap;padding-bottom:5px}
+    .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+    .feature{position:relative;min-height:218px;padding:20px;border-radius:18px;border:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.46);overflow:hidden;transition:background .2s,transform .2s,border-color .2s}
+    .feature:hover{background:rgba(255,255,255,.42);border-color:rgba(37,38,42,.13);transform:translateY(-2px)}
+    .span7{grid-column:span 7}.span5{grid-column:span 5}
+    .feature-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .feature-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;border:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.46);color:var(--ink-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+    .feature-icon svg{width:15px;height:15px}
+    .feature-label{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+    .feature h3{font-size:17px;letter-spacing:-.015em;margin:0 0 5px;font-weight:600}
+    .feature p{font-size:12.5px;line-height:1.75;color:var(--muted);margin:0;max-width:460px}
+    .feature .en{display:block;font-size:10.5px;color:var(--faint);letter-spacing:.02em;margin-top:3px}
+    .feature-visual{margin-top:16px;border-radius:10px;border:1px solid rgba(37,38,42,.07);background:rgba(255,255,255,.24);padding:9px;overflow:hidden}
+    .feature-lines{display:flex;flex-direction:column;gap:6px}
+    .feature-line{display:flex;align-items:center;gap:7px;font-size:9px;color:var(--muted)}
+    .feature-line i{width:5px;height:5px;border-radius:50%;background:var(--sage-soft);flex:none}
+    .feature-line b{font-weight:500;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .feature-line span{margin-left:auto;color:var(--faint);white-space:nowrap}
+    .chiprow{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+    .chip{font-size:9px;color:var(--muted);border:1px solid rgba(37,38,42,.08);background:rgba(255,255,255,.35);border-radius:999px;padding:3px 7px}
+    .org-visual{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(237,238,233,.14))}
+    .org-visual img{display:block;width:100%;max-width:100%;height:146px;object-fit:contain;opacity:.93;mix-blend-mode:multiply}
+    .flow{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-top:10px}
+    .flow::before{content:"";position:absolute;left:4%;right:4%;top:23px;height:1px;background:linear-gradient(90deg,transparent,rgba(37,38,42,.13),rgba(37,38,42,.13),transparent)}
+    .step{position:relative;padding:0 4px}
+    .step-dot{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:rgba(250,250,247,.76);border:1px solid rgba(37,38,42,.12);font-size:9px;color:var(--muted);position:relative;z-index:1;box-shadow:0 0 0 5px rgba(233,233,229,.72);backdrop-filter:blur(8px)}
+    .step h3{font-size:13px;margin:12px 0 5px;font-weight:600}
+    .step p{font-size:11.5px;line-height:1.7;color:var(--muted);margin:0;max-width:210px}
+    .design{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:start}
+    .principles{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+    .principle{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:15px 0;border-bottom:1px solid var(--line)}
+    .principle i{font-style:normal;font-size:10px;color:var(--faint);padding-top:3px}
+    .principle b{display:block;font-size:13px;font-weight:600;letter-spacing:-.005em}
+    .principle span{display:block;font-size:11.5px;line-height:1.7;color:var(--muted);margin-top:2px;max-width:360px}
+    .design-board{padding:18px;border-radius:18px;border:1px solid rgba(37,38,42,.09);background:rgba(255,255,255,.30);box-shadow:var(--shadow-soft)}
+    .swatches{display:flex;flex-direction:column;gap:7px}
+    .swatch{display:flex;align-items:center;gap:9px;font-size:10px;color:var(--muted)}
+    .swatch i{width:22px;height:14px;border-radius:4px;border:1px solid rgba(37,38,42,.08);flex:none}
+    .swatch span{margin-left:auto;font-size:9px;color:var(--faint)}
+    .type-sample{margin-top:15px;padding-top:14px;border-top:1px solid var(--line)}
+    .type-sample .big{font-size:24px;line-height:1.15;letter-spacing:-.035em;font-weight:600}
+    .type-sample .small{font-size:11px;line-height:1.65;color:var(--muted);margin-top:5px;max-width:360px}
+    .type-sample .tag{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+    .install{margin-top:92px;padding:32px;border-radius:22px;border:1px solid rgba(37,38,42,.10);background:rgba(255,255,255,.36);box-shadow:var(--shadow);display:grid;grid-template-columns:1fr .92fr;gap:28px;align-items:center;backdrop-filter:blur(22px)}
+    .install h2{font-size:clamp(26px,3vw,38px);max-width:460px}
+    .install p{font-size:12.5px;line-height:1.75;color:var(--muted);margin:8px 0 0;max-width:470px}
+    .install-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+    .codebox{position:relative;border-radius:13px;background:#28292e;border:1px solid #34353b;box-shadow:0 18px 38px rgba(35,36,40,.16);overflow:hidden}
+    .codebar{display:flex;align-items:center;gap:5px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.08);color:#91939a;font-size:9px;letter-spacing:.10em}
+    .codebar i{width:5px;height:5px;border-radius:50%;background:#5c5e66}
+    .codebar span{margin-left:auto;color:#777a82;text-transform:none;letter-spacing:0}
+    .codebody{padding:16px;color:#dcddd8;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.85;overflow:auto;white-space:nowrap}
+    .codebody .p{color:#9bae9f}.codebody .q{color:#c7bda9}
+    .copy{position:absolute;right:9px;bottom:9px;height:25px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#b9bbc1;font-size:9.5px;cursor:pointer;backdrop-filter:blur(8px)}
+    .copy:hover{background:rgba(255,255,255,.12);color:#fff}
+    .footer{padding:48px 0 36px;border-top:1px solid rgba(37,38,42,.09);margin-top:42px;display:flex;justify-content:space-between;gap:20px;align-items:flex-end;flex-wrap:wrap}
+    .footer p{margin:0;font-size:10.5px;color:var(--faint);line-height:1.75}
+    .footer b{font-weight:500;color:var(--muted)}
+    .footer-links{display:flex;gap:14px;font-size:10.5px;color:var(--muted)}
+    .footer-links a:hover{color:var(--ink)}
+    .reveal{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+    .d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}
+    @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+    @media (max-width:980px){
+      .hero{grid-template-columns:1fr;gap:36px;padding-top:58px}
+      .hero-visual{max-width:680px;width:100%;margin:0 auto}
+      .nav-links{display:none}
+      .bento .span7,.bento .span5{grid-column:span 6}
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .design,.install{grid-template-columns:1fr}
+      .install{padding:24px}
+    }
+    @media (max-width:680px){
+      .wrap{width:calc(100% - 32px)}
+      .nav{width:calc(100% - 20px);top:8px;margin-top:8px}
+      .nav-github span{display:none}
+      .nav-github{padding:9px 10px}
+      .hero{padding-top:48px}
+      h1{font-size:clamp(40px,12vw,58px)}
+      .lede{font-size:14.5px}
+      .section{padding-top:68px}
+      .section-head{align-items:flex-start;flex-direction:column;gap:8px}
+      .section-index{padding-bottom:0}
+      .bento .span7,.bento .span5{grid-column:span 12}
+      .feature{min-height:0}
+      .flow{grid-template-columns:1fr 1fr;gap:22px 12px;padding-top:0}
+      .flow::before{display:none}
+      .step-dot{box-shadow:0 0 0 4px rgba(233,233,229,.72)}
+      .stats{gap:8px}
+      .stat{padding:13px;border-radius:12px}
+      .stat b{font-size:19px}
+      .install{margin-top:68px;padding:20px}
+      .codebody{font-size:9.5px;padding:13px}
+      .mock-note{display:none}
+      .footer{padding-bottom:28px}
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Org Talent Match 首页">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <circle cx="12" cy="5.5" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/>
+            <path d="M12 7.7v4M6.8 16.2V14h10.4v2.2"/>
+          </svg>
+        </span>
+        <span class="brand-text"><b>Org Talent Match</b><span>DSH PLUGIN · v1.20.0</span></span>
+      </a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#features">能力</a>
+        <a href="#workflow">工作流</a>
+        <a href="#design">设计</a>
+        <a href="#install">安装</a>
+      </nav>
+      <a class="nav-github" href="https://github.com/MagicMOl/dsh-org-talent" target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 19c-4 1.5-4-2-6-2m12 4v-3.9c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.7 4.7 0 0 0-1.3-3.3 4.4 4.4 0 0 0-.1-3.3s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C5.7 2.1 4.7 2.4 4.7 2.4a4.4 4.4 0 0 0-.1 3.3A4.7 4.7 0 0 0 3.3 9c0 4.6 2.7 5.7 5.5 6-.4.4-.6.9-.6 1.5V20"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="wrap">
+      <section class="hero">
+        <div class="hero-copy reveal">
+          <span class="eyebrow"><i></i>People · Projects · Clarity</span>
+          <h1>把组织能力，<br>放进<em>项目现场</em>。</h1>
+          <p class="lede">Org Talent Match 把需求、匹配、立项、任务和反馈收进 DSH 左侧栏。<strong>不是一张人才表</strong>，而是一条从组织能力到项目成果的完整链路。</p>
+          <div class="actions">
+            <a class="btn primary" href="#install">
+              安装插件
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+            </a>
+            <a class="btn" href="https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.20.0" target="_blank" rel="noreferrer">
+              查看 v1.20.0
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </a>
+          </div>
+          <div class="meta" aria-label="产品特性">
+            <span>本地数据</span><span>灰调玻璃</span><span>单文件插件</span><span>MIT</span>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal d1" aria-label="产品界面示意">
+          <div class="mock">
+            <div class="mock-top">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="mock-appname">组织人才匹配</span>
+              <span class="mock-live"><i></i>LOCAL</span>
+            </div>
+            <div class="mock-tabs">
+              <span class="mock-tab on">项目导览</span>
+              <span class="mock-tab">需求池</span>
+              <span class="mock-tab">工作区</span>
+              <span class="mock-tab">人才库</span>
+              <span class="mock-tab">组织架构</span>
+              <span class="mock-tab">人才匹配</span>
+            </div>
+            <div class="mock-body">
+              <div class="mock-kicker">Project guide · current project</div>
+              <div class="mock-title-row">
+                <span class="mock-title">企业知识库 Agent 项目组</span>
+                <span class="pill">进行中</span>
+              </div>
+              <div class="mock-sub">目标 5 人 · 需求覆盖 78% · 产品验收 林小满</div>
+              <div class="mock-stats">
+                <div class="mock-stat"><span>项目</span><b>6</b></div>
+                <div class="mock-stat"><span>进行中</span><b>4</b></div>
+                <div class="mock-stat"><span>平均进度</span><b>64%</b></div>
+                <div class="mock-stat"><span>预警</span><b>4</b></div>
+              </div>
+              <div class="mock-grid">
+                <div class="mock-card">
+                  <div class="mock-card-title">项目进度 <span>64%</span></div>
+                  <div class="mock-progress"><i></i></div>
+                  <div class="mock-project"><b>接口联调与验收</b><span>6 / 10 项</span></div>
+                  <div class="mock-project"><b>权限与数据隔离</b><span>4 / 8 项</span></div>
+                  <div class="mock-project"><b>产品验收校核</b><span>进行中</span></div>
+                  <div class="mock-alert">
+                    <b>项目预警</b><span>卡点 2</span><span>难点 1</span><span>变更 1</span>
+                  </div>
+                </div>
+                <div class="mock-card">
+                  <div class="mock-card-title">默认团队配置 <span>4 人</span></div>
+                  <div class="mock-member"><span class="ava">林</span>林小满 <span style="margin-left:auto;color:#94959a">产品</span></div>
+                  <div class="mock-member"><span class="ava b">沈</span>沈亦 <span style="margin-left:auto;color:#94959a">前端</span></div>
+                  <div class="mock-member"><span class="ava c">韩</span>韩东 <span style="margin-left:auto;color:#94959a">后端</span></div>
+                  <div class="mock-member"><span class="ava d">白</span>白露 <span style="margin-left:auto;color:#94959a">算法</span></div>
+                  <div class="mock-gap"><b>欠缺算法工程师</b><br>算法设计 ≥Lv.4 · 当前最高 Lv.2</div>
+                </div>
+              </div>
+            </div>
+            <span class="mock-note">界面示意 · 静态 mockup</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats reveal d2" aria-label="产品摘要">
+        <div class="stat"><b>26</b><span>示例员工 / people</span></div>
+        <div class="stat"><b>9</b><span>示例团队 / teams</span></div>
+        <div class="stat"><b>1</b><span>一组最佳团队 / best team</span></div>
+        <div class="stat"><b>6</b><span>核心模块 / modules</span></div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="section-head">
+          <div>
+            <div class="kicker">What it does</div>
+            <h2>一条链路，减少反复沟通。</h2>
+            <p class="section-sub">从“需要什么人”到“这个项目做成了什么”，每一步都在同一个页面里留下可读的记录。</p>
+          </div>
+          <span class="section-index">01 / CAPABILITIES</span>
+        </div>
+        <div class="bento">
+          <article class="feature span7">
+            <div class="feature-top">
+              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 19V9m6 10V5m6 14v-6"/><path d="M3 21h18"/></svg></span>
+              <span class="feature-label">Project guide</span>
+            </div>
+            <h3>项目导览，先看全局</h3>
+            <span class="en">需求、进度、成果和风险在同一张图上。</span>
+            <p>可编辑当前需求，查看默认团队配置；预警以项目 × 类型矩阵呈现，点击数字才展开原文。汇总数据和趋势用轻量图表表达。</p>
+            <div class="feature-visual">
+              <div class="feature-lines">
+                <div class="feature-line"><i></i><b>项目状态分布</b><span>环形图 · 3 类</span></div>
+                <div class="feature-line"><i></i><b>项目进度分布</b><span>区间条 · 0–100%</span></div>
+                <div class="feature-line"><i></i><b>项目预警矩阵</b><span>项目 × 类型 · 可下钻</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature span5">
+            <div class="feature-top">
+              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
+              <span class="feature-label">Requirement pool</span>
+            </div>
+            <h3>需求池，可复用</h3>
+            <span class="en">把一次性的需求，变成组织资产。</span>
+            <p>当前需求可直接编辑并同步到需求池；新增项目时再引用，同名需求只更新等级和权重，不重复创建。</p>
+            <div class="chiprow"><span class="chip">成果</span><span class="chip">卡点</span><span class="chip">难点</span><span class="chip">变更点</span></div>
+          </article>
+
+          <article class="feature span5">
+            <div class="feature-top">
+              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14v10H5z"/><path d="M8 7V5h8v2M8 11h3M8 14h6"/></svg></span>
+              <span class="feature-label">Workspace</span>
+            </div>
+            <h3>工作区，把任务发进对话</h3>
+            <span class="en">项目不是一个结果，而是一组正在发生的任务。</span>
+            <p>立项后自动拆分成员任务；点击任务即可创建或复用项目对话，把项目、负责人、团队和目标一起发送。</p>
+            <div class="feature-visual">
+              <div class="feature-lines">
+                <div class="feature-line"><i></i><b>需求对齐与验收标准</b><span>林小满</span></div>
+                <div class="feature-line"><i></i><b>交付：权限模型</b><span>韩东</span></div>
+                <div class="feature-line"><i></i><b>产品验收：需求与成果校核</b><span>沈亦</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature span7">
+            <div class="feature-top">
+              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="5" r="2.1"/><circle cx="6" cy="18.5" r="2.1"/><circle cx="18" cy="18.5" r="2.1"/><path d="M12 7.1v4.4M6 16.4v-2.2h12v2.2"/></svg></span>
+              <span class="feature-label">Organization</span>
+            </div>
+            <h3>组织架构，也能被直接调整</h3>
+            <span class="en">人才库编辑资料；成员拖到团队，归属立即更新。</span>
+            <p>从部门、团队、覆盖率到单点风险，组织信息保持可读；跨团队借调不再需要另开一张表。</p>
+            <div class="feature-visual org-visual"><img src="preview.svg" alt="组织架构与团队匹配示意图" loading="lazy"></div>
+          </article>
+
+          <article class="feature span7">
+            <div class="feature-top">
+              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/></svg></span>
+              <span class="feature-label">Team matching</span>
+            </div>
+            <h3>只给一组最佳团队</h3>
+            <span class="en">再配置一个基础团队，缺什么才补什么。</span>
+            <p>匹配从基础团队出发，覆盖足够时不增人；不足时按缺口补位，并明确标记基础成员和新增成员。右侧同时提示欠缺角色与所需技能等级。</p>
+            <div class="feature-visual">
+              <div class="feature-lines">
+                <div class="feature-line"><i></i><b>基础团队</b><span>4 人</span></div>
+                <div class="feature-line"><i></i><b>覆盖全部需求</b><span>不增人</span></div>
+                <div class="feature-line"><i></i><b>欠缺算法工程师</b><span>算法设计 ≥Lv.4</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature span5">
+            <div class="feature-top">
+              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-4 3v-3H4z"/><path d="M8 9h8M8 12h5"/></svg></span>
+              <span class="feature-label">Feedback</span>
+            </div>
+            <h3>反馈，一个粘贴框</h3>
+            <span class="en">智能拆分成果、卡点、难点和变更点。</span>
+            <p>粘贴会议纪要或项目进展，本地规则自动归类；成果进入项目成果，问题进入预警；不调用模型，不上传文本。</p>
+            <div class="chiprow"><span class="chip">本地解析</span><span class="chip">可预览</span><span class="chip">可追溯</span></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="workflow">
+        <div class="section-head">
+          <div>
+            <div class="kicker">How it flows</div>
+            <h2>从需求到成果，四步闭环。</h2>
+          </div>
+          <span class="section-index">02 / WORKFLOW</span>
+        </div>
+        <div class="flow">
+          <div class="step reveal"><span class="step-dot">01</span><h3>编辑当前需求</h3><p>名称、目标、人数与技能要求；保存时可选同步进需求池。</p></div>
+          <div class="step reveal d1"><span class="step-dot">02</span><h3>配置基础团队</h3><p>先放常规成员；匹配时从他们出发，覆盖不足才补人。</p></div>
+          <div class="step reveal d2"><span class="step-dot">03</span><h3>立项并开始工作</h3><p>拆任务、发对话、产品验收；项目成为真实可推进的工作区。</p></div>
+          <div class="step reveal d3"><span class="step-dot">04</span><h3>反馈与成果</h3><p>粘贴反馈即拆分成果和预警；预警矩阵让风险保持可扫读。</p></div>
+        </div>
+      </section>
+
+      <section class="section" id="design">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Design language</div>
+            <h2>克制，是让信息自己发声。</h2>
+          </div>
+          <span class="section-index">03 / DESIGN</span>
+        </div>
+        <div class="design">
+          <div>
+            <p class="section-sub" style="margin-top:0">灰调玻璃不是装饰。它把界面压到背景里，让标题、数字和状态成为前景；模糊只服务于层级，不服务于炫技。</p>
+            <div class="principles" style="margin-top:24px">
+              <div class="principle"><i>01</i><div><b>低对比表面，高对比信息</b><span>玻璃面板降低视觉噪声，正文和关键数字保持清晰。</span></div></div>
+              <div class="principle"><i>02</i><div><b>一处强调，一处留白</b><span>主操作保持一个，其余动作退到细边框和低饱和色里。</span></div></div>
+              <div class="principle"><i>03</i><div><b>数字有结构，长文有出口</b><span>预警先给矩阵和计数，需要时再展开原文。</span></div></div>
+            </div>
+          </div>
+          <div class="design-board">
+            <div class="swatches" aria-label="色彩层级">
+              <div class="swatch"><i style="background:#292a2f"></i>Ink / 主要文字<span>#292A2F</span></div>
+              <div class="swatch"><i style="background:#6f7f73"></i>Sage / 状态与成功<span>#6F7F73</span></div>
+              <div class="swatch"><i style="background:#82798b"></i>Mauve / 变更与复盘<span>#82798B</span></div>
+              <div class="swatch"><i style="background:#718095"></i>Blue / 信息与进度<span>#718095</span></div>
+              <div class="swatch"><i style="background:#aa9073"></i>Amber / 提醒与难点<span>#AA9073</span></div>
+              <div class="swatch"><i style="background:rgba(255,255,255,.55);border-color:rgba(37,38,42,.14)"></i>Glass / 面板底层<span>RGBA 255 · .52</span></div>
+            </div>
+            <div class="type-sample">
+              <div class="tag">Type hierarchy</div>
+              <div class="big">把复杂，排成清晰。</div>
+              <div class="small">标题 14 / 600 · 正文 12 / 400 · 辅助 11 / 400。字号不是装饰，是阅读顺序。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="install" id="install">
+        <div>
+          <div class="kicker">Try it</div>
+          <h2>把它放进你的 DSH。</h2>
+          <p>当前版本 <strong>1.20.0</strong>。页面是产品说明与界面示意；插件本体安装后从左侧栏「人才匹配」进入。</p>
+          <div class="install-actions">
+            <a class="btn primary" href="https://github.com/MagicMOl/dsh-org-talent" target="_blank" rel="noreferrer">查看仓库</a>
+            <a class="btn" href="https://github.com/MagicMOl/dsh-org-talent/releases" target="_blank" rel="noreferrer">全部 Release</a>
+          </div>
+        </div>
+        <div>
+          <div class="codebox">
+            <div class="codebar"><i></i><i></i><i></i><span>terminal</span></div>
+            <div class="codebody" id="install-command"><span class="p">dsh</span> plugin --profile desktop add <span class="q">https://github.com/MagicMOl/dsh-org-talent/releases/download/v1.20.0/dsh-org-talent-1.20.0.tgz</span></div>
+            <button class="copy" type="button" data-copy="install-command">复制</button>
+          </div>
+          <p style="font-size:10.5px;color:#94959a;margin:9px 0 0;line-height:1.7">需要 DSH &gt;= 0.2.2-rc.5。安装后在左侧栏找到「人才匹配」，刷新页面即可。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer wrap">
+    <p><b>Org Talent Match</b> · A DSH plugin for organization-wide project staffing.<br>示例数据为虚构组织；产品界面以静态 mockup 呈现。</p>
+    <div class="footer-links">
+      <a href="https://github.com/MagicMOl/dsh-org-talent" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.20.0" target="_blank" rel="noreferrer">v1.20.0</a>
+      <a href="https://github.com/MagicMOl/dsh-org-talent/blob/main/README.md" target="_blank" rel="noreferrer">README</a>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const button = document.querySelector('[data-copy]');
+      if (!button) return;
+      button.addEventListener('click', async () => {
+        const source = document.getElementById(button.dataset.copy);
+        const text = source ? source.textContent.trim() : '';
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = '已复制';
+          setTimeout(() => { button.textContent = '复制'; }, 1600);
+        } catch (error) {
+          const input = document.createElement('textarea');
+          input.value = text;
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          input.remove();
+          button.textContent = '已复制';
+          setTimeout(() => { button.textContent = '复制'; }, 1600);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

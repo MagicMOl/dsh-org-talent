@@ -6721,8 +6721,8 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-warning-none{font-size:11px;color:var(--ot-faint);padding:4px 2px}
 .ot-progress-summary{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--ot-line);margin-bottom:2px}
 .ot-progress-kpi{display:flex;flex-direction:column;gap:1px;min-width:58px}
-.ot-progress-kpi b{font-size:19px;line-height:23px;font-weight:600;color:#4c7df0;font-variant-numeric:tabular-nums}
-.ot-progress-kpi span{font-size:11px;color:var(--ot-muted)}
+.ot-progress-kpi b{font-size:24px;line-height:1.2;font-weight:300;letter-spacing:-.02em;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}
+.ot-progress-kpi span{font-size:10.5px;color:var(--ot-muted)}
 .ot-progress-list{display:flex;flex-direction:column;gap:8px;margin-top:2px}
 .ot-progress-project{border:1px solid var(--ot-line);border-radius:10px;background:var(--dsw-alias-bg-base);overflow:hidden;min-width:0}
 .ot-progress-project[data-open]{border-color:color-mix(in srgb,#4c7df0 42%,var(--ot-line))}
@@ -6923,7 +6923,7 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-root{
   --ot-line:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);
   --ot-line-2:color-mix(in srgb,var(--dsw-alias-label-primary) 14%,transparent);
-  --ot-edge:color-mix(in srgb,#fff 46%,transparent);
+  --ot-edge:color-mix(in srgb,#fff 72%,transparent);
   --ot-card:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 46%,transparent);
   --ot-card-2:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 32%,transparent);
   --ot-muted:color-mix(in srgb,var(--dsw-alias-label-secondary) 90%,var(--dsw-alias-bg-base));
@@ -6940,7 +6940,7 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
     radial-gradient(980px 700px at 10% -8%,color-mix(in srgb,#d9d5d0 26%,transparent),transparent 62%),
     radial-gradient(900px 640px at 96% 0%,color-mix(in srgb,#d2d8dc 24%,transparent),transparent 60%),
     radial-gradient(820px 600px at 58% 108%,color-mix(in srgb,#d9d5d0 18%,transparent),transparent 64%),
-    var(--dsw-alias-bg-base);
+    linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-base) 92%,#edeeef),color-mix(in srgb,var(--dsw-alias-bg-base) 92%,#e7e8ea));
 }
 .ot-head{padding-top:18px;border-bottom:1px solid var(--ot-line);background:transparent}
 .ot-mark{width:36px;height:36px;border-radius:12px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);box-shadow:none;border:0}
@@ -6988,13 +6988,15 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-brand .ot-mark svg{display:block!important}
 .ot-tab-num{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);color:var(--ot-faint);font-size:9px;line-height:1;text-align:center}
 .ot-tab[data-on] .ot-tab-num{color:var(--ot-muted);background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
-.ot-pane{padding-top:20px}
+.ot-pane{padding-top:20px;width:100%;max-width:1200px;margin-left:auto;margin-right:auto}
 .ot-page-title{font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.03em}
 .ot-page-kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ot-faint);font-weight:500;margin-bottom:5px}
 .ot-page-sub{font-size:12px;line-height:1.7;color:var(--ot-muted)}
 .ot-h2{font-size:18px;letter-spacing:-.02em;font-weight:600}
 .ot-h3{font-size:13px;letter-spacing:-.005em;font-weight:600}
 .ot-guide-title{font-size:22px;font-weight:600;letter-spacing:-.03em}
+.ot-guide .ot-page-actions .ot-btn:not(.ot-btn-primary){height:auto;padding:6px 2px;border-color:transparent;background:transparent;box-shadow:none;color:var(--ot-muted);border-radius:0}
+.ot-guide .ot-page-actions .ot-btn:not(.ot-btn-primary):hover{background:transparent;border-color:transparent;color:var(--dsw-alias-label-primary)}
 .ot-guide-skill-strip{margin-top:12px;gap:6px}
 .ot-guide-skill-strip .ot-mini-chip{border:1px solid var(--ot-line);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 36%,transparent);border-radius:999px;padding:4px 9px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
 .ot-guide-edit,.ot-guide-score b{font-variant-numeric:tabular-nums}

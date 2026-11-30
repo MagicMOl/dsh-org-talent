@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.24.0 — 2026-11-30
+
+- Applied the new **gray-glass-design** Skill to the plugin:
+  - glass border strengthened to the spec's white 72% hairline;
+  - page background now uses the spec's `#EDEEEF → #E7E8EA` linear base with warm/cool soft-focus blocks;
+  - content is capped at 1200px and centered on wide panels;
+  - project-guide secondary actions become quiet text links, leaving one charcoal primary action;
+  - progress figures switch to 24px thin ink numbers instead of blue bold numbers;
+  - glass, radii, shadows, tab style and quiet status colors follow the same shared material.
+- Added the reusable **gray-glass-design** Skill to the DSH skill center.
+
 ## 1.23.0 — 2026-11-30
 
 - Further aligned the project-guide interaction with the prototype:

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.20.0 — 2026-11-30
+
+- Applied a restrained **gray-tone glassmorphism** visual refresh:
+  - soft layered radial background instead of a flat surface;
+  - translucent, blurred panels with hairline borders and subtle inner highlights;
+  - glass pills for navigation and chips, muted primary buttons;
+  - consistent translucent inputs, drawers, modals, memo, alert matrix and project panels;
+  - slightly desaturated chart colors;
+  - reduced visual noise while preserving type hierarchy and semantic status colors.
+
 ## 1.19.0 — 2026-11-28
 
 - Reworked the **项目预警** section into the selected **B+A** design:

@@ -6860,6 +6860,59 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-parse-row[data-tone="rose"] b{border-color:#e05a7d}
 .ot-parse-row[data-tone="amber"] b{border-color:#e0932f}
 .ot-parse-row[data-tone="blue"] b{border-color:#4c7df0}
+/* ---------------------------------------------------------- glass redesign */
+.ot-root{
+  --ot-line:color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent);
+  --ot-line-2:color-mix(in srgb,var(--dsw-alias-label-primary) 15%,transparent);
+  --ot-card-2:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 58%,transparent);
+  --ot-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 78%,transparent);
+  --ot-glass-soft:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 58%,transparent);
+  --ot-glass-strong:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 90%,transparent);
+  --ot-glass-border:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent);
+  --ot-glass-shadow:0 16px 44px color-mix(in srgb,#15151c 7%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent);
+  background:
+    radial-gradient(1100px 620px at 8% -8%,color-mix(in srgb,var(--ot-brand) 8%,transparent),transparent 62%),
+    radial-gradient(900px 520px at 100% 0%,color-mix(in srgb,#6f7f95 8%,transparent),transparent 58%),
+    radial-gradient(760px 480px at 45% 110%,color-mix(in srgb,#8d7f95 5%,transparent),transparent 64%),
+    var(--dsw-alias-bg-base);
+}
+.ot-head{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-base) 72%,transparent),transparent);border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent)}
+.ot-brand .ot-mark{background:var(--ot-glass);border-color:var(--ot-glass-border);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 12%,transparent);backdrop-filter:blur(16px)}
+.ot-title{font-weight:600;letter-spacing:.01em}
+.ot-tabs{background:var(--ot-glass-soft);border-color:var(--ot-glass-border);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent),0 10px 28px color-mix(in srgb,#15151c 4%,transparent);backdrop-filter:blur(18px) saturate(1.04)}
+.ot-tab[data-on]{background:color-mix(in srgb,var(--dsw-alias-bg-base) 68%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent),0 2px 8px color-mix(in srgb,#15151c 5%,transparent)}
+.ot-card,.ot-block,.ot-guide-card,.ot-chart-card,.ot-stat,.ot-plan,.ot-result,.ot-base-team,.ot-project,.ot-pool-add,.ot-pool-item,.ot-workspace-project,.ot-import,.ot-warnings,.ot-progress-project,.ot-detail,.ot-skill-search,.ot-guide-hero-main,.ot-guide-hero-side{
+  background:var(--ot-glass);
+  border-color:var(--ot-glass-border);
+  box-shadow:var(--ot-glass-shadow);
+  backdrop-filter:blur(18px) saturate(1.04);
+  -webkit-backdrop-filter:blur(18px) saturate(1.04);
+}
+.ot-card:hover,.ot-pool-item:hover,.ot-result:hover,.ot-workspace-project:hover{background:color-mix(in srgb,var(--ot-glass) 88%,var(--dsw-alias-label-primary) 3%);border-color:var(--ot-glass-border);box-shadow:var(--ot-glass-shadow)}
+.ot-guide-card{border-top-width:2px;border-top-color:color-mix(in srgb,var(--ot-section,var(--ot-brand)) 48%,transparent)}
+.ot-warnings{background:color-mix(in srgb,var(--ot-glass) 90%,#b59a79 3%);border-top:2px solid color-mix(in srgb,#b59a79 42%,transparent)}
+.ot-guide-hero-main{background:linear-gradient(135deg,color-mix(in srgb,var(--ot-glass) 82%,transparent),color-mix(in srgb,var(--ot-glass-soft) 76%,transparent));border-top:2px solid color-mix(in srgb,var(--ot-brand) 42%,transparent)}
+.ot-guide-hero-side{background:var(--ot-glass-soft);border-color:var(--ot-glass-border)}
+.ot-modal,.ot-memo{background:var(--ot-glass-strong);border-color:var(--ot-line-2);box-shadow:0 30px 90px color-mix(in srgb,#101016 18%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent);backdrop-filter:blur(28px) saturate(1.06);-webkit-backdrop-filter:blur(28px) saturate(1.06)}
+.ot-detail{background:var(--ot-glass-strong);border-top-width:2px}
+.ot-btn{background:color-mix(in srgb,var(--ot-glass) 84%,transparent);border-color:var(--ot-glass-border);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 7%,transparent);backdrop-filter:blur(12px)}
+.ot-btn:hover{background:var(--ot-glass-soft);border-color:var(--ot-line-2)}
+.ot-btn-primary{background:color-mix(in srgb,var(--ot-brand) 82%,#777481);border-color:transparent;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 18%,transparent),0 6px 18px color-mix(in srgb,var(--ot-brand) 12%,transparent)}
+.ot-input,.ot-select,.ot-textarea{background:color-mix(in srgb,var(--dsw-alias-bg-base) 58%,transparent);border-color:var(--ot-glass-border);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 4%,transparent)}
+.ot-input:focus,.ot-select:focus,.ot-textarea:focus{border-color:color-mix(in srgb,var(--ot-brand) 50%,var(--ot-glass-border));box-shadow:0 0 0 3px color-mix(in srgb,var(--ot-brand) 10%,transparent)}
+.ot-search-field,.ot-search{border-color:var(--ot-glass-border);background:color-mix(in srgb,var(--dsw-alias-bg-base) 54%,transparent);backdrop-filter:blur(14px)}
+.ot-chip-btn[data-on]{background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 13%,transparent);color:var(--dsw-alias-label-primary)}
+.ot-mini-chip,.ot-pool-badge,.ot-member-tag{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
+.ot-stat-icon{background:color-mix(in srgb,var(--ot-accent) 11%,transparent);border-color:color-mix(in srgb,var(--ot-accent) 18%,transparent)}
+.ot-chart-card .ot-donut svg,.ot-chart-card .ot-bar-track i,.ot-legend-dot{filter:saturate(.72)}
+.ot-warning-total,.ot-page-count,.ot-base-count,.ot-chart-meta,.ot-muted{font-variant-numeric:tabular-nums}
+.ot-guide-title,.ot-page-title,.ot-h2,.ot-detail-name,.ot-workspace-title{letter-spacing:.005em}
+.ot-scrim{background:color-mix(in srgb,#111118 32%,transparent);backdrop-filter:blur(3px)}
+.ot-modal-scrim{background:color-mix(in srgb,#111118 38%,transparent);backdrop-filter:blur(5px)}
+.ot-warning-layout .ot-alert-matrix,.ot-alert-side{background:var(--ot-glass-soft);backdrop-filter:blur(16px)}
+.ot-alert-matrix-head{background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent)}
+.ot-pool-add,.ot-base-team{background:var(--ot-glass-soft);border-left-color:color-mix(in srgb,#8d968f 45%,transparent)}
+
 @media (min-width: 1280px){.ot-detail{position:relative;inset:auto;width:392px;flex:none;margin-left:16px;box-shadow:none}.ot-scrim{display:none}}
 @media (max-width: 1279px){.ot-scrim{display:block}}
 @media (max-width: 1100px){.ot-match{flex-direction:column;overflow:auto}.ot-plan{width:auto;overflow:visible}.ot-results{overflow:visible}.ot-two-col{grid-template-columns:1fr}.ot-team-head{flex-direction:column}.ot-guide-hero,.ot-guide-grid{grid-template-columns:1fr}.ot-warning-layout{grid-template-columns:1fr}}

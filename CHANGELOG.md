@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 1.32.0 — 2026-12-01
+
+- Replaced the regular hotspot grid with an irregular point field:
+  - 2.5px silver-blue points on a jittered 24px lattice;
+  - roughly twice the previous density;
+  - points near the pointer light in a distance-staggered wave and interact with their neighbours;
+  - silver-blue color, click ripple and CTA press feedback unchanged.
+
 ## 1.31.0 — 2026-12-01
 
 - Reduced the pointer-glow hotspot grain from 64px to 32px in the plugin and from 72px to 32px on the project page.

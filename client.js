@@ -3077,10 +3077,9 @@ window.__ModuleLoader__.load({
           layer.style.display = 'none'
           return
         }
-        const size = 32
-        let cols = 0
-        let rows = 0
-        let cells = []
+        const STEP = 24
+        const RADIUS = 84
+        let points = []
         let timers = new Map()
         let lastLight = 0
         let lastX = 0
@@ -3088,39 +3087,50 @@ window.__ModuleLoader__.load({
         const build = () => {
           const width = root.clientWidth
           const height = root.clientHeight
-          cols = Math.max(1, Math.ceil(width / size))
-          rows = Math.max(1, Math.ceil(height / size))
-          grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`
-          grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`
           grid.replaceChildren()
-          cells = []
+          points = []
           const fragment = document.createDocumentFragment()
-          for (let index = 0; index < cols * rows; index += 1) {
-            const cell = document.createElement('i')
-            cell.className = 'ot-ambient-cell'
-            fragment.appendChild(cell)
-            cells.push(cell)
+          const cols = Math.ceil(width / STEP) + 1
+          const rows = Math.ceil(height / STEP) + 1
+          for (let row = 0; row < rows; row += 1) {
+            for (let col = 0; col < cols; col += 1) {
+              const x = col * STEP + (Math.random() - 0.5) * STEP * 0.92
+              const y = row * STEP + (Math.random() - 0.5) * STEP * 0.92
+              if (x < 0 || y < 0 || x > width || y > height) continue
+              if (Math.random() < 0.14) continue
+              const point = document.createElement('i')
+              point.className = 'ot-ambient-point'
+              point.style.left = x.toFixed(1) + 'px'
+              point.style.top = y.toFixed(1) + 'px'
+              fragment.appendChild(point)
+              points.push({ x, y, el: point })
+            }
           }
           grid.appendChild(fragment)
         }
         const clearAll = () => {
           for (const timer of timers.values()) window.clearTimeout(timer)
           timers.clear()
-          for (const cell of cells) cell.classList.remove('on', 'soft')
+          for (const point of points) point.el.classList.remove('on', 'soft')
         }
-        const lightCell = (col, row, soft) => {
-          if (col < 0 || row < 0 || col >= cols || row >= rows) return
-          const index = row * cols + col
-          const cell = cells[index]
-          if (!cell) return
-          cell.classList.remove('on', 'soft')
-          void cell.offsetWidth
-          cell.classList.add(soft ? 'soft' : 'on')
-          window.clearTimeout(timers.get(index))
-          timers.set(index, window.setTimeout(() => {
-            cell.classList.remove('on', 'soft')
-            timers.delete(index)
-          }, soft ? 620 : 720))
+        const activate = (point, soft, delay) => {
+          const element = point.el
+          window.clearTimeout(timers.get(point))
+          const show = () => {
+            element.classList.remove('on', 'soft')
+            void element.offsetWidth
+            element.classList.add(soft ? 'soft' : 'on')
+            window.clearTimeout(timers.get(point))
+            timers.set(point, window.setTimeout(() => {
+              element.classList.remove('on', 'soft')
+              timers.delete(point)
+            }, 620))
+          }
+          if (delay > 0) {
+            timers.set(point, window.setTimeout(show, delay))
+          } else {
+            show()
+          }
         }
         const light = () => {
           const rect = root.getBoundingClientRect()
@@ -3132,12 +3142,18 @@ window.__ModuleLoader__.load({
           }
           layer.classList.add('is-on')
           cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`
-          const col = Math.min(cols - 1, Math.max(0, Math.floor(x / (rect.width / cols))))
-          const row = Math.min(rows - 1, Math.max(0, Math.floor(y / (rect.height / rows))))
-          for (let dy = -1; dy <= 1; dy += 1) {
-            for (let dx = -1; dx <= 1; dx += 1) {
-              lightCell(col + dx, row + dy, dx !== 0 || dy !== 0)
-            }
+          const hits = []
+          for (const point of points) {
+            const dx = point.x - x
+            const dy = point.y - y
+            const distance = Math.sqrt(dx * dx + dy * dy)
+            if (distance < RADIUS) hits.push({ point, distance })
+          }
+          hits.sort((a, b) => a.distance - b.distance)
+          const total = Math.min(hits.length, 30)
+          for (let index = 0; index < total; index += 1) {
+            const hit = hits[index]
+            activate(hit.point, index > 6, Math.min(170, hit.distance * 1.05))
           }
         }
         const onMove = event => {
@@ -3147,7 +3163,7 @@ window.__ModuleLoader__.load({
           const rect = root.getBoundingClientRect()
           cursor.style.transform = `translate3d(${event.clientX - rect.left}px, ${event.clientY - rect.top}px, 0)`
           const now = performance.now()
-          if (now - lastLight < 22) return
+          if (now - lastLight < 18) return
           lastLight = now
           light()
         }
@@ -7364,10 +7380,10 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 /* pointer-follow sea glow + primary CTA halo */
 .ot-root{position:relative;isolation:isolate}
 .ot-ambient{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.ot-ambient-grid{position:absolute;inset:0;display:grid;opacity:.9}
-.ot-ambient-cell{display:block;opacity:0;transform:scale(.68);border-radius:50%;background:radial-gradient(circle,rgba(244,248,251,.82) 0,rgba(176,201,216,.40) 32%,rgba(198,190,214,.16) 58%,transparent 76%);transition:opacity .75s ease-out,transform .75s ease-out}
-.ot-ambient-cell.on{opacity:1;transform:scale(1.3);filter:saturate(1.08) brightness(1.04);transition-duration:.18s}
-.ot-ambient-cell.soft{opacity:.40;transform:scale(1.04);transition-duration:.24s}
+.ot-ambient-grid{position:absolute;inset:0}
+.ot-ambient-point{position:absolute;display:block;width:2.5px;height:2.5px;margin:-1.25px 0 0 -1.25px;border-radius:50%;background:rgba(206,221,232,.34);opacity:.22;transform:scale(.8);transition:opacity .55s ease-out,transform .55s ease-out,box-shadow .55s ease-out;pointer-events:none}
+.ot-ambient-point.on{opacity:1;transform:scale(2.7);background:rgba(236,245,250,.96);box-shadow:0 0 7px rgba(190,212,226,.55),0 0 16px rgba(180,200,218,.22);transition-duration:.16s}
+.ot-ambient-point.soft{opacity:.55;transform:scale(1.5);background:rgba(218,232,240,.72);box-shadow:0 0 5px rgba(186,206,220,.32);transition-duration:.25s}
 .ot-ambient-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(225,235,242,.20),rgba(170,198,214,.11) 40%,rgba(196,188,210,.07) 60%,transparent 74%);filter:blur(12px) saturate(1.1);opacity:0;transition:opacity .35s;will-change:transform}
 .ot-ambient.is-on .ot-ambient-cursor{opacity:1}
 .ot-ambient-ripple{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:1px solid rgba(232,243,249,.72);background:radial-gradient(circle,rgba(226,239,246,.24),transparent 68%);box-shadow:0 0 18px rgba(178,202,216,.30);pointer-events:none;animation:ot-sea-ripple .72s cubic-bezier(.2,.7,.2,1) forwards}

@@ -40,7 +40,7 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - Each project gets a **产品验收 / Product acceptance** reviewer, selected automatically from the organization (preferring product/quality roles and excluding project members). Their workspace task is **产品验收：需求与成果校核**.
 - Requirements are normalized before task generation; duplicate requirements and pool references pointing at an existing requirement or development task are blocked to avoid rebuilding the same feature.
 - **Typography**: Inter (embedded locally, SIL OFL 1.1) handles Latin labels, English kickers and tabular numerals; Chinese falls back to Microsoft YaHei / PingFang SC. The Windows type hierarchy is applied as Display 68/92, Title Large 40/52, Title 28/36, Subtitle 20/28, Body Strong 14/20, Body 14/20 and Caption 12/16, with responsive reductions in narrow panels.
-- **Pointer-follow glow**: a transparent hotspot grid lights a restrained silver-blue cluster under the pointer, with a soft ripple on click and fades as it moves away; primary CTA buttons grow a soft halo on hover. The effect is disabled on touch devices and when reduced motion is requested.
+- **Pointer-follow glow**: a high-density irregular point field lights a restrained silver-blue wave under the pointer, with a soft ripple on click and fades as it moves away; primary CTA buttons grow a soft halo on hover. The effect is disabled on touch devices and when reduced motion is requested.
 - **Visual style**: the plugin UI now follows the approved standalone prototype — kicker + editorial page titles, 30px thin stat numbers, flat underline tabs with dot markers and quiet count badges, pill actions, 20px glass panels, filled-color avatars and the prototype tab order. The 人才匹配 plan column now contains the base team, and the best-team result leads the right column; historical and project details remain below rather than being removed.
 - **Data charts**: the project guide adds a **项目状态分布** donut and **项目进度分布** bars; the talent pool adds **部门人数分布** bars. They are dependency-free SVG/CSS charts with numeric legends and responsive stacking.
 - Created project teams show **开始工作** / **进入工作区**; the project's planned end date is stored when work starts.
@@ -188,7 +188,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.31.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.31.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.32.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.32.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

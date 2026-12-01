@@ -295,16 +295,19 @@
     /* mouse-follow sea glow */
     .sea-glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
     .sea-grid{position:absolute;inset:0;display:grid;grid-auto-rows:1fr;opacity:.95}
-    .sea-cell{display:block;opacity:0;transform:scale(.64);border-radius:50%;background:radial-gradient(circle,rgba(248,253,255,.98) 0,rgba(67,222,255,.84) 27%,rgba(167,146,255,.46) 56%,transparent 75%);transition:opacity .7s ease-out,transform .7s ease-out}
+    .sea-cell{display:block;opacity:0;transform:scale(.64);border-radius:50%;background:radial-gradient(circle,rgba(244,248,251,.82) 0,rgba(176,201,216,.40) 32%,rgba(198,190,214,.16) 58%,transparent 76%);transition:opacity .7s ease-out,transform .7s ease-out}
     .sea-cell.lit{opacity:1;transform:scale(1.35);transition-duration:.16s}
     .sea-cell.lit-soft{opacity:.42;transform:scale(1.08);transition-duration:.22s}
-    .sea-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(210,248,255,.38),rgba(60,220,255,.25) 38%,rgba(170,150,255,.15) 58%,transparent 72%);filter:blur(11px) saturate(1.75);opacity:0;transition:opacity .35s;will-change:transform}
+    .sea-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(225,235,242,.20),rgba(170,198,214,.11) 40%,rgba(196,188,210,.07) 60%,transparent 74%);filter:blur(12px) saturate(1.1);opacity:0;transition:opacity .35s;will-change:transform}
     .sea-glow.is-active .sea-cursor{opacity:1}
+    .sea-ripple{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:1px solid rgba(232,243,249,.72);background:radial-gradient(circle,rgba(226,239,246,.24),transparent 68%);box-shadow:0 0 18px rgba(178,202,216,.30);pointer-events:none;animation:sea-ripple .72s cubic-bezier(.2,.7,.2,1) forwards}
+    @keyframes sea-ripple{0%{opacity:.75;transform:scale(.45)}100%{opacity:0;transform:scale(5.8)}}
     .nav,main,footer{position:relative;z-index:1}
     .btn.primary{position:relative;isolation:isolate}
-    .btn.primary::before{content:"";position:absolute;inset:-9px;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(230,252,255,.68),rgba(60,220,255,.46) 40%,rgba(170,150,255,.26) 62%,transparent 76%);filter:blur(11px) saturate(1.8);opacity:0;transition:opacity .28s}
+    .btn.primary::before{content:"";position:absolute;inset:-9px;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(235,244,249,.34),rgba(168,195,210,.18) 42%,rgba(192,184,208,.10) 62%,transparent 76%);filter:blur(12px) saturate(1.08);opacity:0;transition:opacity .28s}
     .btn.primary:hover::before,.btn.primary:focus-visible::before{opacity:1}
-    .btn.primary:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 24px rgba(35,36,40,.16),0 0 34px rgba(70,225,255,.52),0 0 68px rgba(160,140,255,.30)}
+    .btn.primary:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 24px rgba(35,36,40,.16),0 0 26px rgba(176,204,219,.24),0 0 48px rgba(190,180,208,.12)}
+    .btn.primary:active{transform:translateY(1px) scale(.992);box-shadow:inset 0 3px 10px rgba(0,0,0,.26),0 6px 16px rgba(35,36,40,.12),0 0 22px rgba(190,210,222,.20)}
     @media (hover:none),(pointer:coarse){.sea-glow{display:none}}
     @media (max-width:980px){
       .hero{grid-template-columns:1fr;gap:36px;padding-top:58px}
@@ -360,7 +363,7 @@
             <path d="M12 7.7v4M6.8 16.2V14h10.4v2.2"/>
           </svg>
         </span>
-        <span class="brand-text"><b>Org Talent Match</b><span>DSH PLUGIN · v1.29.0</span></span>
+        <span class="brand-text"><b>Org Talent Match</b><span>DSH PLUGIN · v1.30.0</span></span>
       </a>
       <nav class="nav-links" aria-label="页面导航">
         <a href="#features">能力</a>
@@ -624,7 +627,7 @@
         <div>
           <div class="kicker">Try it</div>
           <h2>把它放进你的 DSH。</h2>
-          <p>当前版本 <strong>1.29.0</strong>。页面是产品说明与界面示意；插件本体安装后从左侧栏「人才匹配」进入。</p>
+          <p>当前版本 <strong>1.30.0</strong>。页面是产品说明与界面示意；插件本体安装后从左侧栏「人才匹配」进入。</p>
           <div class="install-actions">
             <a class="btn primary" href="https://github.com/MagicMOl/dsh-org-talent" target="_blank" rel="noreferrer">查看仓库</a>
             <a class="btn" href="https://github.com/MagicMOl/dsh-org-talent/releases" target="_blank" rel="noreferrer">全部 Release</a>
@@ -633,7 +636,7 @@
         <div>
           <div class="codebox">
             <div class="codebar"><i></i><i></i><i></i><span>terminal</span></div>
-            <div class="codebody" id="install-command"><span class="p">dsh</span> plugin --profile desktop add <span class="q">https://github.com/MagicMOl/dsh-org-talent/releases/download/v1.29.0/dsh-org-talent-1.29.0.tgz</span></div>
+            <div class="codebody" id="install-command"><span class="p">dsh</span> plugin --profile desktop add <span class="q">https://github.com/MagicMOl/dsh-org-talent/releases/download/v1.30.0/dsh-org-talent-1.30.0.tgz</span></div>
             <button class="copy" type="button" data-copy="install-command">复制</button>
           </div>
           <p style="font-size:10.5px;color:#94959a;margin:9px 0 0;line-height:1.7">需要 DSH &gt;= 0.2.2-rc.5。安装后在左侧栏找到「人才匹配」，刷新页面即可。</p>
@@ -646,7 +649,7 @@
     <p><b>Org Talent Match</b> · A DSH plugin for organization-wide project staffing.<br>示例数据为虚构组织；产品界面以静态 mockup 呈现。</p>
     <div class="footer-links">
       <a href="https://github.com/MagicMOl/dsh-org-talent" target="_blank" rel="noreferrer">GitHub</a>
-      <a href="https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.29.0" target="_blank" rel="noreferrer">v1.29.0</a>
+      <a href="https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.30.0" target="_blank" rel="noreferrer">v1.30.0</a>
       <a href="https://github.com/MagicMOl/dsh-org-talent/blob/main/README.md" target="_blank" rel="noreferrer">README</a>
     </div>
   </footer>
@@ -765,12 +768,22 @@
         clearAll();
       };
 
+      const ripple = event => {
+        const node = document.createElement('span');
+        node.className = 'sea-ripple';
+        node.style.left = `${event.clientX}px`;
+        node.style.top = `${event.clientY}px`;
+        layer.appendChild(node);
+        window.setTimeout(() => node.remove(), 760);
+      };
+
       build();
       window.addEventListener('resize', () => {
         clearAll();
         build();
       });
       window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerdown', ripple, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
       window.addEventListener('blur', onLeave);
     })();

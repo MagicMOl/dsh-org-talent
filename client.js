@@ -3155,13 +3155,24 @@ window.__ModuleLoader__.load({
           layer.classList.remove('is-on')
           clearAll()
         }
+        const onDown = event => {
+          const rect = root.getBoundingClientRect()
+          const node = document.createElement('span')
+          node.className = 'ot-ambient-ripple'
+          node.style.left = `${event.clientX - rect.left}px`
+          node.style.top = `${event.clientY - rect.top}px`
+          layer.appendChild(node)
+          window.setTimeout(() => node.remove(), 760)
+        }
         build()
         const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { clearAll(); build() }) : null
         if (observer) observer.observe(root)
         root.addEventListener('pointermove', onMove, { passive: true })
+        root.addEventListener('pointerdown', onDown, { passive: true })
         root.addEventListener('pointerleave', onLeave)
         return () => {
           root.removeEventListener('pointermove', onMove)
+          root.removeEventListener('pointerdown', onDown)
           root.removeEventListener('pointerleave', onLeave)
           if (observer) observer.disconnect()
           clearAll()
@@ -7354,16 +7365,18 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-root{position:relative;isolation:isolate}
 .ot-ambient{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .ot-ambient-grid{position:absolute;inset:0;display:grid;opacity:.9}
-.ot-ambient-cell{display:block;opacity:0;transform:scale(.68);border-radius:50%;background:radial-gradient(circle,rgba(248,253,255,.98) 0,rgba(67,222,255,.84) 27%,rgba(167,146,255,.46) 56%,transparent 75%);transition:opacity .75s ease-out,transform .75s ease-out}
-.ot-ambient-cell.on{opacity:1;transform:scale(1.3);filter:saturate(1.8) brightness(1.16);transition-duration:.18s}
-.ot-ambient-cell.soft{opacity:.48;transform:scale(1.04);transition-duration:.24s}
-.ot-ambient-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(210,248,255,.38),rgba(60,220,255,.25) 38%,rgba(170,150,255,.15) 58%,transparent 72%);filter:blur(11px) saturate(1.75);opacity:0;transition:opacity .35s;will-change:transform}
+.ot-ambient-cell{display:block;opacity:0;transform:scale(.68);border-radius:50%;background:radial-gradient(circle,rgba(244,248,251,.82) 0,rgba(176,201,216,.40) 32%,rgba(198,190,214,.16) 58%,transparent 76%);transition:opacity .75s ease-out,transform .75s ease-out}
+.ot-ambient-cell.on{opacity:1;transform:scale(1.3);filter:saturate(1.08) brightness(1.04);transition-duration:.18s}
+.ot-ambient-cell.soft{opacity:.40;transform:scale(1.04);transition-duration:.24s}
+.ot-ambient-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(225,235,242,.20),rgba(170,198,214,.11) 40%,rgba(196,188,210,.07) 60%,transparent 74%);filter:blur(12px) saturate(1.1);opacity:0;transition:opacity .35s;will-change:transform}
 .ot-ambient.is-on .ot-ambient-cursor{opacity:1}
+.ot-ambient-ripple{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:1px solid rgba(232,243,249,.72);background:radial-gradient(circle,rgba(226,239,246,.24),transparent 68%);box-shadow:0 0 18px rgba(178,202,216,.30);pointer-events:none;animation:ot-sea-ripple .72s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes ot-sea-ripple{0%{opacity:.72;transform:scale(.45)}100%{opacity:0;transform:scale(5.8)}}
 .ot-head,.ot-tabs,.ot-body,.ot-toast{position:relative;z-index:1}
 .ot-btn-primary{position:relative;isolation:isolate}
-.ot-btn-primary::before{content:"";position:absolute;inset:-9px;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(230,252,255,.68),rgba(60,220,255,.46) 40%,rgba(170,150,255,.26) 62%,transparent 76%);filter:blur(11px) saturate(1.8);opacity:0;transition:opacity .28s}
+.ot-btn-primary::before{content:"";position:absolute;inset:-9px;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(235,244,249,.34),rgba(168,195,210,.18) 42%,rgba(192,184,208,.10) 62%,transparent 76%);filter:blur(12px) saturate(1.08);opacity:0;transition:opacity .28s}
 .ot-btn-primary:hover::before,.ot-btn-primary:focus-visible::before{opacity:1}
-.ot-btn-primary:hover{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 0 34px rgba(70,225,255,.52),0 0 68px rgba(160,140,255,.30)}
+.ot-btn-primary:hover{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 0 26px rgba(176,204,219,.24),0 0 48px rgba(190,180,208,.12)}
 @media (prefers-reduced-motion:reduce){.ot-ambient{display:none}.ot-btn-primary::before{display:none}}
 `
 

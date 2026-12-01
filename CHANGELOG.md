@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## 1.30.0 — 2026-12-01
+
+- Toned the pointer glow down from high-saturation cyan to a restrained silver-blue:
+  - silver-white core, cool gray-blue mid, faint lilac rim;
+  - lower saturation and opacity, still visible at 64px hotspot scale;
+  - calmer cursor halo.
+- Added tactile click feedback:
+  - a short silver ripple expands from the click point and fades;
+  - primary CTA compresses by 1px and gains an inset shadow on press.
+- Updated both the plugin panel and the public project page.
+
 ## 1.29.0 — 2026-12-01
 
 - Changed the pointer-follow glow from low-saturation sage to a high-saturation **silver fluorescent** treatment:

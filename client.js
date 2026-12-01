@@ -3077,7 +3077,7 @@ window.__ModuleLoader__.load({
           layer.style.display = 'none'
           return
         }
-        const size = 64
+        const size = 32
         let cols = 0
         let rows = 0
         let cells = []

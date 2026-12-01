@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## 1.31.0 — 2026-12-01
+
+- Reduced the pointer-glow hotspot grain from 64px to 32px in the plugin and from 72px to 32px on the project page.
+- Everything else is unchanged: silver-blue color, opacity, click ripple and primary CTA press feedback.
+
 ## 1.30.0 — 2026-12-01
 
 - Toned the pointer glow down from high-saturation cyan to a restrained silver-blue:

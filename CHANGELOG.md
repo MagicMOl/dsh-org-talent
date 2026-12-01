@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 1.28.0 — 2026-12-01
+
+- Added pointer-following ambient light:
+  - a transparent 64px hotspot grid covers the panel;
+  - the pointer lights a 3×3 cluster that fades after moving away;
+  - a soft cursor halo follows the pointer;
+  - disabled on touch devices and with prefers-reduced-motion.
+- Primary CTA buttons now grow a soft sage/blue halo on hover.
+- The public project page receives the same sea-glow effect and CTA halo.
+
 ## 1.27.0 — 2026-11-30
 
 - Applied the Windows type hierarchy from windows-type-hierarchy.kui.fig:

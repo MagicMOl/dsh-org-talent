@@ -2743,6 +2743,7 @@ window.__ModuleLoader__.load({
       const [compact, setCompact] = useState(false)
       const detailRef = useRef(null)
       const openerRef = useRef(null)
+      const ambientRef = useRef(null)
       const [importOpen, setImportOpen] = useState(false)
       const [importText, setImportText] = useState('')
       const [importNote, setImportNote] = useState(null)
@@ -3058,6 +3059,114 @@ window.__ModuleLoader__.load({
         setExpanded(0)
         setNote(t('match.stageSynced', { stage: stageLabel(resolvedStage) }))
       }, [projectTaskSignature])
+
+      useEffect(() => {
+        const layer = ambientRef.current
+        if (!layer) return
+        const root = layer.parentElement
+        const grid = layer.querySelector('.ot-ambient-grid')
+        const cursor = layer.querySelector('.ot-ambient-cursor')
+        if (!root || !grid || !cursor) return
+        const finePointer = typeof window.matchMedia === 'function'
+          ? window.matchMedia('(hover:hover) and (pointer:fine)').matches
+          : false
+        const reduced = typeof window.matchMedia === 'function'
+          ? window.matchMedia('(prefers-reduced-motion:reduce)').matches
+          : false
+        if (!finePointer || reduced) {
+          layer.style.display = 'none'
+          return
+        }
+        const size = 64
+        let cols = 0
+        let rows = 0
+        let cells = []
+        let timers = new Map()
+        let lastLight = 0
+        let lastX = 0
+        let lastY = 0
+        const build = () => {
+          const width = root.clientWidth
+          const height = root.clientHeight
+          cols = Math.max(1, Math.ceil(width / size))
+          rows = Math.max(1, Math.ceil(height / size))
+          grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`
+          grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`
+          grid.replaceChildren()
+          cells = []
+          const fragment = document.createDocumentFragment()
+          for (let index = 0; index < cols * rows; index += 1) {
+            const cell = document.createElement('i')
+            cell.className = 'ot-ambient-cell'
+            fragment.appendChild(cell)
+            cells.push(cell)
+          }
+          grid.appendChild(fragment)
+        }
+        const clearAll = () => {
+          for (const timer of timers.values()) window.clearTimeout(timer)
+          timers.clear()
+          for (const cell of cells) cell.classList.remove('on', 'soft')
+        }
+        const lightCell = (col, row, soft) => {
+          if (col < 0 || row < 0 || col >= cols || row >= rows) return
+          const index = row * cols + col
+          const cell = cells[index]
+          if (!cell) return
+          cell.classList.remove('on', 'soft')
+          void cell.offsetWidth
+          cell.classList.add(soft ? 'soft' : 'on')
+          window.clearTimeout(timers.get(index))
+          timers.set(index, window.setTimeout(() => {
+            cell.classList.remove('on', 'soft')
+            timers.delete(index)
+          }, soft ? 620 : 720))
+        }
+        const light = () => {
+          const rect = root.getBoundingClientRect()
+          const x = lastX - rect.left
+          const y = lastY - rect.top
+          if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+            layer.classList.remove('is-on')
+            return
+          }
+          layer.classList.add('is-on')
+          cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`
+          const col = Math.min(cols - 1, Math.max(0, Math.floor(x / (rect.width / cols))))
+          const row = Math.min(rows - 1, Math.max(0, Math.floor(y / (rect.height / rows))))
+          for (let dy = -1; dy <= 1; dy += 1) {
+            for (let dx = -1; dx <= 1; dx += 1) {
+              lightCell(col + dx, row + dy, dx !== 0 || dy !== 0)
+            }
+          }
+        }
+        const onMove = event => {
+          lastX = event.clientX
+          lastY = event.clientY
+          layer.classList.add('is-on')
+          const rect = root.getBoundingClientRect()
+          cursor.style.transform = `translate3d(${event.clientX - rect.left}px, ${event.clientY - rect.top}px, 0)`
+          const now = performance.now()
+          if (now - lastLight < 22) return
+          lastLight = now
+          light()
+        }
+        const onLeave = () => {
+          layer.classList.remove('is-on')
+          clearAll()
+        }
+        build()
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { clearAll(); build() }) : null
+        if (observer) observer.observe(root)
+        root.addEventListener('pointermove', onMove, { passive: true })
+        root.addEventListener('pointerleave', onLeave)
+        return () => {
+          root.removeEventListener('pointermove', onMove)
+          root.removeEventListener('pointerleave', onLeave)
+          if (observer) observer.disconnect()
+          clearAll()
+        }
+      }, [])
 
       const updatePlan = patch => setPlan(previous => ({ ...previous, ...patch }))
 
@@ -6096,6 +6205,9 @@ window.__ModuleLoader__.load({
 
       return h('div', { className: 'ot-root' },
         h('style', null, CSS),
+        h('div', { className: 'ot-ambient', 'aria-hidden': true, ref: ambientRef },
+          h('div', { className: 'ot-ambient-grid' }),
+          h('div', { className: 'ot-ambient-cursor' })),
         h('header', { className: 'ot-head' },
           h('div', { className: 'ot-brand' },
             h('span', { className: 'ot-mark' }, h(Icon, { name: 'org', size: 16 })),
@@ -7237,6 +7349,22 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
   .ot-stat b{font-size:24px;line-height:32px}
   .ot-score b,.ot-guide-score b{font-size:32px;line-height:40px}
 }
+
+/* pointer-follow sea glow + primary CTA halo */
+.ot-root{position:relative;isolation:isolate}
+.ot-ambient{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.ot-ambient-grid{position:absolute;inset:0;display:grid;opacity:.9}
+.ot-ambient-cell{display:block;opacity:0;transform:scale(.68);border-radius:50%;background:radial-gradient(circle,rgba(111,127,115,.24),rgba(113,128,149,.10) 48%,transparent 72%);transition:opacity .75s ease-out,transform .75s ease-out}
+.ot-ambient-cell.on{opacity:1;transform:scale(1.3);transition-duration:.18s}
+.ot-ambient-cell.soft{opacity:.38;transform:scale(1.04);transition-duration:.24s}
+.ot-ambient-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(111,127,115,.15),rgba(113,128,149,.08) 44%,transparent 70%);filter:blur(11px);opacity:0;transition:opacity .35s;will-change:transform}
+.ot-ambient.is-on .ot-ambient-cursor{opacity:1}
+.ot-head,.ot-tabs,.ot-body,.ot-toast{position:relative;z-index:1}
+.ot-btn-primary{position:relative;isolation:isolate}
+.ot-btn-primary::before{content:"";position:absolute;inset:-9px;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(111,127,115,.32),rgba(113,128,149,.16) 44%,transparent 72%);filter:blur(10px);opacity:0;transition:opacity .28s}
+.ot-btn-primary:hover::before,.ot-btn-primary:focus-visible::before{opacity:1}
+.ot-btn-primary:hover{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 0 30px rgba(111,127,115,.22)}
+@media (prefers-reduced-motion:reduce){.ot-ambient{display:none}.ot-btn-primary::before{display:none}}
 `
 
     /* ------------------------------------------------------------------ apply */

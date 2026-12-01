@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 1.29.0 — 2026-12-01
+
+- Changed the pointer-follow glow from low-saturation sage to a high-saturation **silver fluorescent** treatment:
+  - silver-white hot core with electric cyan and iridescent violet rim;
+  - stronger saturation/brightness on the active hotspot cluster;
+  - brighter cursor halo;
+  - CTA halo uses the same silver/cyan/violet glow.
+
 ## 1.28.0 — 2026-12-01
 
 - Added pointer-following ambient light:

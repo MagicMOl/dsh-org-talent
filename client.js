@@ -7354,16 +7354,16 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-root{position:relative;isolation:isolate}
 .ot-ambient{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .ot-ambient-grid{position:absolute;inset:0;display:grid;opacity:.9}
-.ot-ambient-cell{display:block;opacity:0;transform:scale(.68);border-radius:50%;background:radial-gradient(circle,rgba(111,127,115,.24),rgba(113,128,149,.10) 48%,transparent 72%);transition:opacity .75s ease-out,transform .75s ease-out}
-.ot-ambient-cell.on{opacity:1;transform:scale(1.3);transition-duration:.18s}
-.ot-ambient-cell.soft{opacity:.38;transform:scale(1.04);transition-duration:.24s}
-.ot-ambient-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(111,127,115,.15),rgba(113,128,149,.08) 44%,transparent 70%);filter:blur(11px);opacity:0;transition:opacity .35s;will-change:transform}
+.ot-ambient-cell{display:block;opacity:0;transform:scale(.68);border-radius:50%;background:radial-gradient(circle,rgba(248,253,255,.98) 0,rgba(67,222,255,.84) 27%,rgba(167,146,255,.46) 56%,transparent 75%);transition:opacity .75s ease-out,transform .75s ease-out}
+.ot-ambient-cell.on{opacity:1;transform:scale(1.3);filter:saturate(1.8) brightness(1.16);transition-duration:.18s}
+.ot-ambient-cell.soft{opacity:.48;transform:scale(1.04);transition-duration:.24s}
+.ot-ambient-cursor{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;background:radial-gradient(circle,rgba(210,248,255,.38),rgba(60,220,255,.25) 38%,rgba(170,150,255,.15) 58%,transparent 72%);filter:blur(11px) saturate(1.75);opacity:0;transition:opacity .35s;will-change:transform}
 .ot-ambient.is-on .ot-ambient-cursor{opacity:1}
 .ot-head,.ot-tabs,.ot-body,.ot-toast{position:relative;z-index:1}
 .ot-btn-primary{position:relative;isolation:isolate}
-.ot-btn-primary::before{content:"";position:absolute;inset:-9px;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(111,127,115,.32),rgba(113,128,149,.16) 44%,transparent 72%);filter:blur(10px);opacity:0;transition:opacity .28s}
+.ot-btn-primary::before{content:"";position:absolute;inset:-9px;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(230,252,255,.68),rgba(60,220,255,.46) 40%,rgba(170,150,255,.26) 62%,transparent 76%);filter:blur(11px) saturate(1.8);opacity:0;transition:opacity .28s}
 .ot-btn-primary:hover::before,.ot-btn-primary:focus-visible::before{opacity:1}
-.ot-btn-primary:hover{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 0 30px rgba(111,127,115,.22)}
+.ot-btn-primary:hover{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 0 34px rgba(70,225,255,.52),0 0 68px rgba(160,140,255,.30)}
 @media (prefers-reduced-motion:reduce){.ot-ambient{display:none}.ot-btn-primary::before{display:none}}
 `
 

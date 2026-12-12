@@ -1,4 +1,10 @@
-﻿# Changelog
+# Changelog
+
+## 1.32.1 — 2026-12-12
+
+- README: added an Interface preview section with four real UI screenshots (project guide, team matching, organization, talent pool).
+- The screenshots live in docs/screenshots/ and are included in the npm package.
+- No runtime behavior changed.
 
 ## 1.32.0 — 2026-12-01
 

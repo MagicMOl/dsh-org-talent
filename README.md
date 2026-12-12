@@ -8,6 +8,21 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 
 左侧栏的 DSH 组织人才匹配插件：以项目导览组织需求、进度、成果与反馈，用需求池复用需求，用桌面备忘录随手记录并带入反馈，在工作区把项目拆成成员任务并连接 DSH 对话，以组织架构为整体为项目组队。
 
+## 界面预览 · Interface preview
+
+这些截图来自插件内置示例数据，展示实际运行界面，不是静态概念图。
+
+| 项目导览 · Project guide | 人才匹配 · Team matching |
+| :---: | :---: |
+| ![项目导览：当前需求、默认团队、项目状态与进度分布、项目预警、项目进度](docs/screenshots/guide.png) | ![人才匹配：阶段加权的一组最佳团队、成员分工、覆盖/深度/均衡/协同与培养建议](docs/screenshots/match.png) |
+| 当前项目需求、基础团队、项目状态/进度分布、预警矩阵和项目进度集中在一个页面。 | 按项目阶段加权，只给出一组最佳团队；展示覆盖、深度、均衡、协同、成员分工和能力建设建议。 |
+
+| 组织架构 · Organization | 人才库 · Talent pool |
+| :---: | :---: |
+| ![组织架构：团队技能覆盖、单点风险、能力建设建议与培养计划入口](docs/screenshots/organization.png) | ![人才库：员工卡片、部门人数分布、技能等级、产能和员工档案](docs/screenshots/talent.png) |
+| 按团队查看技能覆盖、单点依赖和能力建设建议，并直接制定培养计划。 | 搜索、筛选、查看员工档案与技能矩阵；全部人员产能按 100% 计算。 |
+
+
 ## Install · 安装
 
 Once the package is available in a market or on npm:
@@ -41,7 +56,7 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - Requirements are normalized before task generation; duplicate requirements and pool references pointing at an existing requirement or development task are blocked to avoid rebuilding the same feature.
 - **Typography**: Inter (embedded locally, SIL OFL 1.1) handles Latin labels, English kickers and tabular numerals; Chinese falls back to Microsoft YaHei / PingFang SC. The Windows type hierarchy is applied as Display 68/92, Title Large 40/52, Title 28/36, Subtitle 20/28, Body Strong 14/20, Body 14/20 and Caption 12/16, with responsive reductions in narrow panels.
 - **Pointer-follow glow**: a high-density irregular point field lights a restrained silver-blue wave under the pointer, with a soft ripple on click and fades as it moves away; primary CTA buttons grow a soft halo on hover. The effect is disabled on touch devices and when reduced motion is requested.
-- **Visual style**: the plugin UI now follows the approved standalone prototype — kicker + editorial page titles, 30px thin stat numbers, flat underline tabs with dot markers and quiet count badges, pill actions, 20px glass panels, filled-color avatars and the prototype tab order. The 人才匹配 plan column now contains the base team, and the best-team result leads the right column; historical and project details remain below rather than being removed.
+- **Visual style**: the plugin UI now follows the approved standalone prototype — kicker + editorial page titles, Title-scale stat numbers, flat underline tabs with dot markers and quiet count badges, pill actions, 20px glass panels, filled-color avatars and the prototype tab order. The 人才匹配 plan column now contains the base team, and the best-team result leads the right column; historical and project details remain below rather than being removed.
 - **Data charts**: the project guide adds a **项目状态分布** donut and **项目进度分布** bars; the talent pool adds **部门人数分布** bars. They are dependency-free SVG/CSS charts with numeric legends and responsive stacking.
 - Created project teams show **开始工作** / **进入工作区**; the project's planned end date is stored when work starts.
 - Each progress row also offers **备忘录** and **记录反馈** directly, so feedback no longer requires returning to the match result.

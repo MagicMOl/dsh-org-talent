@@ -413,6 +413,17 @@ window.__ModuleLoader__.load({
         'train.topics': '知识点',
         'train.fix': '改为垂直深耕：{skill}',
         'train.openPlan': '制定培养计划',
+        'train.goal.title': '匹配提升需求',
+        'train.goal.source.gap': '能力缺口',
+        'train.goal.source.solo': '单点 B 角',
+        'train.goal.source.depth': '能力深度',
+        'train.goal.source.synergy': '协同互补',
+        'train.goal.path': 'Lv.{from} → Lv.{to}',
+        'train.goal.weeks': '约 {n} 周',
+        'train.goal.apply': '纳入培养计划',
+        'train.goal.applied': '已纳入当前培养计划',
+        'train.goal.planTitle': '匹配提升计划',
+        'train.goal.planHint': '{skill}：Lv.{from} → Lv.{to}，约 {n} 周；来自最近一次团队匹配。',
         'train.centerLoading': '正在读取技能中心…',
         'train.centerError': '技能中心不可用：{error}；可以手动添加技能。',
         'train.centerEmpty': '技能中心里没有匹配的技能',
@@ -971,6 +982,17 @@ window.__ModuleLoader__.load({
         'train.topics': 'Knowledge',
         'train.fix': 'Switch to vertical depth: {skill}',
         'train.openPlan': 'Open training plan',
+        'train.goal.title': 'Match upgrade need',
+        'train.goal.source.gap': 'Capability gap',
+        'train.goal.source.solo': 'Single-point backup',
+        'train.goal.source.depth': 'Capability depth',
+        'train.goal.source.synergy': 'Cross-coverage',
+        'train.goal.path': 'Lv.{from} → Lv.{to}',
+        'train.goal.weeks': '~{n} weeks',
+        'train.goal.apply': 'Add to training plan',
+        'train.goal.applied': 'In current training plan',
+        'train.goal.planTitle': 'Match upgrade plan',
+        'train.goal.planHint': '{skill}: Lv.{from} → Lv.{to}, ~{n} weeks; from the latest team match.',
         'train.centerLoading': 'Reading the skill center…',
         'train.centerError': 'Skill center unavailable: {error}; add a skill manually.',
         'train.centerEmpty': 'No matching skills in the skill center',
@@ -1393,7 +1415,7 @@ window.__ModuleLoader__.load({
     }
 
     function defaultState() {
-      return { employees: seedEmployees(), plan: DEFAULT_PLAN, history: [], training: {}, projects: [], requirementPool: seedRequirementPool(), memos: {}, baseTeamIds: [] }
+      return { employees: seedEmployees(), plan: DEFAULT_PLAN, history: [], training: {}, trainingGoals: {}, projects: [], requirementPool: seedRequirementPool(), memos: {}, baseTeamIds: [] }
     }
 
     function normalizeProject(raw) {
@@ -1475,6 +1497,16 @@ window.__ModuleLoader__.load({
             .filter(([, value]) => Array.isArray(value))
             .map(([key, value]) => [key, value.map(name => String(name)).filter(Boolean)]))
           : {}
+        const trainingGoals = raw.trainingGoals && typeof raw.trainingGoals === 'object' && !Array.isArray(raw.trainingGoals)
+          ? Object.fromEntries(Object.entries(raw.trainingGoals)
+            .filter(([key, value]) => employees.some(employee => employee.id === key) && value && typeof value === 'object' && value.skill)
+            .map(([key, value]) => [key, {
+              skill: String(value.skill),
+              target: clamp(Number(value.target) || 0, 1, 5),
+              weeks: clamp(Number(value.weeks) || 4, 1, 12),
+              source: ['gap', 'solo', 'depth', 'synergy'].includes(value.source) ? value.source : 'gap',
+            }]))
+          : {}
         const projects = Array.isArray(raw.projects) ? raw.projects.map(normalizeProject).filter(Boolean).slice(0, 20) : []
         const requirementPool = Array.isArray(raw.requirementPool)
           ? raw.requirementPool.map(normalizePoolItem).filter(Boolean).slice(0, 100)
@@ -1493,6 +1525,7 @@ window.__ModuleLoader__.load({
           plan: normalizePlan(raw.plan),
           history: Array.isArray(raw.history) ? raw.history.slice(0, 5) : [],
           training,
+          trainingGoals,
           projects,
           requirementPool,
           memos,
@@ -2101,6 +2134,48 @@ window.__ModuleLoader__.load({
           short: synergyAfter < MATCH_SYNERGY_TARGET - 0.0001,
         },
       }
+    }
+
+    function buildMatchTrainingGoals(result, employees, locale) {
+      if (!result || !Array.isArray(result.team) || !result.team.length) return {}
+      const goals = new Map()
+      const rank = { gap: 4, solo: 3, depth: 2, synergy: 1 }
+      const consider = (advice, source) => {
+        if (!advice || !advice.learner || !advice.skill) return
+        const target = clamp(Number(advice.target) || 0, 1, 5)
+        const current = employeeLevel(advice.learner, advice.skill)
+        const next = {
+          skill: advice.skill,
+          target,
+          weeks: clamp(Number(advice.weeks) || 4, 1, 12),
+          source,
+        }
+        const previous = goals.get(advice.learner.id)
+        const previousGap = previous ? Math.max(1, previous.target - employeeLevel(advice.learner, previous.skill)) : 0
+        if (!previous
+          || rank[source] > rank[previous.source]
+          || (rank[source] === rank[previous.source] && Math.max(1, target - current) > previousGap)) {
+          goals.set(advice.learner.id, next)
+        }
+      }
+
+      for (const gap of result.gaps || []) {
+        consider(buildGapAdvice(result.team, employees, { name: gap.name, min: gap.min }, locale), 'gap')
+      }
+      for (const requirement of result.requirements || []) {
+        const holders = result.team.filter(member => employeeLevel(member, requirement.name) >= requirement.min)
+        if (holders.length === 1) {
+          consider(buildSoloAdvice(result.team, requirement.name, requirement.min, locale), 'solo')
+        }
+      }
+      const improvements = buildMatchImprovements(result, employees, locale)
+      for (const action of (improvements && improvements.depth.actions) || []) {
+        consider({ learner: action.learner, skill: action.skill, target: action.target, weeks: action.weeks }, 'depth')
+      }
+      for (const action of (improvements && improvements.synergy.actions) || []) {
+        consider({ learner: action.learner, skill: action.skill, target: action.target, weeks: action.weeks }, 'synergy')
+      }
+      return Object.fromEntries(goals)
     }
 
     function utility(employee, requirements) {
@@ -3110,6 +3185,7 @@ window.__ModuleLoader__.load({
       const employees = data.employees
       const history = data.history
       const training = data.training || {}
+      const trainingGoals = data.trainingGoals || {}
       const org = useMemo(() => buildOrg(employees), [employees])
       const skillNames = useMemo(() => allSkillNames(employees).sort((a, b) => a.localeCompare(b, 'zh')), [employees])
       const teams = useMemo(() => org.flatMap(dept => dept.teams), [org])
@@ -3135,8 +3211,8 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => {
-        saveStored({ employees, plan, history, training, projects: data.projects || [], requirementPool: data.requirementPool || [], memos: data.memos || {}, baseTeamIds: data.baseTeamIds || [] })
-      }, [employees, plan, history, training, data.projects, data.requirementPool, data.memos, data.baseTeamIds])
+        saveStored({ employees, plan, history, training, trainingGoals, projects: data.projects || [], requirementPool: data.requirementPool || [], memos: data.memos || {}, baseTeamIds: data.baseTeamIds || [] })
+      }, [employees, plan, history, training, trainingGoals, data.projects, data.requirementPool, data.memos, data.baseTeamIds])
 
       useEffect(() => {
         if (!note) return undefined
@@ -3320,6 +3396,19 @@ window.__ModuleLoader__.load({
       const dirty = result !== null && result.signature !== planSignature
       const remainingSkills = skillNames.filter(name => !plan.skills.some(skill => skill.name === name))
 
+      const applyTrainingGoals = computed => {
+        const top = computed && computed.results && computed.results[0]
+        if (!top) return
+        const goals = buildMatchTrainingGoals(top, employees, locale)
+        setData(previous => {
+          const training = { ...(previous.training || {}) }
+          for (const [id, goal] of Object.entries(goals)) {
+            if (!Array.isArray(training[id]) || !training[id].length) training[id] = [goal.skill]
+          }
+          return { ...previous, training, trainingGoals: goals }
+        })
+      }
+
       const run = (record) => {
         const requirements = requirementList(plan)
         if (!requirements.length) {
@@ -3333,6 +3422,7 @@ window.__ModuleLoader__.load({
         }
         setResult(computed)
         setExpanded(0)
+        applyTrainingGoals(computed)
         if (record) {
           const top = computed.results[0]
           const entry = {
@@ -3356,6 +3446,7 @@ window.__ModuleLoader__.load({
         if (!computed) return
         setResult(computed)
         setExpanded(0)
+        applyTrainingGoals(computed)
         setNote(t('match.stageSynced', { stage: stageLabel(resolvedStage) }))
       }, [projectTaskSignature])
 
@@ -3699,6 +3790,7 @@ window.__ModuleLoader__.load({
           ...previous,
           employees: previous.employees.filter(item => item.id !== id),
           training: Object.fromEntries(Object.entries(previous.training || {}).filter(([key]) => key !== id)),
+          trainingGoals: Object.fromEntries(Object.entries(previous.trainingGoals || {}).filter(([key]) => key !== id)),
           projects: (previous.projects || []).map(project => ({
             ...project,
             memberIds: (project.memberIds || []).filter(memberId => memberId !== id),
@@ -3749,7 +3841,7 @@ window.__ModuleLoader__.load({
       }
 
       const doReset = () => {
-        setData(previous => ({ ...previous, employees: seedEmployees(), history: [], training: {}, projects: [], requirementPool: seedRequirementPool(), memos: {}, baseTeamIds: [] }))
+        setData(previous => ({ ...previous, employees: seedEmployees(), history: [], training: {}, trainingGoals: {}, projects: [], requirementPool: seedRequirementPool(), memos: {}, baseTeamIds: [] }))
         setResetAsk(false)
         setImportNote(null)
         setImportFileName('')
@@ -3765,6 +3857,7 @@ window.__ModuleLoader__.load({
         const computed = runMatching(employees, next, data.baseTeamIds || [], nextStage)
         setResult(computed)
         setExpanded(0)
+        applyTrainingGoals(computed)
       }
 
       const trainingFor = employee => {
@@ -3776,6 +3869,7 @@ window.__ModuleLoader__.load({
       }
       const defaultTraining = selected ? defaultTrainingSkill(selected) : ''
       const trainingSkills = trainingFor(selected)
+      const trainingGoal = selected ? trainingGoals[selected.id] || null : null
 
       const setTrainingSkills = next => {
         if (!selected) return
@@ -4018,6 +4112,25 @@ window.__ModuleLoader__.load({
         }
         if (trainingSkills.length > 1) {
           return { tone: 'warn', key: 'multi', title: t('train.warnMulti'), hint: t('train.warnMultiHint', { n: trainingSkills.length }), strongest }
+        }
+        if (trainingGoal && trainingSkills[0] === trainingGoal.skill) {
+          const skill = trainingSkills[0]
+          const level = employeeLevel(selected, skill)
+          const target = Math.min(5, Math.max(level + 1, Number(trainingGoal.target) || level + 1))
+          const weeks = clamp(Number(trainingGoal.weeks) || (level >= 4 ? 5 : 4), 1, 12)
+          return {
+            tone: 'ok',
+            key: 'goal',
+            title: t('train.goal.planTitle'),
+            hint: t('train.goal.planHint', { skill, from: level, to: target, n: weeks }),
+            strongest,
+            skill,
+            level,
+            target,
+            weeks,
+            topics: skillTopics(skill, locale),
+            mentor: null,
+          }
         }
         const skill = trainingSkills[0]
         const level = employeeLevel(selected, skill)
@@ -4538,6 +4651,7 @@ window.__ModuleLoader__.load({
             ])].slice(0, 80).map(name => h('option', { key: name, value: name })))),
       ) : null
 
+      const trainingGoalApplied = Boolean(trainingGoal && trainingSkills.length === 1 && trainingSkills[0] === trainingGoal.skill)
       const trainingPanel = selected && trainingStatus ? h('section', { className: 'ot-train' },
         h('div', { className: 'ot-train-head' },
           h('div', null,
@@ -4547,6 +4661,24 @@ window.__ModuleLoader__.load({
             h(Btn, { small: true, icon: 'upload', onClick: openSkillCenter }, t('train.importShort')),
             h(Btn, { small: true, icon: 'search', onClick: () => openSkillSearch(selected, trainingSkills[0] || '') }, t('search.openShort')),
             h(Btn, { small: true, icon: 'sparkle', onClick: randomTraining }, t('train.random')))),
+        trainingGoal ? h('div', { className: 'ot-train-goal', 'data-on': trainingGoalApplied ? '' : undefined },
+          h('div', { className: 'ot-train-goal-head' },
+            h('span', { className: 'ot-train-goal-tag' }, t('train.goal.title')),
+            h('span', { className: 'ot-train-goal-source' }, t('train.goal.source.' + trainingGoal.source))),
+          h('div', { className: 'ot-train-goal-body' },
+            h('b', null, trainingGoal.skill),
+            h('span', null, t('train.goal.path', {
+              from: employeeLevel(selected, trainingGoal.skill),
+              to: trainingGoal.target,
+            })),
+            h('span', null, t('train.goal.weeks', { n: trainingGoal.weeks }))),
+          trainingGoalApplied
+            ? h('span', { className: 'ot-train-goal-applied' }, t('train.goal.applied'))
+            : h('button', {
+              type: 'button',
+              className: 'ot-link-btn ot-train-goal-apply',
+              onClick: () => { setTrainingSkills([trainingGoal.skill]); setTrainingNote(null) },
+            }, t('train.goal.apply'))) : null,
         h('div', { className: 'ot-train-pool' },
           trainingSkills.length
             ? trainingSkills.map(name => h('span', { key: name, className: 'ot-train-chip' },
@@ -4578,7 +4710,7 @@ window.__ModuleLoader__.load({
             h(Icon, { name: trainingStatus.tone === 'ok' ? 'check' : 'alert', size: 13 }),
             trainingStatus.title),
           h('p', { className: 'ot-train-status-hint' }, trainingStatus.hint)),
-        trainingStatus.tone === 'ok' && trainingStatus.key === 'vertical' ? h('div', { className: 'ot-train-plan' },
+        trainingStatus.tone === 'ok' && (trainingStatus.key === 'vertical' || trainingStatus.key === 'goal') ? h('div', { className: 'ot-train-plan' },
           h('div', { className: 'ot-train-row' },
             h('span', { className: 'ot-train-label' }, t('train.target')),
             h('span', null, 'Lv.' + trainingStatus.target)),
@@ -5880,17 +6012,6 @@ window.__ModuleLoader__.load({
               h('span', { className: 'ot-risk-count' }, 'Lv.' + Math.round(row.avg)))))
             : h('p', { className: 'ot-good' }, t('org.noRisk')))
 
-        const riskAdvices = risks
-          .slice(0, 3)
-          .map(risk => buildSoloAdvice(activeTeam.members, risk.name, 3, locale))
-          .filter(Boolean)
-        const adviceBlock = riskAdvices.length ? h('section', { className: 'ot-block' },
-          h('div', { className: 'ot-h3' }, t('advice.section')),
-          h('p', { className: 'ot-hint' }, t('advice.orgHint')),
-          h('div', { className: 'ot-advice-list' },
-            riskAdvices.map(advice => h(AdviceCard, { key: advice.skill, advice, t, onPlan: openPlan, onSearch: openSkillSearch }))),
-          risks.length > 3 ? h('p', { className: 'ot-hint' }, t('advice.more', { n: risks.length - 3 })) : null) : null
-
         const matrixTable = h('table', { className: 'ot-matrix' },          h('thead', null, h('tr', null,
             h('th', { className: 'ot-matrix-skill' }, ''),
             teams.map(team => h('th', { key: team.name, title: team.name }, team.name)))),
@@ -5912,7 +6033,6 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ot-org-main' },
             h('section', { className: 'ot-block' }, head, h('p', { className: 'ot-hint' }, t('org.dragHint')), roster),
             h('div', { className: 'ot-two-col' }, coverageBlock, riskBlock),
-            adviceBlock,
             matrixBlock))
       }
 
@@ -6064,13 +6184,6 @@ window.__ModuleLoader__.load({
             return holders.length === 1 ? { name: requirement.name, min: requirement.min, member: holders[0] } : null
           })
           .filter(Boolean)
-        const gapAdvices = resultItem.gaps
-          .map(gap => buildGapAdvice(resultItem.team, employees, { name: gap.name, min: gap.min }, locale))
-          .filter(Boolean)
-        const soloAdvices = solo
-          .map(item => buildSoloAdvice(resultItem.team, item.name, item.min, locale))
-          .filter(Boolean)
-        const advices = [...gapAdvices, ...soloAdvices]
         const improvements = buildMatchImprovements(resultItem, employees, locale)
         return h('article', { key: index, className: 'ot-result', 'data-on': open ? '' : undefined },
           h('div', { className: 'ot-result-head' },
@@ -6145,12 +6258,6 @@ window.__ModuleLoader__.load({
                       : h('span', { className: 'ot-muted' }, '—'))),
                   h('td', null, row.member.team),
                   h('td', null, row.member.available + '%')))))),
-            advices.length ? h('div', { className: 'ot-advice-section' },
-              h('div', { className: 'ot-h3' }, t('advice.section')),
-              h('p', { className: 'ot-hint' }, t('advice.matchHint')),
-              h('div', { className: 'ot-advice-list' },
-                advices.slice(0, 4).map(advice => h(AdviceCard, { key: advice.skill, advice, t, onPlan: openPlan, onSearch: openSkillSearch }))),
-              advices.length > 4 ? h('p', { className: 'ot-hint' }, t('advice.more', { n: advices.length - 4 })) : null) : h('p', { className: 'ot-good' }, t('advice.none')),
             h('div', { className: 'ot-impact' },
               h('div', { className: 'ot-h3' }, t('match.impact')),
               h('p', { className: 'ot-hint' }, t('match.impactHint')),
@@ -7735,6 +7842,17 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-improve-candidate{font-size:11px;line-height:17px;padding:2px 7px;border-radius:999px;border:1px solid var(--ot-line);background:color-mix(in srgb,var(--ot-card) 76%,transparent);color:var(--dsw-alias-label-primary);cursor:pointer}
 .ot-improve-candidate:hover{background:color-mix(in srgb,var(--ot-improve-color) 9%,var(--ot-card));border-color:color-mix(in srgb,var(--ot-improve-color) 30%,var(--ot-line))}
 .ot-improve-ext-none{color:var(--ot-faint)}
+
+/* training goal inherited from the latest match */
+.ot-train-goal{display:flex;flex-direction:column;gap:5px;padding:10px 11px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,var(--ot-line));border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,var(--ot-card-2))}
+.ot-train-goal[data-on]{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 38%,var(--ot-line))}
+.ot-train-goal-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ot-train-goal-tag{font-size:10.5px;line-height:18px;padding:0 7px;border-radius:999px;font-weight:600;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:color-mix(in srgb,var(--dsw-alias-brand-primary) 72%,var(--dsw-alias-label-primary))}
+.ot-train-goal-source{font-size:11px;color:var(--ot-muted)}
+.ot-train-goal-body{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12px;line-height:18px}
+.ot-train-goal-body b{font-size:13px;font-weight:600}
+.ot-train-goal-applied{font-size:11px;color:var(--dsw-alias-state-success-primary)}
+.ot-train-goal-apply{align-self:flex-start;padding-left:0}
 `
 
     /* ------------------------------------------------------------------ apply */

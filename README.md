@@ -15,12 +15,17 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | 项目导览 · Project guide | 人才匹配 · Team matching |
 | :---: | :---: |
 | ![项目导览：当前需求、默认团队、项目状态与进度分布、项目预警、项目进度](docs/screenshots/guide.png) | ![人才匹配：阶段加权的一组最佳团队、成员分工、覆盖/深度/均衡/协同与培养建议](docs/screenshots/match.png) |
-| 当前项目需求、基础团队、项目状态/进度分布、预警矩阵和项目进度集中在一个页面。 | 按项目阶段加权，只给出一组最佳团队；展示覆盖、深度、均衡、协同、成员分工、能力建设建议，以及深度/协同未达标时的提升方案。 |
+| 当前项目需求、基础团队、项目状态/进度分布、预警矩阵和项目进度集中在一个页面。 | 按项目阶段加权，只给出一组最佳团队；展示覆盖、深度、均衡、协同、成员分工，以及深度/协同未达标时的提升方案。 |
 
 | 组织架构 · Organization | 人才库 · Talent pool |
 | :---: | :---: |
-| ![组织架构：团队技能覆盖、单点风险、能力建设建议与培养计划入口](docs/screenshots/organization.png) | ![人才库：员工卡片、部门人数分布、技能等级、产能和员工档案](docs/screenshots/talent.png) |
-| 按团队查看技能覆盖、单点依赖和能力建设建议，并直接制定培养计划。 | 搜索、筛选、查看员工档案与技能矩阵；全部人员产能按 100% 计算。 |
+| ![组织架构：团队技能覆盖与单点风险](docs/screenshots/organization.png) | ![人才库：员工卡片、部门人数分布、技能等级、产能和员工档案](docs/screenshots/talent.png) |
+| 按团队查看技能覆盖和单点依赖；单点技能所需的 B 角培养计划会同步到对应员工的「培养计划」。 | 搜索、筛选、查看员工档案与技能矩阵；全部人员产能按 100% 计算。 |
+
+| 员工培养计划 · Training plan |
+| :---: |
+| ![员工培养计划：匹配提升需求、目标等级、周期、知识点，以及已纳入当前培养计划的匹配提升计划](docs/screenshots/training.png) |
+| 匹配后，能力缺口、单点 B 角、能力深度和协同互补的培养需求会同步到员工培养计划；即使已有自定义计划，也会显示「匹配提升需求」并可一键纳入。 |
 
 
 ## Install · 安装
@@ -129,17 +134,19 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - 中文：填项目名称、团队人数、同团队上限和所需技能（最低等级 + 权重），系统枚举整个组织的团队组合并只给出**一组最佳团队**；右侧栏可配置基础团队，匹配优先使用基础成员，基础成员覆盖不了需求时才新增人员，结果会标记「基础 / 新增」。
 - 中文：当**能力深度低于 75%** 或**协同互补低于 60%** 时，结果会生成「匹配提升方案」：列出应提升的技能持有人、目标等级、参考周期、知识点、培养计划与资料检索入口；为单点技能安排 B 角；给出人才库中的高阶候选；并提示双人复核与 AB 角交接等协作机制。若内部提升后仍达不到目标线，会明确提示需要外部补强或调整需求。
 
-## Capability advice · 能力建设建议
+## Match training goals · 匹配培养需求
 
-Every single-point risk and missing requirement gets a concrete way forward, without mentor-led training:
+The separate **能力建设建议 / capability advice** cards are no longer shown in matching results or the org chart. Their training outcomes are kept in **人才库 → 员工档案 → 培养计划** instead:
 
-- **Single point** (only one person reaches the level): the plan picks the best teammate as the learner and gives the target level and estimated weeks.
-- **Gap** (nobody reaches the required level): a **skill upgrade / training plan** for the closest teammate, or a **knowledge plan** when no learner can be assigned.
-- Each recommendation includes three curated knowledge topics for the skill (33 built-in skills; imported/custom skills fall back to fundamentals, methods and case review).
+- After a match, learners identified by capability gaps, single-point B-role backups, depth improvement and synergy improvement are synced into their employee training plan.
+- The training panel shows a **匹配提升需求 / Match upgrade need** block with:
+  - the source: capability gap, single-point backup, capability depth or cross-coverage;
+  - the skill, current level → target level and estimated weeks.
+- If the employee has no saved training plan, the required skill is added automatically; if a custom plan already exists, the goal stays visible with **纳入培养计划 / Add to training plan**.
+- The planner uses the matched target level (not just “next level”), and shows target, weeks and three knowledge topics.
 - Training plans and **技能资料检索 / skill research** remain available; no mentor recommendation is produced.
-- Advice appears under **组织架构 → 能力建设建议** for the selected team and inside each expanded **智能匹配** result.
 
-单点风险会给出“最佳后备 + 目标等级 + 参考周期”；技能缺口会给出“技能提升 / 知识点补充”，保留培养计划与资料检索，不再出现导师带教或外部导师建议。全部为本地规则计算，不调用模型。
+中文：匹配结果和组织架构里不再显示「能力建设建议」卡片；能力缺口、单点 B 角、能力深度和协同互补对应的培养需求会自动同步到「人才库 → 员工档案 → 培养计划」。如果员工已有自定义培养计划，会在培养计划中保留「匹配提升需求」并可直接纳入；培养计划会显示匹配要求的目标等级、参考周期和知识点，不再出现导师带教或外部导师建议。全部为本地规则计算，不调用模型。
 
 ## Training plan · 培养计划
 
@@ -150,11 +157,12 @@ Each employee profile has a training planner:
 - **Combine and remove**: random mix picks 1–3 skills; each skill can be removed or the pool cleared.
 - **Vertical depth first**: the planner starts from the employee's strongest deepenable skill (Lv.3–4). It warns when the selection is lateral (more than one skill), a brand-new skill, or has a foundation below Lv.2, and offers a one-click switch back to vertical depth.
 - A valid vertical plan shows target level, estimated weeks, and three knowledge topics; plans persist in this browser.
-- Advice cards under 组织架构 / 智能匹配 link directly into the employee's training plan.
+- Matching goals are synced into the employee's training plan and can override the generic “next level” target with the matched target level.
+- Match improvement actions in 智能匹配 link directly into the employee's training plan.
 
 ## Skill research · 技能资料检索
 
-“检索资料” (in a training plan or an advice card) opens a search dialog for the target employee:
+“检索资料” (in a training plan or a match improvement action) opens a search dialog for the target employee:
 
 - searches the skill center catalog and public GitHub repositories at the same time;
 - shows source, description, stars and language for GitHub results;
@@ -205,7 +213,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.33.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.33.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.34.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.34.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

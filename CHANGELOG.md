@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.34.0 — 2026-12-16
+
+- Removed the separate 能力建设建议 / capability advice cards from matching results and the org chart.
+- Matching training needs now sync into 人才库 → employee → 培养计划:
+  - goals come from capability gaps, single-point B-role backups, depth improvement and synergy improvement;
+  - a 匹配提升需求 block shows source, skill, Lv.from → Lv.to, weeks and whether it is already in the plan;
+  - if the employee has no saved plan, the required skill is added automatically; a custom plan is preserved with a one-click add button;
+  - matched targets override the generic next-level target in the training planner;
+  - training goals persist in localStorage.
+- README updated with new match/org/training screenshots and documentation.
+
 ## 1.33.0 — 2026-12-16
 
 - Match improvement plan for below-target depth and cross-coverage:

@@ -15,7 +15,7 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | 项目导览 · Project guide | 人才匹配 · Team matching |
 | :---: | :---: |
 | ![项目导览：当前需求、默认团队、项目状态与进度分布、项目预警、项目进度](docs/screenshots/guide.png) | ![人才匹配：阶段加权的一组最佳团队、成员分工、覆盖/深度/均衡/协同与培养建议](docs/screenshots/match.png) |
-| 当前项目需求、基础团队、项目状态/进度分布、预警矩阵和项目进度集中在一个页面。 | 按项目阶段加权，只给出一组最佳团队；展示覆盖、深度、均衡、协同、成员分工和能力建设建议。 |
+| 当前项目需求、基础团队、项目状态/进度分布、预警矩阵和项目进度集中在一个页面。 | 按项目阶段加权，只给出一组最佳团队；展示覆盖、深度、均衡、协同、成员分工、能力建设建议，以及深度/协同未达标时的提升方案。 |
 
 | 组织架构 · Organization | 人才库 · Talent pool |
 | :---: | :---: |
@@ -123,9 +123,11 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - Matching evaluates combinations of people across the organization and returns **one best team**:
   **coverage 55% + depth 13% + availability 12% + balance 12% + synergy 8%**.
 - The best team shows the score, per-requirement owner, capability gaps, single-point dependencies, department mix, remaining team capacity after the draw, and backup candidates.
+- **Match improvement plan**: when capability depth is below **75%** or cross-coverage (synergy) is below **60%**, the result lists concrete measures: which skill owners to upskill (target level, estimated weeks, knowledge topics, training plan and resource-search links), which single-point skills need a backup owner, external/higher-level candidates from the talent pool, and collaboration mechanisms (two-person review and owner/backup handoff). If internal upskilling alone still misses the target, it says so and points to external reinforcement or requirement adjustment.
 - The right sidebar has a **基础团队 / Base team** panel: configure up to eight regular project members. Matching starts from them and adds people only when the base membership cannot cover the project requirements; result members are tagged **基础** or **新增**. The base team persists and can be seeded from the current recommendation.
 - Large organizations or large teams are pre-shortlisted by individual fit; the result header states how many candidates were actually evaluated. Recent matches are saved and can be reloaded.
 - 中文：填项目名称、团队人数、同团队上限和所需技能（最低等级 + 权重），系统枚举整个组织的团队组合并只给出**一组最佳团队**；右侧栏可配置基础团队，匹配优先使用基础成员，基础成员覆盖不了需求时才新增人员，结果会标记「基础 / 新增」。
+- 中文：当**能力深度低于 75%** 或**协同互补低于 60%** 时，结果会生成「匹配提升方案」：列出应提升的技能持有人、目标等级、参考周期、知识点、培养计划与资料检索入口；为单点技能安排 B 角；给出人才库中的高阶候选；并提示双人复核与 AB 角交接等协作机制。若内部提升后仍达不到目标线，会明确提示需要外部补强或调整需求。
 
 ## Capability advice · 能力建设建议
 
@@ -203,7 +205,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.32.1](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.32.1), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.33.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.33.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

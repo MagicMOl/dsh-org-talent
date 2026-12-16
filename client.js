@@ -342,6 +342,30 @@ window.__ModuleLoader__.load({
         'match.gaps': '能力缺口',
         'match.gapItem': '{skill}（需 Lv.{min}，最高 Lv.{best}）',
         'match.noGaps': '全部需求技能都有人达到最低等级',
+        'improve.title': '匹配提升方案',
+        'improve.hint': '能力深度与协同互补未达到目标线时，按缺口给出可执行的培养、补位与协作措施。',
+        'improve.depth': '能力深度',
+        'improve.synergy': '协同互补',
+        'improve.target': '目标 {n}%',
+        'improve.delta': '差 {n} 个点',
+        'improve.after': '预计提升至 {n}%',
+        'improve.depthHint': '优先把以下需求的持有人再提升 1 级；落实后能力深度预计 {after}%。',
+        'improve.synergyHint': '优先为权重最高的单点技能安排第二持有人；补位后协同互补预计 {after}%。',
+        'improve.depthNone': '当前需求已到团队等级上限，内部无法继续拔高；建议引入高阶成员或调整需求等级。',
+        'improve.depthShort': '内部提升后仍低于目标线，建议同步引入高阶成员或调整需求等级。',
+        'improve.synergyNone': '当前没有可安排内部 B 角的单点技能；建议从人才库补充或跨团队协作。',
+        'improve.synergyShort': '内部补位后仍低于目标线，需先补齐未覆盖需求或引入第二持有人。',
+        'improve.depthLine': '{name} Lv.{from} → Lv.{to}',
+        'improve.backupLine': '主责 {holder} · B 角 {backup} Lv.{from} → Lv.{to}',
+        'improve.action.depth': '技能提升',
+        'improve.action.backup': '安排 B 角',
+        'improve.weeks': '约 {n} 周',
+        'improve.externalDepth': '或引入更高阶成员：',
+        'improve.externalSynergy': '或补充第二持有人：',
+        'improve.externalNone': '暂无更合适的外部候选，可从其他团队借调或招聘。',
+        'improve.depthMechanism': '同步把知识点纳入培养计划，并在复盘中复核等级。',
+        'improve.synergyMechanism': '关键技能执行双人复核与 AB 角交接，避免只依赖一人。',
+        'improve.synergyCoverage': '仍有未覆盖需求，先补齐能力缺口再安排 B 角。',
         'advice.section': '能力建设建议',
         'advice.orgHint': '针对单点风险给出内部技能提升与知识点建议，并保留培养计划和资料检索。',
         'advice.matchHint': '按当前团队和组织内技能分布计算，周期为参考值。',
@@ -876,6 +900,30 @@ window.__ModuleLoader__.load({
         'match.gaps': 'Gaps',
         'match.gapItem': '{skill} (needs Lv.{min}, best Lv.{best})',
         'match.noGaps': 'Every required skill is covered at its minimum level',
+        'improve.title': 'Match improvement plan',
+        'improve.hint': 'When depth or cross-coverage is below target, here are concrete training, backup and collaboration measures.',
+        'improve.depth': 'Capability depth',
+        'improve.synergy': 'Cross-coverage',
+        'improve.target': 'Target {n}%',
+        'improve.delta': '{n} pts short',
+        'improve.after': 'Projected {n}%',
+        'improve.depthHint': 'Upskill the current holders below by one level; projected depth {after}%.',
+        'improve.synergyHint': 'Add a second holder to the highest-weight single-point skills; projected cross-coverage {after}%.',
+        'improve.depthNone': 'These skills are already at the team ceiling; bring in a stronger specialist or adjust the requirement level.',
+        'improve.depthShort': 'Internal upskilling alone stays below target; add a stronger specialist or adjust the requirement level.',
+        'improve.synergyNone': 'No internal backup can be assigned yet; add a second holder from the talent pool or borrow across teams.',
+        'improve.synergyShort': 'Internal backups alone stay below target; close uncovered requirements or add a second holder.',
+        'improve.depthLine': '{name} Lv.{from} → Lv.{to}',
+        'improve.backupLine': 'Owner {holder} · backup {backup} Lv.{from} → Lv.{to}',
+        'improve.action.depth': 'Skill upgrade',
+        'improve.action.backup': 'Assign backup',
+        'improve.weeks': '~{n} weeks',
+        'improve.externalDepth': 'Or bring in a stronger specialist:',
+        'improve.externalSynergy': 'Or add a second holder:',
+        'improve.externalNone': 'No stronger external candidate in the current pool; consider borrowing or hiring.',
+        'improve.depthMechanism': 'Add the knowledge topics to the training plan and re-check the level in the next review.',
+        'improve.synergyMechanism': 'Use two-person review and owner/backup handoffs for critical skills so no single person is the only holder.',
+        'improve.synergyCoverage': 'Some requirements are still uncovered; close the capability gaps first, then assign backups.',
         'advice.section': 'Capability plan',
         'advice.orgHint': 'For single points it recommends internal upskilling and knowledge topics, keeping the training plan and resource search.',
         'advice.matchHint': 'Based on this team and the organization skill mix; durations are estimates.',
@@ -1861,6 +1909,8 @@ window.__ModuleLoader__.load({
     }
 
     const STAGE_IDS = ['auto', 'kickoff', 'delivery', 'review']
+    const MATCH_DEPTH_TARGET = 0.75
+    const MATCH_SYNERGY_TARGET = 0.6
 
     function taskKindAt(task, index, total) {
       if (task && ['kickoff', 'delivery', 'acceptance', 'review'].includes(task.kind)) return task.kind
@@ -1892,6 +1942,165 @@ window.__ModuleLoader__.load({
         else if (stage === 'review' && /验收|测试|质量|数据|分析|复盘|产品/i.test(name)) factor = 1.8
         return { ...requirement, weight: Math.max(1, Number(requirement.weight) || 1) * factor }
       })
+    }
+
+    function buildMatchImprovements(result, employees, locale) {
+      if (!result || !Array.isArray(result.team) || !Array.isArray(result.requirements)) return null
+      const team = result.team
+      const requirements = result.requirements.filter(requirement => requirement && requirement.name)
+      if (!team.length || !requirements.length) return null
+      const teamIds = new Set(team.map(member => member.id))
+      const pool = Array.isArray(employees) ? employees : []
+      const depthCurrent = clamp(Number(result.depth) || 0, 0, 1)
+      const synergyCurrent = clamp(Number(result.synergy) || 0, 0, 1)
+      const depthMet = depthCurrent >= MATCH_DEPTH_TARGET - 0.0001
+      const synergyMet = synergyCurrent >= MATCH_SYNERGY_TARGET - 0.0001
+
+      const depthRows = requirements.map(requirement => {
+        const min = clamp(Math.round(Number(requirement.min) || 1), 1, 5)
+        const ranked = team
+          .map(member => ({ member, level: employeeLevel(member, requirement.name) }))
+          .sort((a, b) => b.level - a.level || a.member.name.localeCompare(b.member.name, 'zh'))
+        const best = ranked.length ? ranked[0].level : 0
+        const holder = ranked.find(row => row.level === best) || null
+        const span = Math.max(1, 5 - min)
+        const contribution = best >= min ? (best - min) / span : 0
+        const targetLevel = Math.min(5, Math.max(min + 1, best + 1))
+        const gain = min < 5 && targetLevel > best
+          ? Math.max(0, (targetLevel - min) / span - contribution)
+          : 0
+        const learner = holder ? holder.member : (pickLearner(team, requirement.name) || null)
+        const current = learner ? employeeLevel(learner, requirement.name) : 0
+        const external = pool
+          .filter(employee => !teamIds.has(employee.id) && employeeLevel(employee, requirement.name) > best)
+          .map(employee => ({ employee, level: employeeLevel(employee, requirement.name), skill: requirement.name }))
+          .sort((a, b) => b.level - a.level || a.employee.name.localeCompare(b.employee.name, 'zh'))
+          .slice(0, 2)
+        return {
+          skill: requirement.name,
+          min,
+          best,
+          contribution,
+          gain,
+          canImprove: Boolean(learner) && gain > 0.0001,
+          holder: holder ? holder.member : null,
+          learner,
+          current,
+          target: targetLevel,
+          weeks: clamp(2 + Math.max(1, targetLevel - current) * 2, 3, 12),
+          topics: skillTopics(requirement.name, locale),
+          external,
+        }
+      })
+
+      let depthActions = []
+      let depthAfter = depthCurrent
+      if (!depthMet) {
+        const need = Math.max(0, (MATCH_DEPTH_TARGET - depthCurrent) * requirements.length)
+        let gained = 0
+        const ordered = depthRows
+          .filter(row => row.canImprove)
+          .slice()
+          .sort((a, b) => a.contribution - b.contribution || b.gain - a.gain || a.skill.localeCompare(b.skill, 'zh'))
+        for (const row of ordered) {
+          if (gained >= need - 0.0001) break
+          depthActions.push(row)
+          gained += row.gain
+        }
+        depthAfter = clamp(depthCurrent + gained / requirements.length, 0, 1)
+      }
+
+      const weighted = stageRequirements(requirements, result.stage || 'delivery')
+      const totalWeight = weighted.reduce((sum, requirement) => sum + Math.max(1, Number(requirement.weight) || 1), 0) || 1
+      let currentBus = 0
+      const singleRows = []
+      const uncovered = []
+      weighted.forEach(requirement => {
+        const holders = team.filter(member => employeeLevel(member, requirement.name) >= requirement.min)
+        const weight = Math.max(1, Number(requirement.weight) || 1)
+        if (holders.length >= 2) currentBus += weight
+        else if (holders.length === 1) {
+          const holder = holders[0]
+          const backup = pickLearner(team, requirement.name, holder.id)
+          const current = backup ? employeeLevel(backup, requirement.name) : 0
+          const external = pool
+            .filter(employee => !teamIds.has(employee.id) && employeeLevel(employee, requirement.name) >= requirement.min)
+            .map(employee => ({ employee, level: employeeLevel(employee, requirement.name), skill: requirement.name }))
+            .sort((a, b) => b.level - a.level || a.employee.name.localeCompare(b.employee.name, 'zh'))
+            .slice(0, 2)
+          singleRows.push({
+            skill: requirement.name,
+            min: requirement.min,
+            weight,
+            holder,
+            learner: backup,
+            current,
+            target: requirement.min,
+            weeks: clamp(2 + Math.max(1, requirement.min - current) * 2, 3, 12),
+            topics: skillTopics(requirement.name, locale),
+            canImprove: Boolean(backup),
+            external,
+          })
+        } else {
+          uncovered.push(requirement.name)
+        }
+      })
+
+      let synergyActions = []
+      let synergyAfter = synergyCurrent
+      if (!synergyMet) {
+        let gainedWeight = 0
+        const targetWeight = MATCH_SYNERGY_TARGET * totalWeight
+        const need = Math.max(0, targetWeight - currentBus)
+        const ordered = singleRows
+          .filter(row => row.canImprove)
+          .slice()
+          .sort((a, b) => b.weight - a.weight || a.skill.localeCompare(b.skill, 'zh'))
+        for (const row of ordered) {
+          if (gainedWeight >= need - 0.0001) break
+          synergyActions.push(row)
+          gainedWeight += row.weight
+        }
+        synergyAfter = clamp((currentBus + gainedWeight) / totalWeight, 0, 1)
+      }
+
+      const collectExternal = rows => {
+        const seen = new Map()
+        for (const row of rows) {
+          for (const candidate of row.external || []) {
+            const previous = seen.get(candidate.employee.id)
+            if (!previous || candidate.level > previous.level) seen.set(candidate.employee.id, candidate)
+          }
+        }
+        return [...seen.values()]
+          .sort((a, b) => b.level - a.level || a.employee.name.localeCompare(b.employee.name, 'zh'))
+          .slice(0, 3)
+      }
+
+      const depthExternal = depthMet ? [] : collectExternal(depthActions.length ? depthActions : depthRows)
+      const synergyExternal = synergyMet ? [] : collectExternal(synergyActions.length ? synergyActions : singleRows)
+
+      return {
+        depth: {
+          met: depthMet,
+          current: depthCurrent,
+          target: MATCH_DEPTH_TARGET,
+          after: depthAfter,
+          actions: depthActions,
+          external: depthExternal,
+          short: depthAfter < MATCH_DEPTH_TARGET - 0.0001,
+        },
+        synergy: {
+          met: synergyMet,
+          current: synergyCurrent,
+          target: MATCH_SYNERGY_TARGET,
+          after: synergyAfter,
+          actions: synergyActions,
+          external: synergyExternal,
+          uncovered,
+          short: synergyAfter < MATCH_SYNERGY_TARGET - 0.0001,
+        },
+      }
     }
 
     function utility(employee, requirements) {
@@ -2708,6 +2917,96 @@ window.__ModuleLoader__.load({
             onClick: () => { if (onSearch) onSearch(advice.learner, advice.skill) },
           }, t('search.openShort'))) : null,
       )
+    }
+
+    function ImproveAction({ action, kind, t, onPlan, onSearch }) {
+      const isDepth = kind === 'depth'
+      const learner = action.learner
+      if (!learner) return null
+      const from = employeeLevel(learner, action.skill)
+      return h('div', { className: 'ot-improve-item' },
+        h('div', { className: 'ot-improve-item-head' },
+          h('span', { className: 'ot-improve-skill' }, action.skill),
+          h('span', { className: 'ot-improve-badge' }, t(isDepth ? 'improve.action.depth' : 'improve.action.backup')),
+          h('span', { className: 'ot-improve-weeks' }, t('improve.weeks', { n: action.weeks }))),
+        h('div', { className: 'ot-improve-line' },
+          isDepth
+            ? t('improve.depthLine', { name: learner.name, from, to: action.target })
+            : t('improve.backupLine', {
+              holder: action.holder ? action.holder.name : '—',
+              backup: learner.name,
+              from,
+              to: action.target,
+            })),
+        Array.isArray(action.topics) && action.topics.length
+          ? h('div', { className: 'ot-improve-topics' },
+            action.topics.slice(0, 3).map(topic => h('span', { key: topic, className: 'ot-topic' }, topic)))
+          : null,
+        h('div', { className: 'ot-improve-actions' },
+          h('button', {
+            type: 'button', className: 'ot-link-btn',
+            onClick: () => { if (onPlan) onPlan(learner, action.skill) },
+          }, t('train.openPlan')),
+          h('button', {
+            type: 'button', className: 'ot-link-btn',
+            onClick: () => { if (onSearch) onSearch(learner, action.skill) },
+          }, t('search.openShort'))))
+    }
+
+    function ImprovementPlan({ improvements, t, onPlan, onSearch, onTalent }) {
+      if (!improvements || (improvements.depth.met && improvements.synergy.met)) return null
+      const renderExternal = (block, kind) => h('div', { className: 'ot-improve-external' },
+        h('span', { className: 'ot-improve-external-label' },
+          t(kind === 'depth' ? 'improve.externalDepth' : 'improve.externalSynergy')),
+        block.external && block.external.length
+          ? block.external.map(candidate => h('button', {
+            key: candidate.employee.id + '-' + candidate.skill,
+            type: 'button',
+            className: 'ot-improve-candidate',
+            onClick: () => { if (onTalent) onTalent(candidate.employee) },
+          }, candidate.employee.name + ' · Lv.' + candidate.level + (candidate.skill ? ' · ' + candidate.skill : '')))
+          : h('span', { className: 'ot-improve-ext-none' }, t('improve.externalNone')))
+      const renderBlock = (kind, block) => {
+        if (block.met) return null
+        const currentPct = Math.round(clamp(block.current, 0, 1) * 100)
+        const targetPct = Math.round(block.target * 100)
+        const afterPct = Math.round(clamp(block.after, 0, 1) * 100)
+        const label = t(kind === 'depth' ? 'improve.depth' : 'improve.synergy')
+        const hintKey = kind === 'depth' ? 'improve.depthHint' : 'improve.synergyHint'
+        const noneKey = kind === 'depth' ? 'improve.depthNone' : 'improve.synergyNone'
+        return h('div', { className: 'ot-improve-block', 'data-kind': kind },
+          h('div', { className: 'ot-improve-top' },
+            h('div', { className: 'ot-improve-top-main' },
+              h('span', { className: 'ot-improve-name' }, label),
+              h('b', { className: 'ot-improve-current' }, currentPct + '%'),
+              h('span', { className: 'ot-improve-target' }, t('improve.target', { n: targetPct })),
+              h('span', { className: 'ot-improve-delta' }, t('improve.delta', { n: Math.max(0, targetPct - currentPct) }))),
+            h('span', { className: 'ot-improve-after' }, t('improve.after', { n: afterPct }))),
+          h('p', { className: 'ot-improve-measure' }, t(hintKey, { after: afterPct })),
+          block.actions.length
+            ? h('div', { className: 'ot-improve-list' },
+              block.actions.map(action => h(ImproveAction, {
+                key: kind + '-' + action.skill,
+                action, kind, t, onPlan, onSearch,
+              })))
+            : h('p', { className: 'ot-improve-none' }, t(noneKey)),
+          kind === 'synergy' && block.short
+            ? h('p', { className: 'ot-improve-note' }, t('improve.synergyShort'))
+            : null,
+          kind === 'depth' && block.short
+            ? h('p', { className: 'ot-improve-note' }, t('improve.depthShort'))
+            : null,
+          h('p', { className: 'ot-improve-mechanism' },
+            t(kind === 'depth' ? 'improve.depthMechanism' : 'improve.synergyMechanism')),
+          renderExternal(block, kind))
+      }
+      return h('section', { className: 'ot-improve' },
+        h('div', { className: 'ot-improve-head' },
+          h('div', null,
+            h('div', { className: 'ot-h3' }, t('improve.title')),
+            h('p', { className: 'ot-hint' }, t('improve.hint')))),
+        renderBlock('depth', improvements.depth),
+        renderBlock('synergy', improvements.synergy))
     }
 
     /* ------------------------------------------------------------------- page */
@@ -5772,6 +6071,7 @@ window.__ModuleLoader__.load({
           .map(item => buildSoloAdvice(resultItem.team, item.name, item.min, locale))
           .filter(Boolean)
         const advices = [...gapAdvices, ...soloAdvices]
+        const improvements = buildMatchImprovements(resultItem, employees, locale)
         return h('article', { key: index, className: 'ot-result', 'data-on': open ? '' : undefined },
           h('div', { className: 'ot-result-head' },
             h('span', { className: 'ot-rank', 'data-rank': index + 1 }, index + 1),
@@ -5815,6 +6115,15 @@ window.__ModuleLoader__.load({
             h('span', { className: 'ot-gap-label' }, t('org.singlePoint')),
             solo.map(row => h('span', { key: row.name, className: 'ot-gap' },
               h(Icon, { name: 'alert', size: 12 }), row.name + ' · ' + row.member.name))) : null,
+          improvements && (!improvements.depth.met || !improvements.synergy.met)
+            ? h(ImprovementPlan, {
+              improvements,
+              t,
+              onPlan: openPlan,
+              onSearch: openSkillSearch,
+              onTalent: member => { setSelectedId(member.id); setTab('talent') },
+            })
+            : null,
           open ? h('div', { className: 'ot-result-body' },
             h('div', { className: 'ot-table-wrap' },
               h('table', { className: 'ot-table' },
@@ -7394,6 +7703,38 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-btn-primary:hover::before,.ot-btn-primary:focus-visible::before{opacity:1}
 .ot-btn-primary:hover{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 0 26px rgba(176,204,219,.24),0 0 48px rgba(190,180,208,.12)}
 @media (prefers-reduced-motion:reduce){.ot-ambient{display:none}.ot-btn-primary::before{display:none}}
+
+/* match improvement plan: depth + synergy below target */
+.ot-improve{display:flex;flex-direction:column;gap:10px;padding:12px 13px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 20%,var(--ot-line));border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 5%,var(--ot-card))}
+.ot-improve-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ot-improve-head .ot-hint{margin:3px 0 0}
+.ot-improve-block{display:flex;flex-direction:column;gap:7px;padding:10px 11px;border-radius:10px;border-left:3px solid var(--ot-improve-color,var(--ot-brand));background:color-mix(in srgb,var(--dsw-alias-bg-base) 58%,transparent)}
+.ot-improve-block[data-kind="depth"]{--ot-improve-color:#4c7df0}
+.ot-improve-block[data-kind="synergy"]{--ot-improve-color:#e05a7d}
+.ot-improve-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ot-improve-top-main{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.ot-improve-name{font-size:12.5px;line-height:18px;font-weight:600}
+.ot-improve-current{font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ot-improve-target{font-size:11px;line-height:17px;color:var(--ot-muted);background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);border:1px solid var(--ot-line);border-radius:999px;padding:1px 7px}
+.ot-improve-delta{font-size:11px;line-height:17px;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 80%,var(--dsw-alias-label-primary))}
+.ot-improve-after{font-size:11px;line-height:17px;color:var(--ot-faint);white-space:nowrap}
+.ot-improve-measure,.ot-improve-mechanism,.ot-improve-note,.ot-improve-none{margin:0;font-size:11.5px;line-height:17px;color:var(--ot-muted)}
+.ot-improve-mechanism,.ot-improve-none{color:var(--ot-faint)}
+.ot-improve-note{color:var(--dsw-alias-state-warn-primary)}
+.ot-improve-list{display:flex;flex-direction:column;gap:8px}
+.ot-improve-item{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border:1px solid var(--ot-line);border-left:3px solid color-mix(in srgb,var(--ot-improve-color) 68%,var(--ot-line));border-radius:9px;background:var(--ot-card)}
+.ot-improve-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ot-improve-skill{font-size:12.5px;line-height:18px;font-weight:600}
+.ot-improve-badge{font-size:10.5px;line-height:17px;padding:0 6px;border-radius:999px;white-space:nowrap;color:color-mix(in srgb,var(--ot-improve-color) 72%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--ot-improve-color) 11%,transparent);border:1px solid color-mix(in srgb,var(--ot-improve-color) 20%,transparent)}
+.ot-improve-weeks{margin-left:auto;font-size:11px;line-height:17px;color:var(--ot-faint);white-space:nowrap}
+.ot-improve-line{font-size:12px;line-height:18px;color:var(--dsw-alias-label-primary)}
+.ot-improve-topics{display:flex;flex-wrap:wrap;gap:4px}
+.ot-improve-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ot-improve-external{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;line-height:17px;color:var(--ot-muted)}
+.ot-improve-external-label{color:var(--ot-faint)}
+.ot-improve-candidate{font-size:11px;line-height:17px;padding:2px 7px;border-radius:999px;border:1px solid var(--ot-line);background:color-mix(in srgb,var(--ot-card) 76%,transparent);color:var(--dsw-alias-label-primary);cursor:pointer}
+.ot-improve-candidate:hover{background:color-mix(in srgb,var(--ot-improve-color) 9%,var(--ot-card));border-color:color-mix(in srgb,var(--ot-improve-color) 30%,var(--ot-line))}
+.ot-improve-ext-none{color:var(--ot-faint)}
 `
 
     /* ------------------------------------------------------------------ apply */

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.33.0 — 2026-12-16
+
+- Match improvement plan for below-target depth and cross-coverage:
+  - depth target 75%, synergy target 60%, shown with current value, gap and projected value;
+  - for depth: upskill current skill holders by one level, with target level, weeks, knowledge topics, training-plan and resource-search links;
+  - for synergy: assign a B-role backup for single-point skills, with owner, backup, target level and weeks;
+  - external/higher-level candidates from the talent pool;
+  - collaboration measures (two-person review, owner/backup handoff);
+  - explicit warning when internal measures still stay below target.
+- README matching screenshot updated to show the improvement plan.
+
 ## 1.32.1 — 2026-12-12
 
 - README: added an Interface preview section with four real UI screenshots (project guide, team matching, organization, talent pool).

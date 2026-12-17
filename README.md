@@ -37,6 +37,11 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | ![一句话快反工作流：只保留需求确认、设计商品化、工厂对接、商品交付四个任务](docs/screenshots/fast-workflow.png) |
 | 简单的一句话商品项目可切换快反流程：省略正式立项评审、逐项交付拆解、独立验收与复盘，直接产出可对接工厂的设计商品资料。 |
 
+| 需求池按项目查看 · Requirement pool by project |
+| :---: |
+| ![需求池：项目级列表，点击项目展开查看项目需求；未归属项目的池需求单独列出](docs/screenshots/pool.png) |
+| 需求池主列表按项目陈列；点击项目展开查看该项目的需求、等级、权重与备注，未归属项目的池需求单独管理。 |
+
 
 ## Install · 安装
 
@@ -96,9 +101,12 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 ### 需求池 · Requirement pool
 
 - Add reusable requirements with a name, minimum level, weight and optional note.
-- **加入当前需求** adds an entry to the current project requirement (the matching plan).
-- **引用到项目** adds an entry to the selected project's requirement snapshot.
-- Each entry shows whether it is in the current need and how many projects reference it; the pool persists locally.
+- **Project-first display**: the main list is grouped by project instead of showing a flat requirement list. Each project row shows status, requirement count, member count and task progress (plus a fast-track badge when applicable).
+- **Click a project** to expand and view its requirement snapshot: requirement name, minimum level, weight, pool note, whether it is in the current need, and actions to add it to the current need or remove the pool entry.
+- Inside an expanded project, **从需求池添加** lets you attach another pool requirement to that project; duplicate development checks still apply.
+- Any pool requirement not referenced by a project appears under **未归属项目的池需求**, where it can be added to the current need, referenced by the selected project, or deleted.
+- Pool requirements persist locally and remain reusable across the current plan and projects.
+- 中文：需求池的主列表改为**按项目陈列**；点击项目展开查看该项目的需求（最低等级、权重、备注、是否已在当前需求）。项目内可从需求池继续添加需求；未被任何项目引用的池需求单独放在「未归属项目的池需求」，可加入当前需求、引用到项目或删除。
 
 ### 工作区 · Workspace
 
@@ -229,7 +237,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.35.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.35.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.36.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.36.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

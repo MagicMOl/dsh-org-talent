@@ -58,6 +58,22 @@ window.__ModuleLoader__.load({
         'pool.duplicateDevelopment': '“{name}”已在项目“{project}”的需求或开发任务中，无需重复开发。',
         'pool.addedProject': '已把“{name}”引用到项目“{project}”',
         'pool.removed': '已从需求池删除“{name}”',
+        'pool.summaryCount': '{projects} 个项目 · {n} 条需求',
+        'pool.byProjectTitle': '按项目查看需求',
+        'pool.byProjectHint': '点击项目展开查看该项目的需求；需求仍可在当前需求和项目之间复用。',
+        'pool.projectReqCount': '{n} 条需求',
+        'pool.projectMembers': '{n} 人',
+        'pool.projectProgress': '任务 {done}/{total}',
+        'pool.projectOnlyBadge': '项目需求',
+        'pool.projectNoReq': '这个项目还没有需求记录。',
+        'pool.addFromPool': '从需求池添加：',
+        'pool.addProjectPlaceholder': '选择要加入的池需求',
+        'pool.openProject': '查看项目导览',
+        'pool.noProjectGroups': '还没有已立项的项目',
+        'pool.noProjectHint': '在人才匹配中完成匹配并点击「立项并跟踪」后，这里会按项目展示需求。',
+        'pool.goMatch': '去人才匹配',
+        'pool.unassignedTitle': '未归属项目的池需求',
+        'pool.unassignedHint': '这些需求还没有被任何项目引用；可加入当前需求，或引用到所选项目。',
         'workspace.title': '工作区',
         'workspace.hint': '已启动项目与成员任务；点任务可切换状态。',
         'workspace.count': '{n} 个进行中项目',
@@ -680,6 +696,22 @@ window.__ModuleLoader__.load({
         'pool.duplicateDevelopment': '“{name}” is already a requirement or development task in “{project}”; no duplicate development needed.',
         'pool.addedProject': 'Referenced “{name}” by project “{project}”',
         'pool.removed': 'Removed “{name}” from the pool',
+        'pool.summaryCount': '{projects} projects · {n} requirements',
+        'pool.byProjectTitle': 'Requirements by project',
+        'pool.byProjectHint': 'Click a project to expand its requirements; requirements stay reusable between the current need and projects.',
+        'pool.projectReqCount': '{n} requirements',
+        'pool.projectMembers': '{n} people',
+        'pool.projectProgress': 'Tasks {done}/{total}',
+        'pool.projectOnlyBadge': 'Project requirement',
+        'pool.projectNoReq': 'This project has no requirement snapshot yet.',
+        'pool.addFromPool': 'Add from pool:',
+        'pool.addProjectPlaceholder': 'Choose a pool requirement to add',
+        'pool.openProject': 'Open project guide',
+        'pool.noProjectGroups': 'No saved project yet',
+        'pool.noProjectHint': 'Match a team and click “Track as project”; requirements then appear grouped by project here.',
+        'pool.goMatch': 'Go to matching',
+        'pool.unassignedTitle': 'Pool requirements not linked to a project',
+        'pool.unassignedHint': 'These requirements are not referenced by any project yet; add them to the current need or reference them by project.',
         'workspace.title': 'Workspace',
         'workspace.hint': 'Started projects and member tasks; click a task to change its status.',
         'workspace.count': '{n} active projects',
@@ -3522,6 +3554,7 @@ window.__ModuleLoader__.load({
       const [poolWeight, setPoolWeight] = useState('2')
       const [poolNote, setPoolNote] = useState('')
       const [poolProjectId, setPoolProjectId] = useState('')
+      const [poolExpandedProject, setPoolExpandedProject] = useState('')
       const [poolStatus, setPoolStatus] = useState(null)
       const [poolStatusTone, setPoolStatusTone] = useState('good')
       const [alertProjectFilter, setAlertProjectFilter] = useState('')
@@ -4969,23 +5002,24 @@ window.__ModuleLoader__.load({
         setPoolNotice(t('pool.addedPlan', { name: item.name }))
       }
 
-      const referencePoolToProject = item => {
-        if (!selectedPoolProject) {
+      const referencePoolToProject = (item, targetProject) => {
+        const target = targetProject || selectedPoolProject
+        if (!target) {
           setPoolNotice(t('pool.noProjects'), 'bad')
           return
         }
         const key = normalizeFeatureName(item.name)
-        const existing = (selectedPoolProject.requirements || []).some(requirement => normalizeFeatureName(requirement.name) === key) ||
-          (selectedPoolProject.tasks || []).some(task => normalizeFeatureName(task.title).includes(key))
+        const existing = (target.requirements || []).some(requirement => normalizeFeatureName(requirement.name) === key) ||
+          (target.tasks || []).some(task => normalizeFeatureName(task.title).includes(key))
         if (existing) {
-          setPoolNotice(t('pool.duplicateDevelopment', { name: item.name, project: selectedPoolProject.name }), 'bad')
+          setPoolNotice(t('pool.duplicateDevelopment', { name: item.name, project: target.name }), 'bad')
           return
         }
         const now = new Date().toISOString()
         setData(previous => ({
           ...previous,
           projects: (previous.projects || []).map(project =>
-            project.id === selectedPoolProject.id
+            project.id === target.id
               ? {
                 ...project,
                 updatedAt: now,
@@ -4993,7 +5027,7 @@ window.__ModuleLoader__.load({
               }
               : project),
         }))
-        setPoolNotice(t('pool.addedProject', { name: item.name, project: selectedPoolProject.name }))
+        setPoolNotice(t('pool.addedProject', { name: item.name, project: target.name }))
       }
 
       const catalogEntries = (skillCatalog || []).slice()
@@ -6269,13 +6303,86 @@ window.__ModuleLoader__.load({
             h(Btn, { small: true, icon: 'chart', onClick: () => setTab('project') }, t('workspace.back'))),
       )
 
+      const poolUnassigned = requirementPool.filter(item => !projects.some(project =>
+        (project.requirements || []).some(requirement => normalizeFeatureName(requirement.name) === normalizeFeatureName(item.name))))
+      const poolProjectList = projects.map(project => {
+        const requirements = Array.isArray(project.requirements) ? project.requirements : []
+        const expanded = poolExpandedProject === project.id
+        const tasks = Array.isArray(project.tasks) ? project.tasks : []
+        const done = tasks.filter(task => task.status === 'done').length
+        const status = !project.startedAt ? 'notStarted' : ((project.feedback || []).length ? 'reviewed' : 'active')
+        const options = requirementPool.filter(item => !requirements.some(requirement =>
+          normalizeFeatureName(requirement.name) === normalizeFeatureName(item.name)))
+        return h('article', { key: project.id, className: 'ot-pool-project', 'data-on': expanded ? '' : undefined },
+          h('button', {
+            type: 'button', className: 'ot-pool-project-head', 'aria-expanded': expanded,
+            onClick: () => setPoolExpandedProject(previous => previous === project.id ? '' : project.id),
+          },
+            h('div', { className: 'ot-pool-project-main' },
+              h('div', { className: 'ot-pool-project-title' },
+                h('b', null, project.name || t('project.untitled')),
+                project.workflow === 'fast' ? h('span', { className: 'ot-workflow-tag' }, t('workflow.fast')) : null,
+                h('span', { className: 'ot-pool-project-status', 'data-status': status }, t('project.status.' + status))),
+              h('p', { className: 'ot-pool-project-goal' }, project.goal || t('project.noGoal')),
+              h('div', { className: 'ot-pool-project-meta' },
+                h('span', null, t('pool.projectReqCount', { n: requirements.length })),
+                h('span', null, t('pool.projectMembers', { n: (project.memberIds || []).length })),
+                tasks.length ? h('span', null, t('pool.projectProgress', { done, total: tasks.length })) : null)),
+            h('span', { className: 'ot-pool-project-chevron' }, h(Icon, { name: 'arrow', size: 14 }))),
+          expanded ? h('div', { className: 'ot-pool-project-body' },
+            requirements.length
+              ? h('div', { className: 'ot-pool-req-list' }, requirements.map(requirement => {
+                const inPlan = plan.skills.some(skill => normalizeFeatureName(skill.name) === normalizeFeatureName(requirement.name))
+                const poolItem = requirementPool.find(item => normalizeFeatureName(item.name) === normalizeFeatureName(requirement.name)) || null
+                const weight = poolItem ? poolItem.weight : (requirement.weight || 2)
+                return h('div', { key: requirement.name, className: 'ot-pool-req' },
+                  h('div', { className: 'ot-pool-req-main' },
+                    h('div', { className: 'ot-pool-req-title' },
+                      h('b', null, requirement.name),
+                      inPlan ? h('span', { className: 'ot-pool-badge' }, t('pool.inPlanBadge')) : null,
+                      poolItem ? null : h('span', { className: 'ot-pool-badge ot-pool-badge-soft' }, t('pool.projectOnlyBadge'))),
+                    h('div', { className: 'ot-pool-req-meta' },
+                      h('span', null, t('pool.levelWeight', { min: requirement.min, weight })),
+                      poolItem && poolItem.note ? h('span', { className: 'ot-pool-req-note' }, poolItem.note) : null)),
+                  h('div', { className: 'ot-pool-req-actions' },
+                    h(Btn, {
+                      small: true, disabled: inPlan,
+                      onClick: () => referencePoolToPlan(poolItem || { name: requirement.name, min: requirement.min, weight }),
+                    }, inPlan ? t('pool.inPlan') : t('pool.addPlan')),
+                    poolItem ? h('button', {
+                      type: 'button', className: 'ot-icon-btn',
+                      title: t('pool.delete'), 'aria-label': t('pool.delete') + ' ' + requirement.name,
+                      onClick: () => removePoolRequirement(poolItem.id),
+                    }, h(Icon, { name: 'close', size: 12 })) : null))
+              }))
+              : h('p', { className: 'ot-hint' }, t('pool.projectNoReq')),
+            options.length ? h('div', { className: 'ot-pool-add-to-project' },
+              h('span', { className: 'ot-hint' }, t('pool.addFromPool')),
+              h('select', {
+                className: 'ot-select ot-select-sm', value: '',
+                'aria-label': t('pool.addFromPool'),
+                onChange: event => {
+                  const item = requirementPool.find(row => row.id === event.target.value)
+                  if (item) referencePoolToProject(item, project)
+                  event.target.value = ''
+                },
+              },
+                h('option', { value: '' }, t('pool.addProjectPlaceholder')),
+                options.map(item => h('option', { key: item.id, value: item.id }, item.name + ' · Lv.' + item.min)))) : null,
+            h('div', { className: 'ot-pool-project-actions' },
+              h('button', {
+                type: 'button', className: 'ot-link-btn',
+                onClick: () => { setProjectProgressId(project.id); setTab('project') },
+              }, t('pool.openProject')))) : null)
+      })
+
       const poolView = h('div', { className: 'ot-pane ot-pool' },
         h('div', { className: 'ot-page-head' },
           h('div', null,
             h('div', { className: 'ot-page-kicker' }, 'REQUIREMENT POOL'),
             h('h2', { className: 'ot-page-title' }, t('pool.title')),
             h('p', { className: 'ot-page-sub' }, t('pool.hint'))),
-          h('span', { className: 'ot-page-count' }, t('pool.count', { n: requirementPool.length }))),
+          h('span', { className: 'ot-page-count' }, t('pool.summaryCount', { projects: projects.length, n: requirementPool.length }))),
         h('section', { className: 'ot-pool-add' },
           h('div', { className: 'ot-pool-add-grid' },
             h('label', { className: 'ot-pool-field ot-pool-name' },
@@ -6306,47 +6413,50 @@ window.__ModuleLoader__.load({
             h('div', { className: 'ot-pool-add-action' },
               h(Btn, { small: true, tone: 'primary', icon: 'plus', onClick: addPoolRequirement }, t('pool.add')))),
           poolStatus ? h('p', { className: 'ot-hint ' + (poolStatusTone === 'bad' ? 'ot-bad' : 'ot-good'), role: 'status' }, poolStatus) : null),
-        h('div', { className: 'ot-pool-toolbar' },
-          h('span', { className: 'ot-pool-toolbar-label' }, t('pool.referenceTarget')),
-          projects.length
-            ? h('select', {
-              className: 'ot-select',
-              value: selectedPoolProject ? selectedPoolProject.id : '',
-              onChange: event => setPoolProjectId(event.target.value),
-              'aria-label': t('pool.referenceTarget'),
-            }, projects.map(project => h('option', { key: project.id, value: project.id }, project.name || t('project.untitled'))))
-            : h('span', { className: 'ot-hint' }, t('pool.noProjects')),
-          h('span', { className: 'ot-hint ot-pool-toolbar-hint' }, t('pool.referenceHint'))),
-        requirementPool.length
-          ? h('div', { className: 'ot-pool-list' },
-            requirementPool.map(item => {
-              const inPlan = plan.skills.some(skill => skill.name === item.name)
-              const usedBy = projects.filter(project => (project.requirements || []).some(requirement => requirement.name === item.name)).length
-              return h('article', { key: item.id, className: 'ot-pool-item' },
-                h('div', { className: 'ot-pool-item-main' },
-                  h('div', { className: 'ot-pool-item-title' },
-                    h('b', null, item.name),
-                    inPlan ? h('span', { className: 'ot-pool-badge' }, t('pool.inPlanBadge')) : null),
-                  h('div', { className: 'ot-pool-item-meta' },
-                    h('span', null, t('pool.levelWeight', { min: item.min, weight: item.weight })),
-                    h('span', null, t('pool.usedBy', { n: usedBy }))),
-                  item.note ? h('p', { className: 'ot-pool-item-note' }, item.note) : null),
-                h('div', { className: 'ot-pool-item-actions' },
-                  h(Btn, { small: true, disabled: inPlan, onClick: () => referencePoolToPlan(item) },
-                    inPlan ? t('pool.inPlan') : t('pool.addPlan')),
-                  h(Btn, { small: true, disabled: !selectedPoolProject, onClick: () => referencePoolToProject(item) },
-                    t('pool.addProject')),
-                  h('button', {
-                    type: 'button',
-                    className: 'ot-icon-btn',
-                    'aria-label': t('pool.delete') + ' ' + item.name,
-                    onClick: () => removePoolRequirement(item.id),
-                  }, h(Icon, { name: 'close', size: 13 }))))
-            }))
+        projects.length
+          ? h('div', { className: 'ot-pool-projects' },
+            h('div', { className: 'ot-pool-section-head' },
+              h('div', { className: 'ot-h3' }, t('pool.byProjectTitle')),
+              h('p', { className: 'ot-hint' }, t('pool.byProjectHint'))),
+            poolProjectList)
           : h('div', { className: 'ot-empty ot-pool-empty' },
             h(Icon, { name: 'grid', size: 30 }),
-            h('p', null, t('pool.empty')),
-            h('p', { className: 'ot-muted' }, t('pool.emptyHint'))),
+            h('p', null, t('pool.noProjectGroups')),
+            h('p', { className: 'ot-muted' }, t('pool.noProjectHint')),
+            h(Btn, { small: true, icon: 'target', onClick: () => setTab('match') }, t('pool.goMatch'))),
+        poolUnassigned.length
+          ? h('section', { className: 'ot-pool-unassigned' },
+            h('div', { className: 'ot-pool-unassigned-head' },
+              h('div', null,
+                h('div', { className: 'ot-h3' }, t('pool.unassignedTitle')),
+                h('p', { className: 'ot-hint' }, t('pool.unassignedHint'))),
+              projects.length ? h('div', { className: 'ot-pool-toolbar' },
+                h('span', { className: 'ot-pool-toolbar-label' }, t('pool.referenceTarget')),
+                h('select', {
+                  className: 'ot-select',
+                  value: selectedPoolProject ? selectedPoolProject.id : '',
+                  onChange: event => setPoolProjectId(event.target.value),
+                  'aria-label': t('pool.referenceTarget'),
+                }, projects.map(project => h('option', { key: project.id, value: project.id }, project.name || t('project.untitled'))))) : null),
+            h('div', { className: 'ot-pool-list' },
+              poolUnassigned.map(item => {
+                const inPlan = plan.skills.some(skill => skill.name === item.name)
+                return h('article', { key: item.id, className: 'ot-pool-item' },
+                  h('div', { className: 'ot-pool-item-main' },
+                    h('div', { className: 'ot-pool-item-title' },
+                      h('b', null, item.name),
+                      inPlan ? h('span', { className: 'ot-pool-badge' }, t('pool.inPlanBadge')) : null),
+                    h('div', { className: 'ot-pool-item-meta' },
+                      h('span', null, t('pool.levelWeight', { min: item.min, weight: item.weight }))),
+                    item.note ? h('p', { className: 'ot-pool-item-note' }, item.note) : null),
+                  h('div', { className: 'ot-pool-item-actions' },
+                    h(Btn, { small: true, disabled: inPlan, onClick: () => referencePoolToPlan(item) },
+                      inPlan ? t('pool.inPlan') : t('pool.addPlan')),
+                    h(Btn, { small: true, disabled: !selectedPoolProject, onClick: () => referencePoolToProject(item) }, t('pool.addProject')),
+                    h('button', {
+                      type: 'button', className: 'ot-icon-btn', 'aria-label': t('pool.delete') + ' ' + item.name,
+                      onClick: () => removePoolRequirement(item.id),
+                    }, h(Icon, { name: 'close', size: 13 })))) })) ) : null,
       )
 
       /* ---------------------------------------------------------------- org */
@@ -8392,6 +8502,40 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-readiness-nocandidate{margin:0;font-size:10.5px;line-height:17px;color:var(--ot-faint)}
 .ot-readiness-foot{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .ot-workspace-goal{margin:0}
+
+/* requirement pool grouped by project */
+.ot-pool-section-head{display:flex;flex-direction:column;gap:2px;margin:16px 0 8px}
+.ot-pool-section-head .ot-hint{margin:0}
+.ot-pool-projects{display:flex;flex-direction:column;gap:10px}
+.ot-pool-project{border:1px solid var(--ot-line);border-radius:14px;background:var(--ot-card);overflow:hidden;transition:border-color .15s}
+.ot-pool-project[data-on]{border-color:color-mix(in srgb,var(--ot-brand) 40%,var(--ot-line))}
+.ot-pool-project-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 16px;text-align:left;background:transparent;cursor:pointer}
+.ot-pool-project-head:hover{background:color-mix(in srgb,var(--ot-brand) 3%,transparent)}
+.ot-pool-project-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.ot-pool-project-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ot-pool-project-title b{font-size:14px;line-height:20px;font-weight:600}
+.ot-pool-project-status{font-size:10.5px;line-height:18px;padding:1px 7px;border-radius:999px;border:1px solid var(--ot-line);color:var(--ot-muted);white-space:nowrap}
+.ot-pool-project-goal{margin:0;font-size:12px;line-height:18px;color:var(--ot-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ot-pool-project-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;line-height:17px;color:var(--ot-faint)}
+.ot-pool-project-chevron{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:var(--ot-faint);flex:none;transition:transform .16s,background .16s}
+.ot-pool-project[data-on] .ot-pool-project-chevron{transform:rotate(90deg);background:color-mix(in srgb,var(--ot-brand) 8%,transparent)}
+.ot-pool-project-body{display:flex;flex-direction:column;gap:9px;padding:0 16px 14px;border-top:1px solid var(--ot-line)}
+.ot-pool-req-list{display:flex;flex-direction:column;gap:6px;padding-top:10px}
+.ot-pool-req{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--ot-line);border-radius:10px;background:var(--ot-card-2)}
+.ot-pool-req-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.ot-pool-req-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ot-pool-req-title b{font-size:12.5px;line-height:18px;font-weight:600}
+.ot-pool-req-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;line-height:17px;color:var(--ot-muted)}
+.ot-pool-req-note{font-size:11px;line-height:17px;color:var(--ot-faint);overflow-wrap:anywhere}
+.ot-pool-req-actions{display:flex;align-items:center;gap:4px;flex:none}
+.ot-pool-badge-soft{color:var(--ot-muted);background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);border:1px solid var(--ot-line)}
+.ot-pool-add-to-project{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ot-pool-add-to-project .ot-select{height:28px;min-width:180px;max-width:260px}
+.ot-pool-project-actions{display:flex;justify-content:flex-end;padding-top:2px}
+.ot-pool-unassigned{margin-top:20px;padding-top:16px;border-top:1px dashed var(--ot-line-2)}
+.ot-pool-unassigned-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.ot-pool-unassigned .ot-pool-toolbar{margin:0}
+.ot-pool-unassigned .ot-pool-list{gap:8px}
 `
 
     /* ------------------------------------------------------------------ apply */

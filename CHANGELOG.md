@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.36.0 — 2026-12-17
+
+- Requirement pool redesigned around projects:
+  - project-level list with status, requirement/member counts and task progress;
+  - click a project to expand its requirement snapshot (level, weight, note, in-current-need badge);
+  - add pool requirements directly to an expanded project with duplicate-development checks;
+  - unassigned pool requirements are shown separately with add-to-current-need, reference-to-project and delete actions;
+  - header count shows projects and requirements.
+- README updated with project-level pool documentation and screenshot.
+
 ## 1.35.0 — 2026-12-17
 
 - Requirement intelligence:

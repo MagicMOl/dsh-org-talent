@@ -381,10 +381,10 @@ window.__ModuleLoader__.load({
         'culture.apply': '补齐角色技能并重新匹配',
         'culture.hint2': '匹配分数不等于可交付；制作效率由资深设计、商品企划、工厂对接与执行角色共同决定。',
         'culture.allSet': '关键商品化角色齐备。',
-        'workspace.task.fastBrief': '确认一句话需求与目标工厂',
-        'workspace.task.fastDesign': '产出可对接工厂的设计商品稿与工艺说明',
-        'workspace.task.fastFactory': '工厂对接与打样确认',
-        'workspace.task.fastDeliver': '交付商品资料包',
+        'workspace.task.fastBrief': '需求洞察：确认主题/IP、人群、场景与预算',
+        'workspace.task.fastDesign': '输出 3 个创意方向并推荐主视图/结构',
+        'workspace.task.fastFactory': '量产可行性检查与工厂打样确认',
+        'workspace.task.fastDeliver': '系列延展建议与商品资料包交付',
         'match.run': '开始匹配',
         'match.saved': '匹配记录',
         'match.none': '还没有匹配记录，先设定需求并开始匹配。',
@@ -493,6 +493,31 @@ window.__ModuleLoader__.load({
         'train.goal.applied': '已纳入当前培养计划',
         'train.goal.planTitle': '匹配提升计划',
         'train.goal.planHint': '{skill}：Lv.{from} → Lv.{to}，约 {n} 周；来自最近一次团队匹配。',
+        'train.goal.source.digital': '数字员工培养',
+        'intel.playbook': '文创设计工作流（参考书签设计会话）',
+        'intel.autoCreate': '自动创建数字员工',
+        'culture.autoCreate': '自动创建数字员工',
+        'culture.reserveNote': '工厂 / 供应链对接人员作为人才库储备，不参与本次匹配，也不计入缺失项。',
+        'digital.badge': '数字员工',
+        'digital.reserve': '人才库储备',
+        'digital.skillUpgrade': '技能提升',
+        'digital.oneClick': '一键培养',
+        'digital.knowledgeTitle': '技能升级知识',
+        'digital.knowledgeHint': '点击「一键培养」将以下知识补充到工程师知识点培养会话，并把 {skill} 升级到 Lv.5。',
+        'digital.chatRole': '数字员工角色',
+        'digital.chatSkill': '培养技能',
+        'digital.chatKnowledge': '技能升级知识点',
+        'digital.chatInstruction': '请在「工程师知识点培养」会话中逐项完成知识点补充、练习与复盘，并将该数字员工升级至最高级别 Lv.5。',
+        'digital.trained': '已为 {name} 打开工程师知识点培养会话，技能已升级至 Lv.5。',
+        'digital.trainedDraft': '已打开工程师知识点培养草稿并补充知识点；{name} 已升级至 Lv.5。',
+        'digital.trainedOffline': '会话服务不可用；已把知识点记录到 {name} 的培养计划，技能已升级至 Lv.5。',
+        'digital.created': '已创建 {n} 名数字员工并重新匹配（其中 {reserve} 名供应链储备不参与匹配）',
+        'digital.noneToCreate': '当前没有需要新建的数字员工。',
+        'digital.maxTitle': '已达最高级别 Lv.5',
+        'digital.maxHint': '该数字员工已完成技能升级知识点培养，当前技能为最高级。',
+        'digital.maxReached': '已达最高级别 Lv.5，无需继续补充知识点。',
+        'digital.sourceNote': '来源：内置技能知识库与 wenchuang-designer Skill；工艺参数与价格以打样厂/供应商确认为准。',
+        'train.goal.reached': '已达到目标 Lv.{n}',
         'train.centerLoading': '正在读取技能中心…',
         'train.centerError': '技能中心不可用：{error}；可以手动添加技能。',
         'train.centerEmpty': '技能中心里没有匹配的技能',
@@ -1019,10 +1044,10 @@ window.__ModuleLoader__.load({
         'culture.apply': 'Add role skills and rematch',
         'culture.hint2': 'A match score is not delivery readiness; production efficiency depends on senior design, merchandise planning, factory liaison and execution.',
         'culture.allSet': 'All key productization roles are covered.',
-        'workspace.task.fastBrief': 'Confirm one-line brief and target factory',
-        'workspace.task.fastDesign': 'Produce factory-ready design goods and process notes',
-        'workspace.task.fastFactory': 'Factory handoff and sample confirmation',
-        'workspace.task.fastDeliver': 'Deliver product information pack',
+        'workspace.task.fastBrief': 'Insight: theme/IP, audience, scenario and budget',
+        'workspace.task.fastDesign': 'Produce 3 creative directions and recommend a hero view/structure',
+        'workspace.task.fastFactory': 'Manufacturability check and factory sampling confirmation',
+        'workspace.task.fastDeliver': 'Series extension suggestions and product pack handoff',
         'match.run': 'Start matching',
         'match.saved': 'Match history',
         'match.none': 'No matches yet. Set a requirement and start matching.',
@@ -1131,6 +1156,31 @@ window.__ModuleLoader__.load({
         'train.goal.applied': 'In current training plan',
         'train.goal.planTitle': 'Match upgrade plan',
         'train.goal.planHint': '{skill}: Lv.{from} → Lv.{to}, ~{n} weeks; from the latest team match.',
+        'train.goal.source.digital': 'Digital employee development',
+        'intel.playbook': 'Cultural-creative workflow (bookmark design session)',
+        'intel.autoCreate': 'Auto-create digital employees',
+        'culture.autoCreate': 'Auto-create digital employees',
+        'culture.reserveNote': 'Factory / supply-chain liaisons are kept as talent-pool reserves: they are not matched and not counted as missing.',
+        'digital.badge': 'Digital employee',
+        'digital.reserve': 'Talent reserve',
+        'digital.skillUpgrade': 'Skill upgrade',
+        'digital.oneClick': 'One-click training',
+        'digital.knowledgeTitle': 'Skill upgrade knowledge',
+        'digital.knowledgeHint': 'Click One-click training to add this knowledge to the Engineer knowledge development session and raise {skill} to Lv.5.',
+        'digital.chatRole': 'Digital employee role',
+        'digital.chatSkill': 'Training skill',
+        'digital.chatKnowledge': 'Skill upgrade knowledge points',
+        'digital.chatInstruction': 'In this Engineer knowledge development session, complete the knowledge points, practice and review, and upgrade the digital employee to Lv.5.',
+        'digital.trained': 'Opened the Engineer knowledge development session for {name}; skill upgraded to Lv.5.',
+        'digital.trainedDraft': 'Opened a training draft with the knowledge points; {name} is upgraded to Lv.5.',
+        'digital.trainedOffline': 'Session service unavailable; knowledge was recorded in {name}’s training plan and the skill is upgraded to Lv.5.',
+        'digital.created': 'Created {n} digital employees and rematched ({reserve} supply-chain reserve excluded from matching)',
+        'digital.noneToCreate': 'No new digital employee is needed right now.',
+        'digital.maxTitle': 'At the top level Lv.5',
+        'digital.maxHint': 'This digital employee has completed the skill upgrade knowledge plan and is at the top level.',
+        'digital.maxReached': 'Already at Lv.5; no further knowledge points needed.',
+        'digital.sourceNote': 'Source: built-in skill knowledge base and the wenchuang-designer Skill; process parameters and prices must be confirmed with the sample factory/supplier.',
+        'train.goal.reached': 'Target Lv.{n} reached',
         'train.centerLoading': 'Reading the skill center…',
         'train.centerError': 'Skill center unavailable: {error}; add a skill manually.',
         'train.centerEmpty': 'No matching skills in the skill center',
@@ -1521,6 +1571,9 @@ window.__ModuleLoader__.load({
         focus: String(raw.focus || raw['现在在做'] || '').trim(),
         updated: String(raw.updated || raw['更新'] || currentMonth()).trim(),
         lead: raw.lead === true,
+        digital: raw.digital === true,
+        reserve: raw.reserve === true,
+        trainingSessionId: String(raw.trainingSessionId || ''),
         skills: deduped,
       }
     }
@@ -1635,6 +1688,13 @@ window.__ModuleLoader__.load({
         if (!raw || !Array.isArray(raw.employees)) return defaultState()
         const employees = raw.employees.map(normalizeEmployee).filter(Boolean)
         if (!employees.length) return defaultState()
+        // 基础技能补录（2026-12-17）：罗琳的培养计划已选 wenchuang-designer，
+        // 按 Lv.2 记入她的基础技能，培养计划即可进入「垂直深耕型」。
+        const baseSkillBackfill = { emxr4ijx9: { name: 'wenchuang-designer', level: 2 } }
+        for (const employee of employees) {
+          const base = baseSkillBackfill[employee.id]
+          if (base && !employee.skills.length) employee.skills.push({ name: base.name, level: base.level })
+        }
         const training = raw.training && typeof raw.training === 'object' && !Array.isArray(raw.training)
           ? Object.fromEntries(Object.entries(raw.training)
             .filter(([, value]) => Array.isArray(value))
@@ -1647,7 +1707,7 @@ window.__ModuleLoader__.load({
               skill: String(value.skill),
               target: clamp(Number(value.target) || 0, 1, 5),
               weeks: clamp(Number(value.weeks) || 4, 1, 12),
-              source: ['gap', 'solo', 'depth', 'synergy'].includes(value.source) ? value.source : 'gap',
+              source: ['gap', 'solo', 'depth', 'synergy', 'digital'].includes(value.source) ? value.source : 'gap',
             }]))
           : {}
         const projects = Array.isArray(raw.projects) ? raw.projects.map(normalizeProject).filter(Boolean).slice(0, 20) : []
@@ -1929,6 +1989,10 @@ window.__ModuleLoader__.load({
         zh: ['测试策略与测试金字塔', '用例设计与缺陷管理', '自动化、性能与安全测试'],
         en: ['Test strategy and the test pyramid', 'Case design and defect management', 'Automation, performance and security testing'],
       },
+      'wenchuang-designer': {
+        zh: ['文化转译与文创术语', '五步开发流程与三类载体工艺', '爆款案例复盘与量产避坑'],
+        en: ['Cultural translation and merch terminology', 'Five-step workflow and three carrier crafts', 'Hit-product case reviews and production pitfalls'],
+      },
     }
 
     const LIBRARY_SKILLS = ['文创设计', '包装设计', '商品企划', '供应链对接', '工厂打样']
@@ -1937,6 +2001,61 @@ window.__ModuleLoader__.load({
     function employeeLevel(employee, name) {
       const found = employee.skills.find(skill => skill.name === name)
       return found ? found.level : 0
+    }
+
+    function isReserveEmployee(employee) {
+      if (!employee) return false
+      if (employee.reserve === true) return true
+      if (/供应链|工厂|打样|生产管理|采购/.test(employee.role || '')) return true
+      return (employee.skills || []).some(skill => /^(供应链对接|工厂打样)$/.test(skill.name))
+    }
+
+    function makeDigitalEmployee(skill, min, locale = 'zh') {
+      const templates = {
+        '文创设计': { role: '资深文创设计师', name: '数字员工·资深文创设计师', related: [['视觉设计', 4], ['包装设计', 3], ['商品企划', 3]] },
+        '包装设计': { role: '包装设计师', name: '数字员工·包装设计师', related: [['视觉设计', 3], ['文创设计', 3]] },
+        '商品企划': { role: '商品企划师', name: '数字员工·商品企划师', related: [['产品规划', 3], ['视觉设计', 3]] },
+        '视觉设计': { role: '视觉设计师', name: '数字员工·视觉设计师', related: [['文创设计', 3]] },
+        '供应链对接': { role: '供应链对接', name: '数字员工·供应链对接（储备）', reserve: true, related: [['工厂打样', 3]] },
+        '工厂打样': { role: '工厂打样', name: '数字员工·工厂打样（储备）', reserve: true, related: [['供应链对接', 3]] },
+      }
+      const template = templates[skill] || { role: skill + (locale === 'en' ? ' specialist' : '专家'), name: (locale === 'en' ? 'Digital employee · ' : '数字员工·') + skill, related: [] }
+      const skills = [{ name: skill, level: clamp(Number(min) || 3, 1, 5) }]
+      for (const [name, level] of template.related || []) {
+        if (!skills.some(item => item.name === name)) skills.push({ name, level: clamp(level, 1, 5) })
+      }
+      return {
+        id: 'digital-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+        name: template.name,
+        role: template.role,
+        dept: '数字员工',
+        team: 'AI 数字员工组',
+        level: 'D5',
+        available: 100,
+        city: '云端',
+        joined: currentMonth(),
+        focus: locale === 'en' ? 'Digital employee / skill development' : '数字员工 / 技能培养',
+        updated: currentMonth(),
+        lead: false,
+        digital: true,
+        reserve: template.reserve === true,
+        trainingSessionId: '',
+        skills,
+      }
+    }
+
+    function buildUpgradeKnowledge(skill, from, to, locale = 'zh') {
+      const topics = skillTopics(skill, locale)
+      const start = clamp(Number(from) + 1, 1, 5)
+      const target = clamp(Math.max(start, Number(to) || 5), 1, 5)
+      const steps = []
+      if (Number(from) < target) {
+        for (let level = start; level <= target; level += 1) {
+          const topic = topics[(level - start) % Math.max(1, topics.length)]
+          steps.push({ level, topic })
+        }
+      }
+      return { skill, from: Number(from) || 0, to: target, topics, steps }
     }
 
     function strongestSkill(employee) {
@@ -2358,11 +2477,28 @@ window.__ModuleLoader__.load({
         seen.add(skill)
         inferred.push({ name: skill, min, weight, reason: locale === 'en' ? en : zh })
       }
+      const playbook = cultural
+        ? (locale === 'en'
+          ? [
+            '1. Insight: theme/IP, audience, scenario, budget and channel',
+            '2. Creative directions: at least 3 directions with cultural translation, visual, selling point, craft and cost tier',
+            '3. Deepen: pick 1 direction with front/back/insert structure',
+            '4. Manufacturability: bookmark ≥1mm bridge/0.3–0.8mm metal; magnet pull/edge radius; acrylic thickness/tolerance; print/copyright/compliance',
+            '5. Extension: series, packaging, marketing and factory-ready product pack',
+          ]
+          : [
+            '1. 需求洞察：确认主题/IP、目标人群、使用场景、预算量级与渠道',
+            '2. 创意方向：至少 3 个方向，含文化转译逻辑、视觉、卖点文案、工艺与成本档位',
+            '3. 推荐深化：选 1 个方向，补主视图、正背面/插口结构',
+            '4. 量产可行性：书签镂空最小连接位≥1mm/金属厚度；冰箱贴磁力与倒角；亚克力厚度与公差；印刷、版权与合规',
+            '5. 延展建议：系列化、包装、营销，并整理可对接工厂的商品资料包',
+          ])
+        : []
       if (cultural) {
         add('文创设计', 4, 3, '资深文创设计师：把文化主题转成可生产的商品形态', 'Senior cultural-creative designer: turn the theme into a producible product form')
-        add('供应链对接', 3, 3, '工厂、工艺、打样与量产可行性', 'Factory, process, sampling and mass-production feasibility')
         add('商品企划', 3, 2, 'SKU、卖点与商品结构', 'SKU, selling points and assortment structure')
         add('视觉设计', 3, 2, '视觉系统、包装与商品表达', 'Visual system, packaging and product expression')
+        if (/书签|包装|礼盒|冰箱贴|立牌|挂件|周边/.test(combined)) add('包装设计', 3, 2, '包装结构、材料与印刷工艺', 'Pack structure, materials and print process')
         add('产品规划', 3, 2, '把一句话需求转成清晰的商品定义', 'Turn the one-line brief into a clear product definition')
         add('项目管理', 3, 1, '轻量节点与交付协同', 'Lightweight milestones and delivery coordination')
       } else if (software) {
@@ -2387,6 +2523,7 @@ window.__ModuleLoader__.load({
         inferred,
         fastRecommended: fast,
         workflow: fast ? 'fast' : 'standard',
+        playbook,
       }
     }
 
@@ -2432,12 +2569,10 @@ window.__ModuleLoader__.load({
       let score = 0
       if (seniorCreative) score += 35
       else if (anyCreative || visualSenior) score += 15
-      if (factory) score += 25
-      else if (hasRole(['商品企划'], 3)) score += 10
-      if (product) score += 20
+      if (product) score += 25
       else if (hasRole(['需求分析', '产品规划'], 2)) score += 10
-      if (visual) score += 10
-      if (management) score += 10
+      if (visual) score += 15
+      if (management) score += 15
       const gaps = []
       if (!seniorCreative) {
         gaps.push({
@@ -2447,15 +2582,6 @@ window.__ModuleLoader__.load({
           weight: 3,
           visualSenior,
           candidates: candidatesFor(creativeNames, 4),
-        })
-      }
-      if (!factory) {
-        gaps.push({
-          key: 'factory',
-          skill: '供应链对接',
-          min: 3,
-          weight: 3,
-          candidates: candidatesFor(['供应链对接', '工厂打样'], 3),
         })
       }
       if (!product) {
@@ -2468,7 +2594,7 @@ window.__ModuleLoader__.load({
         })
       }
       const level = score >= 80 ? 'ready' : score >= 60 ? 'watch' : 'risk'
-      return { score, level, gaps, workflow: plan && plan.workflow === 'fast' ? 'fast' : 'standard' }
+      return { score, level, gaps, reserve: !factory, workflow: plan && plan.workflow === 'fast' ? 'fast' : 'standard' }
     }
 
     function utility(employee, requirements) {
@@ -2549,6 +2675,7 @@ window.__ModuleLoader__.load({
     }
 
     function runMatching(employees, plan, baseTeamIds = [], stage = 'delivery') {
+      employees = (employees || []).filter(employee => !isReserveEmployee(employee))
       const baseRequirements = requirementList(plan)
       const requirements = stageRequirements(baseRequirements, stage)
       if (!requirements.length || !employees.length) return null
@@ -3377,7 +3504,7 @@ window.__ModuleLoader__.load({
         renderBlock('synergy', improvements.synergy))
     }
 
-    function RequirementIntel({ analysis, gaps, plan, t, onApplyGaps, onApplyFast }) {
+    function RequirementIntel({ analysis, gaps, plan, t, onApplyGaps, onApplyFast, onAutoCreate }) {
       if (!analysis || !analysis.active) return null
       const issues = [...(gaps.missing || []), ...(gaps.low || [])]
       const workflow = plan.workflow || 'standard'
@@ -3397,6 +3524,11 @@ window.__ModuleLoader__.load({
               key: item.name, className: 'ot-intel-skill', 'data-state': state, title: item.reason,
             }, item.name + ' · Lv.' + item.min + ' · ' + t('intel.tag.' + state))
           })),
+        analysis.playbook && analysis.playbook.length
+          ? h('div', { className: 'ot-intel-playbook' },
+            h('div', { className: 'ot-intel-playbook-title' }, t('intel.playbook')),
+            h('ol', null, analysis.playbook.map((step, index) => h('li', { key: index }, step))))
+          : null,
         issues.length
           ? h('div', { className: 'ot-intel-warning' },
             h('p', { className: 'ot-intel-warning-title' }, t('intel.warning', { n: issues.length })),
@@ -3408,6 +3540,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'ot-intel-reason' }, row.reason)))),
             h('div', { className: 'ot-intel-actions' },
               h(Btn, { small: true, tone: 'primary', onClick: onApplyGaps }, t('intel.apply')),
+              h(Btn, { small: true, icon: 'sparkle', onClick: onAutoCreate }, t('intel.autoCreate')),
               h('span', { className: 'ot-hint' }, t('intel.applyHint'))))
           : h('p', { className: 'ot-good ot-intel-good' }, t('intel.allCovered')),
         analysis.fastRecommended && workflow !== 'fast'
@@ -3424,7 +3557,7 @@ window.__ModuleLoader__.load({
           : null)
     }
 
-    function CulturalReadiness({ readiness, t, onApply, onTalent }) {
+    function CulturalReadiness({ readiness, t, onApply, onAutoCreate, onTalent }) {
       if (!readiness) return null
       return h('section', { className: 'ot-readiness', 'data-level': readiness.level },
         h('div', { className: 'ot-readiness-head' },
@@ -3459,7 +3592,11 @@ window.__ModuleLoader__.load({
           readiness.gaps.length
             ? h(Btn, { small: true, tone: 'primary', onClick: onApply }, t('culture.apply'))
             : null,
-          h('span', { className: 'ot-hint' }, t('culture.hint2'))))
+          h(Btn, { small: true, icon: 'sparkle', onClick: onAutoCreate }, t('culture.autoCreate')),
+          h('span', { className: 'ot-hint' }, t('culture.hint2'))),
+        readiness.reserve
+          ? h('p', { className: 'ot-readiness-reserve' }, t('culture.reserveNote'))
+          : null)
     }
 
     /* ------------------------------------------------------------------- page */
@@ -3524,6 +3661,7 @@ window.__ModuleLoader__.load({
       const [skillPicked, setSkillPicked] = useState([])
       const [manualSkill, setManualSkill] = useState('')
       const [trainingNote, setTrainingNote] = useState(null)
+      const [digitalKnowledgeOpen, setDigitalKnowledgeOpen] = useState(false)
       const [statDetail, setStatDetail] = useState(null)
       const skillCenterRef = useRef(null)
       const skillSearchInputRef = useRef(null)
@@ -3826,6 +3964,90 @@ window.__ModuleLoader__.load({
       const applyCulturalGaps = readiness => {
         if (!readiness || !readiness.gaps || !readiness.gaps.length) return
         applySkillRequirements(readiness.gaps.map(gap => ({ name: gap.skill, min: gap.min, weight: gap.weight })))
+      }
+
+      const createDigitalForRequirements = (requirements, options = {}) => {
+        const items = (requirements || []).filter(item => item && (item.name || item.skill))
+        const created = []
+        for (const item of items) {
+          const skill = item.name || item.skill
+          const min = clamp(Number(item.min) || 3, 1, 5)
+          if (employees.some(employee => !isReserveEmployee(employee) && employeeLevel(employee, skill) >= min)) continue
+          if (employees.some(employee => employee.digital && employee.skills.some(row => row.name === skill))) continue
+          const digital = makeDigitalEmployee(skill, min, locale)
+          if (item.reserve === true) digital.reserve = true
+          created.push(digital)
+        }
+        if (options.includeReserve && !employees.some(employee => isReserveEmployee(employee))) {
+          if (!created.some(employee => employee.reserve)) created.push(makeDigitalEmployee('供应链对接', 3, locale))
+        }
+        if (!created.length) {
+          setNote(t('digital.noneToCreate'))
+          return
+        }
+        const nextEmployees = [...employees, ...created]
+        const byName = new Map(plan.skills.map(skill => [skill.name, { ...skill }]))
+        for (const item of items) {
+          if (!item.name || item.reserve === true) continue
+          const previous = byName.get(item.name)
+          byName.set(item.name, {
+            name: item.name,
+            min: Math.max(Number(previous && previous.min) || 1, clamp(Number(item.min) || 3, 1, 5)),
+            weight: Math.max(Number(previous && previous.weight) || 1, clamp(Number(item.weight) || 2, 1, 3)),
+          })
+        }
+        const nextPlan = {
+          ...plan,
+          skills: [...byName.values()].slice(0, 12),
+          ...(options.workflow ? { workflow: options.workflow } : {}),
+        }
+        const nextTraining = { ...(data.training || {}) }
+        const nextGoals = { ...(data.trainingGoals || {}) }
+        for (const employee of created) {
+          const skill = employee.skills[0] ? employee.skills[0].name : ''
+          if (!skill) continue
+          nextTraining[employee.id] = [skill]
+          nextGoals[employee.id] = { skill, target: 5, weeks: 8, source: 'digital' }
+        }
+        setPlan(nextPlan)
+        setData(previous => ({
+          ...previous,
+          employees: nextEmployees,
+          training: { ...(previous.training || {}), ...nextTraining },
+          trainingGoals: { ...(previous.trainingGoals || {}), ...nextGoals },
+        }))
+        const computed = runMatching(nextEmployees, nextPlan, data.baseTeamIds || [], resolvedStage)
+        if (computed) {
+          setResult(computed)
+          setExpanded(0)
+          applyTrainingGoals(computed)
+        }
+        setData(previous => ({
+          ...previous,
+          training: { ...(previous.training || {}), ...nextTraining },
+          trainingGoals: { ...(previous.trainingGoals || {}), ...nextGoals },
+        }))
+        setNote(t('digital.created', { n: created.length, reserve: created.filter(employee => employee.reserve).length }))
+      }
+
+      const autoCreateFromIntel = () => {
+        const issues = [...(planRequirementGaps.missing || []), ...(planRequirementGaps.low || [])]
+        if (!issues.length && planIntelligence.domain !== 'cultural-creative') {
+          setNote(t('digital.noneToCreate'))
+          return
+        }
+        createDigitalForRequirements(issues, {
+          workflow: planIntelligence.fastRecommended ? 'fast' : undefined,
+          includeReserve: planIntelligence.domain === 'cultural-creative',
+        })
+      }
+
+      const autoCreateFromReadiness = readiness => {
+        if (!readiness) return
+        createDigitalForRequirements(
+          (readiness.gaps || []).map(gap => ({ name: gap.skill, min: gap.min, weight: gap.weight })),
+          { includeReserve: true },
+        )
       }
 
       const applyTrainingGoals = computed => {
@@ -4483,6 +4705,10 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => {
+        setDigitalKnowledgeOpen(false)
+      }, [selectedId])
+
+      useEffect(() => {
         if (!skillSearchOpen) return undefined
         const timer = window.setTimeout(() => {
           if (skillSearchInputRef.current) skillSearchInputRef.current.focus()
@@ -4544,6 +4770,13 @@ window.__ModuleLoader__.load({
         }
         if (trainingSkills.length > 1) {
           return { tone: 'warn', key: 'multi', title: t('train.warnMulti'), hint: t('train.warnMultiHint', { n: trainingSkills.length }), strongest }
+        }
+        if (trainingGoal && trainingSkills[0] === trainingGoal.skill && employeeLevel(selected, trainingSkills[0]) >= 5) {
+          return {
+            tone: 'ok', key: 'max', title: t('digital.maxTitle'), hint: t('digital.maxHint'),
+            strongest, skill: trainingSkills[0], level: 5, target: 5, weeks: 0,
+            topics: skillTopics(trainingSkills[0], locale), mentor: null,
+          }
         }
         if (trainingGoal && trainingSkills[0] === trainingGoal.skill) {
           const skill = trainingSkills[0]
@@ -5069,6 +5302,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ot-card-id' },
             h('div', { className: 'ot-name' },
               h('span', { className: 'ot-name-text' }, employee.name),
+              employee.digital
+                ? h('span', { className: 'ot-digital-badge' }, t('digital.badge'))
+                : (isReserveEmployee(employee) ? h('span', { className: 'ot-digital-badge ot-digital-reserve' }, t('digital.reserve')) : null),
               h('span', { className: 'ot-level-pill' }, employee.level)),
             h('div', { className: 'ot-role' }, employee.role)),
         ),
@@ -5137,26 +5373,54 @@ window.__ModuleLoader__.load({
       ) : null
 
       const trainingGoalApplied = Boolean(trainingGoal && trainingSkills.length === 1 && trainingSkills[0] === trainingGoal.skill)
+      const trainingGoalReached = Boolean(trainingGoal && selected && employeeLevel(selected, trainingGoal.skill) >= trainingGoal.target)
+      const digitalSkill = selected ? (trainingSkills[0] || (trainingGoal && trainingGoal.skill) || (selected.skills[0] && selected.skills[0].name) || '') : ''
+      const digitalKnowledge = selected && selected.digital && digitalSkill
+        ? buildUpgradeKnowledge(digitalSkill, employeeLevel(selected, digitalSkill), trainingGoal ? Math.max(5, trainingGoal.target) : 5, locale)
+        : null
       const trainingPanel = selected && trainingStatus ? h('section', { className: 'ot-train' },
         h('div', { className: 'ot-train-head' },
           h('div', null,
-            h('div', { className: 'ot-h3' }, t('train.title')),
+            h('div', { className: 'ot-train-title-row' },
+              h('div', { className: 'ot-h3' }, t('train.title')),
+              selected.digital ? h('span', { className: 'ot-digital-badge' }, t('digital.badge')) : null),
             h('p', { className: 'ot-hint' }, t('train.hint'))),
           h('div', { className: 'ot-train-actions' },
+            selected.digital
+              ? h(Btn, { small: true, icon: 'sparkle', onClick: () => setDigitalKnowledgeOpen(previous => !previous) }, t('digital.skillUpgrade'))
+              : h(Btn, { small: true, icon: 'search', onClick: () => openSkillSearch(selected, trainingSkills[0] || '') }, t('search.openShort')),
+            selected.digital
+              ? h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => void openDigitalTraining(selected, digitalSkill) }, t('digital.oneClick'))
+              : null,
             h(Btn, { small: true, icon: 'upload', onClick: openSkillCenter }, t('train.importShort')),
-            h(Btn, { small: true, icon: 'search', onClick: () => openSkillSearch(selected, trainingSkills[0] || '') }, t('search.openShort')),
             h(Btn, { small: true, icon: 'sparkle', onClick: randomTraining }, t('train.random')))),
+        selected.digital && digitalKnowledgeOpen && digitalKnowledge
+          ? h('div', { className: 'ot-digital-knowledge' },
+            h('div', { className: 'ot-digital-knowledge-head' },
+              h('b', null, t('digital.knowledgeTitle')),
+              h('span', null, digitalKnowledge.skill + ' · Lv.' + digitalKnowledge.from + ' → Lv.' + digitalKnowledge.to)),
+            h('p', { className: 'ot-hint' }, t('digital.knowledgeHint', { skill: digitalKnowledge.skill })),
+            digitalKnowledge.steps.length
+              ? h('div', { className: 'ot-digital-steps' },
+                digitalKnowledge.steps.map(step => h('div', { key: step.level, className: 'ot-digital-step' },
+                  h('span', { className: 'ot-digital-level' }, 'Lv.' + step.level),
+                  h('span', null, step.topic))))
+              : h('p', { className: 'ot-hint' }, t('digital.maxReached')),
+            h('p', { className: 'ot-digital-source' }, t('digital.sourceNote')))
+          : null,
         trainingGoal ? h('div', { className: 'ot-train-goal', 'data-on': trainingGoalApplied ? '' : undefined },
           h('div', { className: 'ot-train-goal-head' },
             h('span', { className: 'ot-train-goal-tag' }, t('train.goal.title')),
             h('span', { className: 'ot-train-goal-source' }, t('train.goal.source.' + trainingGoal.source))),
           h('div', { className: 'ot-train-goal-body' },
             h('b', null, trainingGoal.skill),
-            h('span', null, t('train.goal.path', {
-              from: employeeLevel(selected, trainingGoal.skill),
-              to: trainingGoal.target,
-            })),
-            h('span', null, t('train.goal.weeks', { n: trainingGoal.weeks }))),
+            trainingGoalReached
+              ? h('span', null, t('train.goal.reached', { n: trainingGoal.target }))
+              : h('span', null, t('train.goal.path', {
+                from: employeeLevel(selected, trainingGoal.skill),
+                to: trainingGoal.target,
+              })),
+            trainingGoalReached ? null : h('span', null, t('train.goal.weeks', { n: trainingGoal.weeks }))),
           trainingGoalApplied
             ? h('span', { className: 'ot-train-goal-applied' }, t('train.goal.applied'))
             : h('button', {
@@ -5232,7 +5496,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ot-detail-head' },
             h(Avatar, { employee: selected, size: 52 }),
             h('div', { className: 'ot-detail-id' },
-              h('div', { className: 'ot-detail-name', id: 'ot-detail-title' }, selected.name),
+              h('div', { className: 'ot-detail-name', id: 'ot-detail-title' }, selected.name,
+            selected.digital
+              ? h('span', { className: 'ot-digital-badge' }, t('digital.badge'))
+              : (isReserveEmployee(selected) ? h('span', { className: 'ot-digital-badge ot-digital-reserve' }, t('digital.reserve')) : null)),
               h('div', { className: 'ot-role' }, selected.role)),
             h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': t('common.close'), onClick: () => setSelectedId(null) },
               h(Icon, { name: 'close' }))),
@@ -6022,6 +6289,105 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const openDigitalTraining = async (member, skillName) => {
+        if (!member) return
+        const skill = String(skillName || (trainingGoal && trainingGoal.skill) || (member.skills[0] && member.skills[0].name) || '')
+        if (!skill) return
+        const from = employeeLevel(member, skill)
+        const knowledge = buildUpgradeKnowledge(skill, from, 5, locale)
+        const lines = knowledge.steps.map(step => '- Lv.' + step.level + '：' + step.topic)
+        const message = [
+          '【工程师知识点培养】' + member.name,
+          t('digital.chatRole') + '：' + member.role,
+          t('digital.chatSkill') + '：' + skill + '（Lv.' + from + ' → Lv.5）',
+          t('digital.chatKnowledge') + '：',
+          ...lines,
+          '',
+          t('digital.chatInstruction'),
+        ].join('\n')
+        const sessions = typeof ctx.get === 'function' ? ctx.get('sessions') : ctx.sessions
+        const uiWorkspace = typeof ctx.get === 'function' ? ctx.get('uiWorkspace') : ctx.uiWorkspace
+        const workspaceService = typeof ctx.get === 'function' ? ctx.get('workspaces') : ctx.workspaces
+        let workspaceId = ''
+        try {
+          const snapshot = workspaceService && workspaceService.list && workspaceService.list.getSnapshot
+            ? workspaceService.list.getSnapshot()
+            : null
+          const items = snapshot && Array.isArray(snapshot.items) ? snapshot.items : []
+          const recent = items.slice().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0]
+          workspaceId = recent && recent.workspaceId ? recent.workspaceId : ''
+        } catch (error) {
+          workspaceId = ''
+        }
+        const updateTrained = sessionId => {
+          setData(previous => ({
+            ...previous,
+            employees: (previous.employees || []).map(employee => employee.id === member.id
+              ? {
+                ...employee,
+                trainingSessionId: sessionId || employee.trainingSessionId || '',
+                updated: currentMonth(),
+                skills: employee.skills.some(row => row.name === skill)
+                  ? employee.skills.map(row => row.name === skill ? { ...row, level: 5 } : row)
+                  : [...employee.skills, { name: skill, level: 5 }],
+              }
+              : employee),
+            training: { ...(previous.training || {}), [member.id]: [skill] },
+            trainingGoals: {
+              ...(previous.trainingGoals || {}),
+              [member.id]: { skill, target: 5, weeks: 8, source: 'digital' },
+            },
+          }))
+        }
+        const openSession = id => {
+          if (uiWorkspace && typeof uiWorkspace.openSession === 'function') uiWorkspace.openSession(id)
+        }
+        const sendTo = async id => {
+          await sessions.using(id, { source: 'controllerOperation' }, async reference => {
+            if (!reference.binding || !reference.binding.session) throw new Error('session unavailable')
+            const result = await reference.binding.session.prompt([{ type: 'text', text: message }], 'queue')
+            if (result && result.ok === false) throw new Error((result.error && result.error.message) || 'prompt failed')
+          })
+          openSession(id)
+        }
+        if (!sessions) {
+          if (uiWorkspace && typeof uiWorkspace.startSession === 'function') {
+            uiWorkspace.startSession(undefined, { prompt: message, whenDraftExists: 'append' })
+            updateTrained('')
+            setNote(t('digital.trainedDraft', { name: member.name }))
+          } else {
+            updateTrained('')
+            setNote(t('digital.trainedOffline', { name: member.name }))
+          }
+          return
+        }
+        try {
+          if (member.trainingSessionId) {
+            try {
+              await sendTo(member.trainingSessionId)
+              updateTrained(member.trainingSessionId)
+              setNote(t('digital.trained', { name: member.name }))
+              return
+            } catch (error) {
+              /* archived conversation; create a fresh one below */
+            }
+          }
+          const id = await sessions.create(workspaceId ? { workspaceId } : {})
+          await sendTo(id)
+          updateTrained(id)
+          setNote(t('digital.trained', { name: member.name }))
+        } catch (error) {
+          if (uiWorkspace && typeof uiWorkspace.startSession === 'function') {
+            uiWorkspace.startSession(undefined, { prompt: message, whenDraftExists: 'append' })
+            updateTrained(member.trainingSessionId || '')
+            setNote(t('digital.trainedDraft', { name: member.name }))
+          } else {
+            updateTrained(member.trainingSessionId || '')
+            setNote(t('digital.trainedOffline', { name: member.name }))
+          }
+        }
+      }
+
       const renderProjectStage = (label, value, detail) => h('div', { className: 'ot-stage' },
         h('span', { className: 'ot-stage-label' }, label),
         h('b', { className: 'ot-stage-value' }, value),
@@ -6703,6 +7069,7 @@ window.__ModuleLoader__.load({
           t,
           onApplyGaps: applyRequirementGaps,
           onApplyFast: applyFastWorkflow,
+          onAutoCreate: autoCreateFromIntel,
         }),
         h('div', { className: 'ot-skills-head' },
           h('span', { className: 'ot-field-label' }, t('match.skills')),
@@ -6822,6 +7189,7 @@ window.__ModuleLoader__.load({
             readiness: culturalReadiness,
             t,
             onApply: () => applyCulturalGaps(culturalReadiness),
+            onAutoCreate: () => autoCreateFromReadiness(culturalReadiness),
             onTalent: member => { setSelectedId(member.id); setTab('talent') },
           }) : null,
           improvements && (!improvements.depth.met || !improvements.synergy.met)
@@ -8536,6 +8904,25 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-pool-unassigned-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:9px}
 .ot-pool-unassigned .ot-pool-toolbar{margin:0}
 .ot-pool-unassigned .ot-pool-list{gap:8px}
+
+/* digital employees + requirement playbook */
+.ot-intel-playbook{display:flex;flex-direction:column;gap:4px;padding:8px 9px;border:1px dashed color-mix(in srgb,var(--dsw-alias-brand-primary) 26%,var(--ot-line));border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 3%,var(--ot-card))}
+.ot-intel-playbook-title{font-size:11px;line-height:17px;font-weight:600;color:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,var(--dsw-alias-label-primary))}
+.ot-intel-playbook ol{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:2px}
+.ot-intel-playbook li{font-size:10.5px;line-height:16px;color:var(--ot-muted)}
+.ot-digital-badge{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:10px;line-height:18px;font-weight:600;letter-spacing:.02em;color:color-mix(in srgb,#8b6ee0 72%,var(--dsw-alias-label-primary));background:color-mix(in srgb,#8b6ee0 10%,transparent);border:1px solid color-mix(in srgb,#8b6ee0 24%,transparent);white-space:nowrap}
+.ot-digital-reserve{color:var(--ot-muted);background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);border-color:var(--ot-line)}
+.ot-detail-name .ot-digital-badge{margin-left:7px;vertical-align:2px}
+.ot-train-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ot-digital-knowledge{display:flex;flex-direction:column;gap:6px;padding:10px 11px;border:1px solid color-mix(in srgb,#8b6ee0 26%,var(--ot-line));border-radius:10px;background:color-mix(in srgb,#8b6ee0 5%,var(--ot-card))}
+.ot-digital-knowledge-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ot-digital-knowledge-head b{font-size:12px;line-height:18px;font-weight:600}
+.ot-digital-knowledge-head span{font-size:10.5px;line-height:17px;color:var(--ot-muted);font-variant-numeric:tabular-nums}
+.ot-digital-steps{display:flex;flex-direction:column;gap:4px}
+.ot-digital-step{display:flex;align-items:baseline;gap:7px;font-size:11px;line-height:17px;color:var(--dsw-alias-label-primary)}
+.ot-digital-level{flex:none;min-width:34px;font-size:10px;line-height:17px;padding:0 5px;border-radius:999px;background:color-mix(in srgb,#8b6ee0 11%,transparent);color:color-mix(in srgb,#8b6ee0 78%,var(--dsw-alias-label-primary));text-align:center}
+.ot-readiness-reserve{margin:0;font-size:10.5px;line-height:16px;color:var(--ot-faint)}
+.ot-digital-source{margin:0;font-size:10px;line-height:15px;color:var(--ot-faint)}
 `
 
     /* ------------------------------------------------------------------ apply */

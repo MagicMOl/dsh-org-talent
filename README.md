@@ -42,6 +42,11 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | ![需求池：项目级列表，点击项目展开查看项目需求；未归属项目的池需求单独列出](docs/screenshots/pool.png) |
 | 需求池主列表按项目陈列；点击项目展开查看该项目的需求、等级、权重与备注，未归属项目的池需求单独管理。 |
 
+| 数字员工与技能提升 · Digital employee training | 一键培养达标 · One-click training |
+| :---: | :---: |
+| ![数字员工：技能升级知识面板、技能提升按钮、一键培养按钮](docs/screenshots/digital.png) | ![一键培养后数字员工达到 Lv.5，匹配提升需求显示已达到目标](docs/screenshots/digital-upgraded.png) |
+| 缺失角色可自动创建数字员工；数字员工的「检索资料」替换为「技能提升」并展示升级知识，另有「一键培养」。 | 一键培养会打开「工程师知识点培养」会话、补充升级知识点，并将数字员工升级至最高级 Lv.5。 |
+
 
 ## Install · 安装
 
@@ -148,6 +153,8 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - The best team shows the score, per-requirement owner, capability gaps, single-point dependencies, department mix, remaining team capacity after the draw, and backup candidates.
 - **Match improvement plan**: when capability depth is below **75%** or cross-coverage (synergy) is below **60%**, the result lists concrete measures: which skill owners to upskill (target level, estimated weeks, knowledge topics, training plan and resource-search links), which single-point skills need a backup owner, external/higher-level candidates from the talent pool, and collaboration mechanisms (two-person review and owner/backup handoff). If internal upskilling alone still misses the target, it says so and points to external reinforcement or requirement adjustment.
 - **Requirement intelligence**: enter a one-line brief for the project. The plugin infers the required skills (including 文创设计, 供应链对接, 商品企划, 包装设计, 工厂打样), checks the current skill list, tags each as covered/missing/level-too-low, shows how many people in the talent pool reach the target level, and offers one-click **Add skills and rematch**. Missing skills also explain the role gap and recommended level/weight.
+- **Cultural-creative workflow reference**: cultural-creative briefs show a five-step playbook based on the 文创实验-书签设计 / wenchuang-designer workflow: insight → at least 3 creative directions → deepen/recommend → manufacturability check → series extension. The one-line fast tasks follow this sequence (insight, 3 directions/hero view, manufacturability/sampling, extension/product pack).
+- **Digital employees & training**: missing roles/skills can be auto-created as digital employees (文创设计, 包装设计, 商品企划, etc.). Factory / supply-chain personnel are kept as talent-pool reserves: they are excluded from matching and are not shown as missing items. Digital employees replace “检索资料” with **技能提升** (shows skill upgrade knowledge in an inline panel), and add **一键培养**: it opens/creates the **工程师知识点培养** conversation, sends the upgrade knowledge points, and upgrades the employee to Lv.5.
 - **Production readiness for cultural-creative goods**: a high match score is not the same as delivery readiness. For cultural-creative / designed-goods projects the result adds a separate **制作效率与交付就绪** score and checks for a senior cultural-creative designer (文创设计 Lv.4+), factory/supply-chain liaison, merchandise planning and execution roles. It explains whether visual design exists but productization experience is missing, lists available candidates, and lets you add the missing role skills and rematch.
 - **One-line fast workflow**: choose **一句话快反** (also recommended automatically for cultural-creative briefs). It skips formal kickoff review, per-item delivery breakdown, standalone product acceptance and retrospective, and generates four tasks: brief confirmation → factory-ready design goods & process notes → factory sampling handoff → product information pack handoff. The workspace/project shows the skipped steps and a shorter due date.
 - The right sidebar has a **基础团队 / Base team** panel: configure up to eight regular project members. Matching starts from them and adds people only when the base membership cannot cover the project requirements; result members are tagged **基础** or **新增**. The base team persists and can be seeded from the current recommendation.
@@ -156,7 +163,8 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - 中文：当**能力深度低于 75%** 或**协同互补低于 60%** 时，结果会生成「匹配提升方案」：列出应提升的技能持有人、目标等级、参考周期、知识点、培养计划与资料检索入口；为单点技能安排 B 角；给出人才库中的高阶候选；并提示双人复核与 AB 角交接等协作机制。若内部提升后仍达不到目标线，会明确提示需要外部补强或调整需求。
 - 中文：**需求智能识别**——填写项目名称和一句话需求，自动识别所需技能（含「文创设计 / 供应链对接 / 商品企划 / 包装设计 / 工厂打样」），标记已覆盖、缺失或等级不足，显示人才库达标人数，并提供「补齐技能并重新匹配」。
 - 中文：**制作效率与交付就绪**——针对文创/设计商品项目，在综合匹配分之外单独评估制作效率，检查是否缺资深文创设计师（文创设计 Lv.4+）、工厂对接、商品企划等角色；即使已有视觉设计，也会指出是否缺少商品化经验，并给出候选人与补齐按钮。
-- 中文：**一句话快反流程**——适合简单的一句话商品项目；省略正式立项评审、逐项交付拆解、独立验收和复盘，只生成「一句话需求确认 → 可对接工厂的设计商品稿与工艺说明 → 工厂对接与打样确认 → 商品资料包交付」四个任务，并显示更短的交期。
+- 中文：**一句话快反流程**——适合简单的一句话商品项目；省略正式立项评审、逐项交付拆解、独立验收和复盘，只生成「需求洞察 → 3 个创意方向与主视图 → 量产可行性检查与工厂打样 → 系列延展与商品资料包」四个任务，并显示更短的交期。
+- 中文：**数字员工与技能提升**——缺失角色/技能可一键自动创建数字员工；工厂/供应链人员作为人才库储备，不参与匹配也不显示为缺失项。数字员工的「检索资料」改为「技能提升」，点击显示升级知识点；「一键培养」会打开或创建「工程师知识点培养」会话、发送知识点并将该员工升级至 Lv.5。
 
 ## Match training goals · 匹配培养需求
 
@@ -237,7 +245,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.36.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.36.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.37.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.37.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.37.0 — 2026-12-17
+
+- Cultural-creative requirement intelligence now references the 文创实验-书签设计 / wenchuang-designer five-step workflow and shows the playbook; one-line fast tasks follow insight → 3 directions/hero view → manufacturability/sampling → extension/product pack.
+- Auto-create digital employees for missing roles/skills; factory/supply-chain staff are talent-pool reserves excluded from matching and missing lists.
+- Digital employees: 检索资料 → 技能提升 with inline skill upgrade knowledge; new 一键培养 creates/opens 工程师知识点培养 session, sends knowledge points and upgrades to Lv.5.
+- README updated with digital employee screenshots.
+
 ## 1.36.0 — 2026-12-17
 
 - Requirement pool redesigned around projects:

@@ -316,6 +316,59 @@ window.__ModuleLoader__.load({
         'match.weight': '权重',
         'match.addSkill': '添加技能',
         'match.noMoreSkills': '所有技能都已加入',
+        'match.brief': '需求描述 / 一句话需求',
+        'match.briefPlaceholder': '例如：为文创实验做一套可对接工厂的文创商品，需要资深文创设计师，最好一周内出样品。',
+        'match.workflow': '流程模式',
+        'match.workflow.standard': '标准项目',
+        'match.workflow.fast': '一句话快反',
+        'match.workflowHint': '快反流程省略正式立项评审、逐项交付拆解、独立验收和复盘，直接产出对接工厂的设计商品资料。',
+        'intel.title': '需求智能识别',
+        'intel.hint': '根据项目名称和需求描述识别所需技能，并检查当前技能清单是否缺失。',
+        'intel.domain.cultural-creative': '文化创意 / 商品',
+        'intel.domain.software': '软件 / Agent 项目',
+        'intel.domain.general': '通用项目',
+        'intel.tag.covered': '已覆盖',
+        'intel.tag.missing': '缺失',
+        'intel.tag.low': '等级不足',
+        'intel.warning': '当前技能清单缺少 {n} 项需求所涵盖的能力',
+        'intel.talentCount': '人才库有 {n} 人达到目标等级',
+        'intel.noTalent': '人才库暂无达到目标等级的人选',
+        'intel.apply': '补齐技能并重新匹配',
+        'intel.applyHint': '会补入需求技能并按建议等级/权重重新计算；不覆盖已有技能。',
+        'intel.applied': '已补齐 {n} 项需求技能并重新匹配',
+        'intel.allCovered': '当前技能清单已覆盖需求识别结果。',
+        'workflow.suggest': '建议采用一句话快反流程',
+        'workflow.fastOmitted': '省略：正式立项评审、逐项交付拆解、独立验收、复盘；只保留需求确认 → 设计商品化 → 工厂对接 → 商品交付。',
+        'workflow.fastHint': '直接产出可对接工厂的设计商品稿、工艺说明、BOM 与商品资料包。',
+        'workflow.apply': '应用快反流程',
+        'workflow.applied': '已切换为一句话快反流程',
+        'workflow.fast': '一句话快反',
+        'culture.title': '制作效率与交付就绪',
+        'culture.hint': '匹配分高只代表技能覆盖；文化创意/设计商品项目还要看资深设计、商品企划与工厂对接。',
+        'culture.scoreUnit': '/100 制作效率',
+        'culture.level.ready': '可交付',
+        'culture.level.watch': '需补强',
+        'culture.level.risk': '有风险',
+        'culture.note.ready': '资深文创设计、商品企划与工厂对接角色齐备，可直接推进设计商品化与打样。',
+        'culture.note.watch': '具备基础执行能力，但仍有关键角色缺口；建议补强后再进入打样/量产。',
+        'culture.note.risk': '综合匹配分高，但缺少关键商品化角色，制作效率预计一般；建议先补齐以下角色。',
+        'culture.gap.creative': '资深文创设计师',
+        'culture.gap.factory': '工厂 / 供应链对接',
+        'culture.gap.product': '商品企划',
+        'culture.target': '建议补 {skill} · Lv.{level}+',
+        'culture.reason.creative': '缺少能把文化主题转成可生产商品的资深文创设计师；需要 1 名文创设计 Lv.4+。',
+        'culture.reason.creativeVisual': '已有视觉设计资源，但缺少文创商品设计/商品化经验；建议补 1 名文创设计 Lv.4+ 的资深设计师。',
+        'culture.reason.factory': '缺少工厂打样、工艺与量产可行性把关，容易返工、拖慢制作效率。',
+        'culture.reason.product': '缺少商品企划/商品定义角色，SKU、成本与卖点容易散。',
+        'culture.candidates': '可补充人才：',
+        'culture.noCandidate': '人才库暂无达到目标等级的人选；可先新增/导入，或把该技能加入培养计划。',
+        'culture.apply': '补齐角色技能并重新匹配',
+        'culture.hint2': '匹配分数不等于可交付；制作效率由资深设计、商品企划、工厂对接与执行角色共同决定。',
+        'culture.allSet': '关键商品化角色齐备。',
+        'workspace.task.fastBrief': '确认一句话需求与目标工厂',
+        'workspace.task.fastDesign': '产出可对接工厂的设计商品稿与工艺说明',
+        'workspace.task.fastFactory': '工厂对接与打样确认',
+        'workspace.task.fastDeliver': '交付商品资料包',
         'match.run': '开始匹配',
         'match.saved': '匹配记录',
         'match.none': '还没有匹配记录，先设定需求并开始匹配。',
@@ -885,6 +938,59 @@ window.__ModuleLoader__.load({
         'match.weight': 'Weight',
         'match.addSkill': 'Add skill',
         'match.noMoreSkills': 'Every skill is already required',
+        'match.brief': 'Requirement brief / one-line brief',
+        'match.briefPlaceholder': 'e.g. Build a factory-ready cultural-creative product range; need a senior cultural-creative designer and samples within a week.',
+        'match.workflow': 'Workflow',
+        'match.workflow.standard': 'Standard project',
+        'match.workflow.fast': 'One-line fast track',
+        'match.workflowHint': 'Fast track skips formal kickoff review, per-item delivery breakdown, standalone acceptance and retrospective; it goes straight to factory-ready design goods.',
+        'intel.title': 'Requirement intelligence',
+        'intel.hint': 'Infers required skills from the project name and brief, then checks what is missing from the current skill list.',
+        'intel.domain.cultural-creative': 'Cultural creative / goods',
+        'intel.domain.software': 'Software / Agent project',
+        'intel.domain.general': 'General project',
+        'intel.tag.covered': 'covered',
+        'intel.tag.missing': 'missing',
+        'intel.tag.low': 'level too low',
+        'intel.warning': 'The current skill list is missing {n} capabilities implied by the requirement',
+        'intel.talentCount': '{n} people in the talent pool reach the target level',
+        'intel.noTalent': 'No one in the talent pool reaches the target level yet',
+        'intel.apply': 'Add skills and rematch',
+        'intel.applyHint': 'Adds missing requirements at the suggested level/weight and rematches; existing skills are not removed.',
+        'intel.applied': 'Added {n} required skills and rematched',
+        'intel.allCovered': 'The current skill list covers the inferred requirement.',
+        'workflow.suggest': 'One-line fast track recommended',
+        'workflow.fastOmitted': 'Skipped: formal kickoff review, per-item delivery breakdown, standalone acceptance, retrospective; kept: brief confirmation → design goods → factory handoff → goods handoff.',
+        'workflow.fastHint': 'Produces factory-ready design files, process notes, BOM and a product handoff pack.',
+        'workflow.apply': 'Use fast track',
+        'workflow.applied': 'Switched to the one-line fast track',
+        'workflow.fast': 'One-line fast track',
+        'culture.title': 'Production efficiency & delivery readiness',
+        'culture.hint': 'A high match score only covers skills; cultural-creative goods also need senior design, product planning and factory liaison.',
+        'culture.scoreUnit': '/100 production readiness',
+        'culture.level.ready': 'Ready',
+        'culture.level.watch': 'Needs reinforcement',
+        'culture.level.risk': 'At risk',
+        'culture.note.ready': 'Senior cultural-creative design, product planning and factory liaison are in place; move to prototyping and sampling.',
+        'culture.note.watch': 'Basic execution exists, but key productization roles are missing; reinforce before sampling or production.',
+        'culture.note.risk': 'The match score is high, but key productization roles are missing; production efficiency is likely average. Fill these roles first.',
+        'culture.gap.creative': 'Senior cultural-creative designer',
+        'culture.gap.factory': 'Factory / supply-chain liaison',
+        'culture.gap.product': 'Product / merchandise planning',
+        'culture.target': 'Add {skill} · Lv.{level}+',
+        'culture.reason.creative': 'Missing a senior cultural-creative designer who can turn the theme into a producible product; need 1 × 文创设计 Lv.4+.',
+        'culture.reason.creativeVisual': 'Visual design exists, but cultural-creative product design and productization experience are missing; add 1 × 文创设计 Lv.4+.',
+        'culture.reason.factory': 'No factory sampling, process or mass-production feasibility owner; rework will slow production.',
+        'culture.reason.product': 'No merchandise planning owner; SKU, cost and selling points can drift.',
+        'culture.candidates': 'Available candidates:',
+        'culture.noCandidate': 'No one reaches the target level in the talent pool; add/import people or add this skill to training plans.',
+        'culture.apply': 'Add role skills and rematch',
+        'culture.hint2': 'A match score is not delivery readiness; production efficiency depends on senior design, merchandise planning, factory liaison and execution.',
+        'culture.allSet': 'All key productization roles are covered.',
+        'workspace.task.fastBrief': 'Confirm one-line brief and target factory',
+        'workspace.task.fastDesign': 'Produce factory-ready design goods and process notes',
+        'workspace.task.fastFactory': 'Factory handoff and sample confirmation',
+        'workspace.task.fastDeliver': 'Deliver product information pack',
         'match.run': 'Start matching',
         'match.saved': 'Match history',
         'match.none': 'No matches yet. Set a requirement and start matching.',
@@ -1315,6 +1421,8 @@ window.__ModuleLoader__.load({
 
     const DEFAULT_PLAN = {
       name: '企业知识库 Agent',
+      goal: '',
+      workflow: 'standard',
       size: 4,
       maxPerTeam: 2,
       stage: 'auto',
@@ -1453,6 +1561,7 @@ window.__ModuleLoader__.load({
         id: String(raw.id || ''),
         name: String(raw.name || '').slice(0, 100),
         goal: String(raw.goal || '').slice(0, 2000),
+        workflow: WORKFLOW_IDS.includes(raw.workflow) ? raw.workflow : 'standard',
         memberIds: Array.isArray(raw.memberIds) ? raw.memberIds.map(String).filter(Boolean) : [],
         createdAt: String(raw.createdAt || ''),
         updatedAt: String(raw.updatedAt || ''),
@@ -1479,6 +1588,8 @@ window.__ModuleLoader__.load({
         : DEFAULT_PLAN.skills
       return {
         name: String(raw.name || DEFAULT_PLAN.name),
+        goal: String(raw.goal || '').slice(0, 4000),
+        workflow: WORKFLOW_IDS.includes(raw.workflow) ? raw.workflow : 'standard',
         size: clamp(Number(raw.size) || 4, 2, 8),
         maxPerTeam: clamp(Number(raw.maxPerTeam) || 2, 1, 4),
         stage: ['auto', 'kickoff', 'delivery', 'review'].includes(raw.stage) ? raw.stage : 'auto',
@@ -1642,6 +1753,26 @@ window.__ModuleLoader__.load({
         zh: ['版式与栅格', '色彩与字体系统', '品牌一致性'],
         en: ['Layout and grids', 'Colour and type systems', 'Brand consistency'],
       },
+      '文创设计': {
+        zh: ['文化符号与 IP 转译', '文创商品形态与结构', '工厂可制造性审校'],
+        en: ['Cultural symbols and IP translation', 'Merchandise form and structure', 'Design-for-manufacturing review'],
+      },
+      '包装设计': {
+        zh: ['包装结构与材料', '印刷工艺与成本', '系列化视觉规范'],
+        en: ['Pack structure and materials', 'Print processes and cost', 'Series visual guidelines'],
+      },
+      '商品企划': {
+        zh: ['SKU 与商品组合', '定价与成本模型', '上市节奏与卖点'],
+        en: ['SKU and assortment planning', 'Pricing and cost model', 'Launch cadence and selling points'],
+      },
+      '供应链对接': {
+        zh: ['工厂筛选与打样', '工艺单与 BOM 对齐', '量产排期与质检'],
+        en: ['Factory sourcing and sampling', 'Spec sheet and BOM alignment', 'Production scheduling and QC'],
+      },
+      '工厂打样': {
+        zh: ['样品需求与工艺单', '打样确认与改版', '产前样与量产交接'],
+        en: ['Sample brief and spec sheet', 'Sample review and revisions', 'Pre-production sample and handoff'],
+      },
       'React': {
         zh: ['组件与状态管理', 'Hooks 与渲染性能', '可访问性与测试'],
         en: ['Components and state management', 'Hooks and render performance', 'Accessibility and testing'],
@@ -1767,6 +1898,9 @@ window.__ModuleLoader__.load({
         en: ['Test strategy and the test pyramid', 'Case design and defect management', 'Automation, performance and security testing'],
       },
     }
+
+    const LIBRARY_SKILLS = ['文创设计', '包装设计', '商品企划', '供应链对接', '工厂打样']
+    const WORKFLOW_IDS = ['standard', 'fast']
 
     function employeeLevel(employee, name) {
       const found = employee.skills.find(skill => skill.name === name)
@@ -2015,7 +2149,7 @@ window.__ModuleLoader__.load({
           best,
           contribution,
           gain,
-          canImprove: Boolean(learner) && gain > 0.0001,
+          canImprove: Boolean(learner) && best >= min && gain > 0.0001,
           holder: holder ? holder.member : null,
           learner,
           current,
@@ -2176,6 +2310,133 @@ window.__ModuleLoader__.load({
         consider({ learner: action.learner, skill: action.skill, target: action.target, weeks: action.weeks }, 'synergy')
       }
       return Object.fromEntries(goals)
+    }
+
+    function analyzeRequirement(text, projectName = '', locale = 'zh') {
+      const brief = String(text || '').trim()
+      const name = String(projectName || '').trim()
+      const combined = `${name} ${brief}`
+      const cultural = /文创|文化创意|文旅|非遗|IP衍生|周边|潮玩|手办|文具|礼品|商品设计|包装设计|设计商品|工厂|打样|量产|小批量/.test(combined)
+      const software = /Agent|智能体|知识库|系统|平台|应用|SaaS|小程序|网站|后台|前端|后端|React|Python|数据分析|API/i.test(combined)
+      const fast = cultural || /一句话|快速|快反|简单|轻量|直接对接|尽快|短期|小批量|打样|样品|快闪|活动物料|设计商品/.test(combined)
+      const inferred = []
+      const seen = new Set()
+      const add = (skill, min, weight, zh, en) => {
+        if (!skill || seen.has(skill)) return
+        seen.add(skill)
+        inferred.push({ name: skill, min, weight, reason: locale === 'en' ? en : zh })
+      }
+      if (cultural) {
+        add('文创设计', 4, 3, '资深文创设计师：把文化主题转成可生产的商品形态', 'Senior cultural-creative designer: turn the theme into a producible product form')
+        add('供应链对接', 3, 3, '工厂、工艺、打样与量产可行性', 'Factory, process, sampling and mass-production feasibility')
+        add('商品企划', 3, 2, 'SKU、卖点与商品结构', 'SKU, selling points and assortment structure')
+        add('视觉设计', 3, 2, '视觉系统、包装与商品表达', 'Visual system, packaging and product expression')
+        add('产品规划', 3, 2, '把一句话需求转成清晰的商品定义', 'Turn the one-line brief into a clear product definition')
+        add('项目管理', 3, 1, '轻量节点与交付协同', 'Lightweight milestones and delivery coordination')
+      } else if (software) {
+        add('需求分析', 3, 3, '明确需求边界与验收标准', 'Clarify scope and acceptance criteria')
+        add('产品规划', 3, 2, '规划范围、里程碑与优先级', 'Plan scope, milestones and priorities')
+        add('项目管理', 3, 2, '推进交付与风险', 'Drive delivery and risks')
+        if (/前端|React|Vue|界面|Web/i.test(combined)) add('React', 3, 2, '前端界面实现', 'Frontend implementation')
+        if (/后端|Python|接口|服务|算法/i.test(combined)) add('Python', 3, 2, '服务与数据处理', 'Services and data processing')
+        if (/数据|分析|报表|指标/i.test(combined)) add('数据分析', 3, 2, '数据分析与指标', 'Data analysis and metrics')
+      } else if (combined) {
+        add('需求分析', 3, 3, '明确需求与优先级', 'Clarify requirements and priorities')
+        add('项目管理', 3, 2, '推进交付与协同', 'Drive delivery and collaboration')
+        if (/设计|视觉|品牌|包装/.test(combined)) add('视觉设计', 3, 2, '视觉与设计表达', 'Visual and design expression')
+        if (/开发|前端|后端|技术/.test(combined)) add('React', 3, 2, '技术实现', 'Technical implementation')
+      }
+      const domain = cultural ? 'cultural-creative' : software ? 'software' : (combined ? 'general' : '')
+      return {
+        active: Boolean(combined) && inferred.length > 0,
+        text: brief,
+        name,
+        domain,
+        inferred,
+        fastRecommended: fast,
+        workflow: fast ? 'fast' : 'standard',
+      }
+    }
+
+    function requirementGapAnalysis(analysis, plan, employees) {
+      const existing = new Map((plan && plan.skills ? plan.skills : []).map(skill => [skill.name, skill]))
+      const missing = []
+      const low = []
+      const covered = []
+      for (const item of (analysis && analysis.inferred) || []) {
+        const current = existing.get(item.name)
+        const talentCount = (employees || []).filter(employee => employeeLevel(employee, item.name) >= item.min).length
+        const row = { ...item, talentCount, currentMin: current ? current.min : 0, currentWeight: current ? current.weight : 0 }
+        if (!current) missing.push(row)
+        else if (Number(current.min) < Number(item.min)) low.push(row)
+        else covered.push(row)
+      }
+      return { missing, low, covered }
+    }
+
+    function analyzeCulturalReadiness(plan, team, employees) {
+      const combined = `${(plan && plan.name) || ''} ${(plan && plan.goal) || ''}`
+      if (!/文创|文化创意|文旅|非遗|IP衍生|周边|潮玩|手办|文具|礼品|商品设计|包装设计|设计商品|工厂|打样|量产|小批量/.test(combined)) return null
+      const members = Array.isArray(team) ? team : []
+      const pool = Array.isArray(employees) ? employees : []
+      const bestOf = names => members.reduce((best, member) => Math.max(best, ...names.map(name => employeeLevel(member, name))), 0)
+      const hasRole = (names, level) => bestOf(names) >= level
+      const teamIds = new Set(members.map(member => member.id))
+      const candidatesFor = (names, min) => pool
+        .filter(employee => !teamIds.has(employee.id) && names.some(name => employeeLevel(employee, name) >= min))
+        .sort((a, b) => Math.max(...names.map(name => employeeLevel(b, name))) - Math.max(...names.map(name => employeeLevel(a, name))) || a.name.localeCompare(b.name, 'zh'))
+        .slice(0, 3)
+      const creativeNames = ['文创设计', '文创商品设计', '文创产品设计']
+      const roleCreative = members.some(member => /文创.*设计|文创设计师|文创产品设计|文创商品设计/.test(member.role || '')
+        && Math.max(employeeLevel(member, '文创设计'), employeeLevel(member, '视觉设计'), employeeLevel(member, '设计系统')) >= 4)
+      const seniorCreative = hasRole(creativeNames, 4) || roleCreative
+      const anyCreative = hasRole(creativeNames, 3)
+      const visualSenior = hasRole(['视觉设计', '设计系统', '原型'], 4)
+      const roleFactory = members.some(member => /供应链|工厂|打样|生产管理|采购/.test(member.role || ''))
+      const factory = hasRole(['供应链对接', '工厂打样'], 3) || roleFactory
+      const product = hasRole(['商品企划', '产品规划'], 3) || hasRole(['需求分析'], 4)
+      const visual = hasRole(['视觉设计', '设计系统', '原型'], 3)
+      const management = hasRole(['项目管理'], 3)
+      let score = 0
+      if (seniorCreative) score += 35
+      else if (anyCreative || visualSenior) score += 15
+      if (factory) score += 25
+      else if (hasRole(['商品企划'], 3)) score += 10
+      if (product) score += 20
+      else if (hasRole(['需求分析', '产品规划'], 2)) score += 10
+      if (visual) score += 10
+      if (management) score += 10
+      const gaps = []
+      if (!seniorCreative) {
+        gaps.push({
+          key: 'creative',
+          skill: '文创设计',
+          min: 4,
+          weight: 3,
+          visualSenior,
+          candidates: candidatesFor(creativeNames, 4),
+        })
+      }
+      if (!factory) {
+        gaps.push({
+          key: 'factory',
+          skill: '供应链对接',
+          min: 3,
+          weight: 3,
+          candidates: candidatesFor(['供应链对接', '工厂打样'], 3),
+        })
+      }
+      if (!product) {
+        gaps.push({
+          key: 'product',
+          skill: '商品企划',
+          min: 3,
+          weight: 2,
+          candidates: candidatesFor(['商品企划', '产品规划'], 3),
+        })
+      }
+      const level = score >= 80 ? 'ready' : score >= 60 ? 'watch' : 'risk'
+      return { score, level, gaps, workflow: plan && plan.workflow === 'fast' ? 'fast' : 'standard' }
     }
 
     function utility(employee, requirements) {
@@ -3084,6 +3345,91 @@ window.__ModuleLoader__.load({
         renderBlock('synergy', improvements.synergy))
     }
 
+    function RequirementIntel({ analysis, gaps, plan, t, onApplyGaps, onApplyFast }) {
+      if (!analysis || !analysis.active) return null
+      const issues = [...(gaps.missing || []), ...(gaps.low || [])]
+      const workflow = plan.workflow || 'standard'
+      return h('div', { className: 'ot-intel' },
+        h('div', { className: 'ot-intel-head' },
+          h('div', null,
+            h('div', { className: 'ot-intel-title' },
+              h(Icon, { name: 'sparkle', size: 13 }), t('intel.title')),
+            h('p', { className: 'ot-hint' }, t('intel.hint'))),
+          h('span', { className: 'ot-intel-domain' }, t('intel.domain.' + (analysis.domain || 'general')))),
+        h('div', { className: 'ot-intel-skills' },
+          analysis.inferred.map(item => {
+            const isMissing = (gaps.missing || []).some(row => row.name === item.name)
+            const isLow = (gaps.low || []).some(row => row.name === item.name)
+            const state = isMissing ? 'missing' : isLow ? 'low' : 'covered'
+            return h('span', {
+              key: item.name, className: 'ot-intel-skill', 'data-state': state, title: item.reason,
+            }, item.name + ' · Lv.' + item.min + ' · ' + t('intel.tag.' + state))
+          })),
+        issues.length
+          ? h('div', { className: 'ot-intel-warning' },
+            h('p', { className: 'ot-intel-warning-title' }, t('intel.warning', { n: issues.length })),
+            h('div', { className: 'ot-intel-missing' },
+              issues.map(row => h('div', { key: row.name, className: 'ot-intel-missing-row' },
+                h('span', { className: 'ot-intel-missing-name' }, row.name + ' · Lv.' + row.min),
+                h('span', { className: 'ot-intel-missing-meta' },
+                  row.talentCount ? t('intel.talentCount', { n: row.talentCount }) : t('intel.noTalent')),
+                h('span', { className: 'ot-intel-reason' }, row.reason)))),
+            h('div', { className: 'ot-intel-actions' },
+              h(Btn, { small: true, tone: 'primary', onClick: onApplyGaps }, t('intel.apply')),
+              h('span', { className: 'ot-hint' }, t('intel.applyHint'))))
+          : h('p', { className: 'ot-good ot-intel-good' }, t('intel.allCovered')),
+        analysis.fastRecommended && workflow !== 'fast'
+          ? h('div', { className: 'ot-intel-fast' },
+            h('div', null,
+              h('b', null, t('workflow.suggest')),
+              h('p', { className: 'ot-hint' }, t('workflow.fastOmitted'))),
+            h('button', { type: 'button', className: 'ot-link-btn', onClick: onApplyFast }, t('workflow.apply')))
+          : null,
+        workflow === 'fast'
+          ? h('div', { className: 'ot-intel-fast ot-intel-fast-on' },
+            h('span', { className: 'ot-workflow-tag' }, t('workflow.fast')),
+            h('span', { className: 'ot-hint' }, t('workflow.fastHint')))
+          : null)
+    }
+
+    function CulturalReadiness({ readiness, t, onApply, onTalent }) {
+      if (!readiness) return null
+      return h('section', { className: 'ot-readiness', 'data-level': readiness.level },
+        h('div', { className: 'ot-readiness-head' },
+          h('div', null,
+            h('div', { className: 'ot-h3' }, t('culture.title')),
+            h('p', { className: 'ot-hint' }, t('culture.hint'))),
+          h('div', { className: 'ot-readiness-score' },
+            h('b', null, readiness.score),
+            h('small', null, t('culture.scoreUnit')),
+            h('span', { className: 'ot-readiness-level' }, t('culture.level.' + readiness.level)))),
+        h('p', { className: 'ot-readiness-note' }, t('culture.note.' + readiness.level)),
+        readiness.gaps.length
+          ? h('div', { className: 'ot-readiness-gaps' },
+            readiness.gaps.map(gap => h('div', { key: gap.key, className: 'ot-readiness-gap' },
+              h('div', { className: 'ot-readiness-gap-head' },
+                h('span', { className: 'ot-readiness-role' }, t('culture.gap.' + gap.key)),
+                h('span', { className: 'ot-readiness-target' }, t('culture.target', { skill: gap.skill, level: gap.min }))),
+              h('p', { className: 'ot-readiness-reason' },
+                t('culture.reason.' + gap.key + (gap.key === 'creative' && gap.visualSenior ? 'Visual' : ''))),
+              gap.candidates.length
+                ? h('div', { className: 'ot-readiness-candidates' },
+                  h('span', { className: 'ot-hint' }, t('culture.candidates')),
+                  gap.candidates.map(employee => h('button', {
+                    key: employee.id,
+                    type: 'button',
+                    className: 'ot-improve-candidate',
+                    onClick: () => { if (onTalent) onTalent(employee) },
+                  }, employee.name + ' · ' + employee.team)))
+                : h('p', { className: 'ot-readiness-nocandidate' }, t('culture.noCandidate')))))
+          : h('p', { className: 'ot-good' }, t('culture.allSet')),
+        h('div', { className: 'ot-readiness-foot' },
+          readiness.gaps.length
+            ? h(Btn, { small: true, tone: 'primary', onClick: onApply }, t('culture.apply'))
+            : null,
+          h('span', { className: 'ot-hint' }, t('culture.hint2'))))
+    }
+
     /* ------------------------------------------------------------------- page */
 
     function Page({ ctx }) {
@@ -3188,6 +3534,7 @@ window.__ModuleLoader__.load({
       const trainingGoals = data.trainingGoals || {}
       const org = useMemo(() => buildOrg(employees), [employees])
       const skillNames = useMemo(() => allSkillNames(employees).sort((a, b) => a.localeCompare(b, 'zh')), [employees])
+      const planSkillNames = useMemo(() => [...new Set([...skillNames, ...LIBRARY_SKILLS])].sort((a, b) => a.localeCompare(b, 'zh')), [skillNames])
       const teams = useMemo(() => org.flatMap(dept => dept.teams), [org])
 
       const moveEmployeeToTeam = (employeeId, teamName) => {
@@ -3332,7 +3679,7 @@ window.__ModuleLoader__.load({
           const nextProjects = (previous.projects || []).map(project => {
             let acceptorId = project.acceptorId
             const currentAcceptor = acceptorId && previous.employees.some(employee => employee.id === acceptorId)
-            if (!currentAcceptor) {
+            if (!currentAcceptor && project.workflow !== 'fast') {
               const acceptor = chooseAcceptor(project.memberIds || [])
               if (acceptor) {
                 acceptorId = acceptor.id
@@ -3342,7 +3689,7 @@ window.__ModuleLoader__.load({
             let tasks = Array.isArray(project.tasks) ? project.tasks : []
             const hasAcceptance = tasks.some(task => task.id === 'task-accept-' + project.id || task.title === t('workspace.task.acceptance'))
             let taskAdded = false
-            if (project.startedAt && tasks.length && !hasAcceptance && acceptorId) {
+            if (project.startedAt && tasks.length && !hasAcceptance && acceptorId && project.workflow !== 'fast') {
               const acceptor = previous.employees.find(employee => employee.id === acceptorId)
               tasks = [...tasks, {
                 id: 'task-accept-' + project.id,
@@ -3394,7 +3741,59 @@ window.__ModuleLoader__.load({
         size: plan.size, maxPerTeam: plan.maxPerTeam, skills: requirementList(plan), baseTeam: data.baseTeamIds || [], stage: resolvedStage,
       }), [plan, data.baseTeamIds, resolvedStage])
       const dirty = result !== null && result.signature !== planSignature
-      const remainingSkills = skillNames.filter(name => !plan.skills.some(skill => skill.name === name))
+      const remainingSkills = planSkillNames.filter(name => !plan.skills.some(skill => skill.name === name))
+      const planIntelligence = useMemo(() => analyzeRequirement(plan.goal || '', plan.name || '', locale), [plan.goal, plan.name, locale])
+      const planRequirementGaps = useMemo(() => requirementGapAnalysis(planIntelligence, plan, employees), [planIntelligence, plan, employees])
+
+      const applySkillRequirements = (items, options = {}) => {
+        const list = (items || []).filter(item => item && item.name)
+        if (!list.length) return
+        const byName = new Map(plan.skills.map(skill => [skill.name, { ...skill }]))
+        for (const item of list) {
+          const previous = byName.get(item.name)
+          if (previous) {
+            byName.set(item.name, {
+              ...previous,
+              min: Math.max(Number(previous.min) || 1, Number(item.min) || 1),
+              weight: Math.max(Number(previous.weight) || 1, Number(item.weight) || 1),
+            })
+          } else {
+            byName.set(item.name, { name: item.name, min: clamp(Number(item.min) || 3, 1, 5), weight: clamp(Number(item.weight) || 2, 1, 3) })
+          }
+        }
+        const nextPlan = {
+          ...plan,
+          skills: [...byName.values()].slice(0, 12),
+          ...(options.workflow ? { workflow: options.workflow } : {}),
+        }
+        setPlan(nextPlan)
+        const computed = runMatching(employees, nextPlan, data.baseTeamIds || [], resolvedStage)
+        if (computed) {
+          setResult(computed)
+          setExpanded(0)
+          applyTrainingGoals(computed)
+          setNote(t('intel.applied', { n: list.length }))
+        }
+      }
+
+      const applyRequirementGaps = () => {
+        const missing = planRequirementGaps.missing || []
+        const low = planRequirementGaps.low || []
+        applySkillRequirements([...missing, ...low], {
+          workflow: planIntelligence.fastRecommended ? 'fast' : undefined,
+        })
+        if (planIntelligence.fastRecommended && plan.workflow !== 'fast') setNote(t('workflow.applied'))
+      }
+
+      const applyFastWorkflow = () => {
+        setPlan(previous => ({ ...previous, workflow: 'fast' }))
+        setNote(t('workflow.applied'))
+      }
+
+      const applyCulturalGaps = readiness => {
+        if (!readiness || !readiness.gaps || !readiness.gaps.length) return
+        applySkillRequirements(readiness.gaps.map(gap => ({ name: gap.skill, min: gap.min, weight: gap.weight })))
+      }
 
       const applyTrainingGoals = computed => {
         const top = computed && computed.results && computed.results[0]
@@ -3661,7 +4060,7 @@ window.__ModuleLoader__.load({
 
       const addSkill = () => {
         const used = new Set(plan.skills.map(skill => skill.name))
-        const next = skillNames.find(name => !used.has(name))
+        const next = planSkillNames.find(name => !used.has(name))
         if (!next) return
         setPlan(previous => ({ ...previous, skills: [...previous.skills, { name: next, min: 3, weight: 2 }] }))
       }
@@ -4169,7 +4568,7 @@ window.__ModuleLoader__.load({
       const projectKey = topResult ? projectKeyFor(activeProjectPlan, topResult.team) : ''
       const savedProject = projectKey ? projects.find(project => project.id === projectKey) || null : null
       const defaultProjectName = t('project.defaultName', {
-        goal: (activeProjectPlan.goal || activeProjectPlan.name || t('project.untitled')).slice(0, 32),
+        goal: (activeProjectPlan.name || activeProjectPlan.goal || t('project.untitled')).slice(0, 32),
       })
       const projectNameValue = projectName.trim() || (savedProject && savedProject.name) || defaultProjectName
       const projectMembers = topResult
@@ -4207,7 +4606,7 @@ window.__ModuleLoader__.load({
         }
         const now = new Date().toISOString()
         const snapshotRequirements = (activeProjectPlan.skills || []).map(skill => ({ name: skill.name, min: skill.min }))
-        const defaultAcceptor = chooseAcceptor(topResult.team.map(member => member.id))
+        const defaultAcceptor = (activeProjectPlan.workflow || 'standard') === 'fast' ? null : chooseAcceptor(topResult.team.map(member => member.id))
         setData(previous => {
           const currentProjects = Array.isArray(previous.projects) ? previous.projects : []
           const existing = currentProjects.find(project => project.id === projectKey)
@@ -4216,6 +4615,7 @@ window.__ModuleLoader__.load({
               ...existing,
               name,
               goal: activeProjectPlan.goal || activeProjectPlan.name || existing.goal,
+              workflow: existing.startedAt ? (existing.workflow || 'standard') : (activeProjectPlan.workflow || existing.workflow || 'standard'),
               memberIds: topResult.team.map(member => member.id),
               acceptorId: existing.acceptorId && employees.some(employee => employee.id === existing.acceptorId)
                 ? existing.acceptorId
@@ -4228,6 +4628,7 @@ window.__ModuleLoader__.load({
               id: projectKey,
               name,
               goal: activeProjectPlan.goal || activeProjectPlan.name || '',
+              workflow: activeProjectPlan.workflow || 'standard',
               memberIds: topResult.team.map(member => member.id),
               acceptorId: defaultAcceptor ? defaultAcceptor.id : '',
               createdAt: now,
@@ -4289,6 +4690,52 @@ window.__ModuleLoader__.load({
         const now = new Date().toISOString()
         const stamp = Date.now().toString(36)
         const tasks = []
+        if ((project.workflow || 'standard') === 'fast') {
+          const designSkills = ['文创设计', '视觉设计', '设计系统', '原型']
+          const supplySkills = ['供应链对接', '工厂打样', '商品企划']
+          const bestOf = skills => members.slice().sort((a, b) =>
+            Math.max(...skills.map(name => employeeLevel(b, name))) - Math.max(...skills.map(name => employeeLevel(a, name)))
+            || b.available - a.available)[0] || lead
+          const designLead = bestOf(designSkills)
+          const supplyLead = bestOf(supplySkills)
+          tasks.push({
+            id: 'task-' + stamp + '-fast-0',
+            title: t('workspace.task.fastBrief'),
+            kind: 'kickoff',
+            assigneeId: lead ? lead.id : '',
+            assigneeName: lead ? lead.name : '',
+            status: 'doing',
+            createdAt: now,
+          })
+          tasks.push({
+            id: 'task-' + stamp + '-fast-1',
+            title: t('workspace.task.fastDesign'),
+            kind: 'delivery',
+            assigneeId: designLead ? designLead.id : '',
+            assigneeName: designLead ? designLead.name : '',
+            status: 'todo',
+            createdAt: now,
+          })
+          tasks.push({
+            id: 'task-' + stamp + '-fast-2',
+            title: t('workspace.task.fastFactory'),
+            kind: 'delivery',
+            assigneeId: supplyLead ? supplyLead.id : '',
+            assigneeName: supplyLead ? supplyLead.name : '',
+            status: 'todo',
+            createdAt: now,
+          })
+          tasks.push({
+            id: 'task-' + stamp + '-fast-3',
+            title: t('workspace.task.fastDeliver'),
+            kind: 'acceptance',
+            assigneeId: lead ? lead.id : (supplyLead ? supplyLead.id : ''),
+            assigneeName: lead ? lead.name : (supplyLead ? supplyLead.name : ''),
+            status: 'todo',
+            createdAt: now,
+          })
+          return tasks
+        }
         tasks.push({
           id: 'task-' + stamp + '-0',
           title: t('workspace.task.kickoff'),
@@ -4342,10 +4789,14 @@ window.__ModuleLoader__.load({
           return
         }
         const tasks = buildWorkspaceTasks(project)
-        const acceptor = employees.find(employee => employee.id === project.acceptorId) || chooseAcceptor(project.memberIds)
+        const acceptor = (project.workflow || 'standard') === 'fast'
+          ? null
+          : (employees.find(employee => employee.id === project.acceptorId) || chooseAcceptor(project.memberIds))
         const now = new Date().toISOString()
         const requirementCount = projectRequirements(project).length
-        const durationDays = Math.max(7, 7 + requirementCount * 4)
+        const durationDays = (project.workflow || 'standard') === 'fast'
+          ? Math.max(5, 3 + requirementCount)
+          : Math.max(7, 7 + requirementCount * 4)
         const dueAt = new Date(Date.now() + durationDays * 86400000).toISOString()
         setData(previous => ({
           ...previous,
@@ -5772,7 +6223,12 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'ot-workspace-head' },
                   h('div', { className: 'ot-workspace-title-wrap' },
                     h('h3', { className: 'ot-workspace-title' }, project.name || t('project.untitled')),
-                    h('p', { className: 'ot-workspace-goal' }, project.goal || t('project.noGoal'))),
+                    h('p', { className: 'ot-workspace-goal' }, project.goal || t('project.noGoal')),
+                    project.workflow === 'fast'
+                      ? h('div', { className: 'ot-workflow-inline' },
+                        h('span', { className: 'ot-workflow-tag' }, t('workflow.fast')),
+                        h('span', { className: 'ot-hint' }, t('workflow.fastOmitted')))
+                      : null),
                   h('div', { className: 'ot-workspace-progress' },
                     h('div', { className: 'ot-workspace-progress-num' }, h('b', null, pct + '%'), h('span', null, t('workspace.progress', { done, total: tasks.length }))),
                     h('div', { className: 'ot-workspace-track', 'aria-hidden': true }, h('i', { style: { width: pct + '%' } })))),
@@ -6091,6 +6547,14 @@ window.__ModuleLoader__.load({
             className: 'ot-input', value: plan.name, placeholder: t('match.namePlaceholder'),
             onChange: event => updatePlan({ name: event.target.value }),
           })),
+        h('label', { className: 'ot-field' },
+          h('span', { className: 'ot-field-label' }, t('match.brief')),
+          h('textarea', {
+            className: 'ot-textarea ot-brief', rows: 3,
+            value: plan.goal || '',
+            placeholder: t('match.briefPlaceholder'),
+            onChange: event => updatePlan({ goal: event.target.value }),
+          })),
         h('div', { className: 'ot-field-row' },
           h('label', { className: 'ot-field' },
             h('span', { className: 'ot-field-label' }, t('match.size')),
@@ -6115,6 +6579,21 @@ window.__ModuleLoader__.load({
             : stageLabel(value))))),
         h('p', { className: 'ot-hint ot-stage-hint' },
           plan.stage === 'auto' ? t('match.stageAuto', { stage: stageLabel(resolvedStage) }) : t('match.stageHint')),
+        h('label', { className: 'ot-field' },
+          h('span', { className: 'ot-field-label' }, t('match.workflow')),
+          h('select', {
+            className: 'ot-select', value: plan.workflow || 'standard',
+            onChange: event => updatePlan({ workflow: event.target.value }),
+          }, WORKFLOW_IDS.map(value => h('option', { key: value, value }, t('match.workflow.' + value))))),
+        h('p', { className: 'ot-hint ot-stage-hint' }, t('match.workflowHint')),
+        h(RequirementIntel, {
+          analysis: planIntelligence,
+          gaps: planRequirementGaps,
+          plan,
+          t,
+          onApplyGaps: applyRequirementGaps,
+          onApplyFast: applyFastWorkflow,
+        }),
         h('div', { className: 'ot-skills-head' },
           h('span', { className: 'ot-field-label' }, t('match.skills')),
           h('button', {
@@ -6131,7 +6610,7 @@ window.__ModuleLoader__.load({
                 className: 'ot-select ot-req-name', value: skill.name,
                 'aria-label': t('match.skills'),
                 onChange: event => updateSkill(index, { name: event.target.value }),
-              }, skillNames.map(name => h('option', { key: name, value: name }, name))),
+              }, planSkillNames.map(name => h('option', { key: name, value: name }, name))),
               h('button', {
                 type: 'button', className: 'ot-icon-btn ot-icon-btn-sm', 'aria-label': t('common.remove'),
                 onClick: () => removeSkill(index),
@@ -6185,6 +6664,7 @@ window.__ModuleLoader__.load({
           })
           .filter(Boolean)
         const improvements = buildMatchImprovements(resultItem, employees, locale)
+        const culturalReadiness = analyzeCulturalReadiness(activeProjectPlan, resultItem.team, employees)
         return h('article', { key: index, className: 'ot-result', 'data-on': open ? '' : undefined },
           h('div', { className: 'ot-result-head' },
             h('span', { className: 'ot-rank', 'data-rank': index + 1 }, index + 1),
@@ -6228,6 +6708,12 @@ window.__ModuleLoader__.load({
             h('span', { className: 'ot-gap-label' }, t('org.singlePoint')),
             solo.map(row => h('span', { key: row.name, className: 'ot-gap' },
               h(Icon, { name: 'alert', size: 12 }), row.name + ' · ' + row.member.name))) : null,
+          culturalReadiness ? h(CulturalReadiness, {
+            readiness: culturalReadiness,
+            t,
+            onApply: () => applyCulturalGaps(culturalReadiness),
+            onTalent: member => { setSelectedId(member.id); setTab('talent') },
+          }) : null,
           improvements && (!improvements.depth.met || !improvements.synergy.met)
             ? h(ImprovementPlan, {
               improvements,
@@ -6278,9 +6764,11 @@ window.__ModuleLoader__.load({
       }
 
       const projectPanel = topResult ? (() => {
-        const projectAcceptor = savedProject && savedProject.acceptorId
-          ? employees.find(employee => employee.id === savedProject.acceptorId)
-          : chooseAcceptor(topResult.team.map(member => member.id))
+        const projectAcceptor = activeProjectPlan.workflow === 'fast'
+          ? null
+          : (savedProject && savedProject.acceptorId
+            ? employees.find(employee => employee.id === savedProject.acceptorId)
+            : chooseAcceptor(topResult.team.map(member => member.id)))
         return h('section', { className: 'ot-project' },
         h('div', { className: 'ot-project-head' },
           h('div', null,
@@ -6295,9 +6783,13 @@ window.__ModuleLoader__.load({
               h('span', { className: 'ot-project-taskmeta' }, t('match.taskProgress', { done: taskDone, total: savedProject.tasks.length })))
           })()
           : null,
+        activeProjectPlan.workflow === 'fast'
+          ? h('div', { className: 'ot-workflow-inline' },
+            h('span', { className: 'ot-workflow-tag' }, t('workflow.fast')),
+            h('span', { className: 'ot-hint' }, t('workflow.fastOmitted')))
+          : null,
         h('div', { className: 'ot-project-meta' },
-          h('label', { className: 'ot-project-field' },
-            h('span', null, t('project.name')),
+          h('label', { className: 'ot-project-field' },            h('span', null, t('project.name')),
             h('input', {
               className: 'ot-input',
               value: projectNameValue,
@@ -6612,7 +7104,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ot-demand-skills-head' },
             h('div', { className: 'ot-h3' }, t('demand.skills')),
             h(Btn, { small: true, icon: 'plus', onClick: addDemandSkill }, t('demand.addSkill'))),
-          h('datalist', { id: 'ot-demand-skill-options' }, skillNames.map(name => h('option', { key: name, value: name }))),
+          h('datalist', { id: 'ot-demand-skill-options' }, planSkillNames.map(name => h('option', { key: name, value: name }))),
           demandSkills.map((skill, index) => h('div', { key: index, className: 'ot-demand-skill-row' },
             h('input', {
               className: 'ot-input',
@@ -7853,6 +8345,53 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-train-goal-body b{font-size:13px;font-weight:600}
 .ot-train-goal-applied{font-size:11px;color:var(--dsw-alias-state-success-primary)}
 .ot-train-goal-apply{align-self:flex-start;padding-left:0}
+
+/* requirement intelligence, cultural readiness and fast workflow */
+.ot-brief{min-height:78px;resize:vertical;font-size:12px;line-height:1.65}
+.ot-intel{display:flex;flex-direction:column;gap:8px;padding:10px 11px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,var(--ot-line));border-radius:11px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 5%,var(--ot-card))}
+.ot-intel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ot-intel-title{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;line-height:18px}
+.ot-intel-domain{font-size:10.5px;line-height:17px;padding:1px 7px;border-radius:999px;border:1px solid var(--ot-line);color:var(--ot-muted);white-space:nowrap;background:var(--ot-card)}
+.ot-intel-skills{display:flex;flex-wrap:wrap;gap:5px}
+.ot-intel-skill{display:inline-flex;align-items:center;font-size:10.5px;line-height:18px;padding:0 7px;border:1px solid var(--ot-line);border-radius:999px;background:var(--ot-card);color:var(--ot-muted)}
+.ot-intel-skill[data-state="covered"]{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 74%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 28%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent)}
+.ot-intel-skill[data-state="missing"]{color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 78%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 30%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
+.ot-intel-skill[data-state="low"]{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 80%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 32%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 9%,transparent)}
+.ot-intel-warning{display:flex;flex-direction:column;gap:6px;padding:8px 9px;border-radius:9px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 25%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 7%,var(--ot-card))}
+.ot-intel-warning-title{margin:0;font-size:11.5px;line-height:17px;font-weight:600;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 78%,var(--dsw-alias-label-primary))}
+.ot-intel-missing{display:flex;flex-direction:column;gap:4px}
+.ot-intel-missing-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11px;line-height:17px}
+.ot-intel-missing-name{font-weight:600}
+.ot-intel-missing-meta{color:var(--ot-muted)}
+.ot-intel-reason{color:var(--ot-faint);flex-basis:100%}
+.ot-intel-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ot-intel-good{margin:0;font-size:11.5px;line-height:17px}
+.ot-intel-fast{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 9px;border:1px dashed color-mix(in srgb,var(--dsw-alias-brand-primary) 28%,var(--ot-line));border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--ot-card))}
+.ot-intel-fast b{font-size:11.5px;display:block;line-height:17px}
+.ot-intel-fast-on{border-style:solid;align-items:center}
+.ot-workflow-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:600;color:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,transparent);white-space:nowrap}
+.ot-workflow-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px}
+.ot-readiness{display:flex;flex-direction:column;gap:9px;padding:12px 13px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 28%,var(--ot-line));border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 5%,var(--ot-card))}
+.ot-readiness[data-level="risk"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 28%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 5%,var(--ot-card))}
+.ot-readiness[data-level="ready"]{border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 28%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 5%,var(--ot-card))}
+.ot-readiness-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ot-readiness-score{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.ot-readiness-score b{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ot-readiness-score small{font-size:10.5px;color:var(--ot-faint)}
+.ot-readiness-level{font-size:10.5px;line-height:18px;padding:1px 7px;border-radius:999px;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 80%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 11%,transparent);margin-left:4px}
+.ot-readiness[data-level="risk"] .ot-readiness-level{color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 78%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent)}
+.ot-readiness[data-level="ready"] .ot-readiness-level{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 76%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 11%,transparent)}
+.ot-readiness-note{margin:0;font-size:11.5px;line-height:18px;color:var(--ot-muted)}
+.ot-readiness-gaps{display:flex;flex-direction:column;gap:7px}
+.ot-readiness-gap{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border:1px solid var(--ot-line);border-radius:9px;background:var(--ot-card)}
+.ot-readiness-gap-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ot-readiness-role{font-size:12.5px;line-height:18px;font-weight:600}
+.ot-readiness-target{font-size:10.5px;line-height:17px;color:var(--ot-muted)}
+.ot-readiness-reason{margin:0;font-size:11px;line-height:17px;color:var(--ot-muted)}
+.ot-readiness-candidates{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px}
+.ot-readiness-nocandidate{margin:0;font-size:10.5px;line-height:17px;color:var(--ot-faint)}
+.ot-readiness-foot{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ot-workspace-goal{margin:0}
 `
 
     /* ------------------------------------------------------------------ apply */

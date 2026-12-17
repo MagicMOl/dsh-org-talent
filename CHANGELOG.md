@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.35.0 — 2026-12-17
+
+- Requirement intelligence:
+  - one-line requirement brief in the matching plan;
+  - automatic skill inference for software/Agent, cultural-creative goods and general projects;
+  - missing/level-too-low skills, talent-pool counts and one-click “add skills and rematch”;
+  - added library skills 文创设计, 包装设计, 商品企划, 供应链对接, 工厂打样.
+- Cultural-creative production readiness:
+  - separate production efficiency score for cultural/design-goods projects;
+  - checks senior cultural-creative designer (文创设计 Lv.4+), factory/supply-chain liaison, merchandise planning and execution roles;
+  - notes when visual design exists but productization experience is missing;
+  - candidate list and “add role skills and rematch”.
+- One-line fast workflow:
+  - plan workflow mode standard / 一句话快反;
+  - skips formal kickoff review, per-item delivery breakdown, standalone acceptance and retrospective;
+  - generates four tasks: brief confirmation → factory-ready design goods & process notes → factory sampling handoff → product information pack handoff;
+  - shorter due date; acceptance reviewer skipped for fast projects.
+- Plan goal/workflow and project workflow persist; README updated with new screenshots.
+
 ## 1.34.0 — 2026-12-16
 
 - Removed the separate 能力建设建议 / capability advice cards from matching results and the org chart.

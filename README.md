@@ -42,6 +42,11 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | ![需求池：项目级列表，点击项目展开查看项目需求；未归属项目的池需求单独列出](docs/screenshots/pool.png) |
 | 需求池主列表按项目陈列；点击项目展开查看该项目的需求、等级、权重与备注，未归属项目的池需求单独管理。 |
 
+| 员工档案居中弹窗 · Centered resizable dialog |
+| :---: |
+| ![人才库点击员工后居中显示可调整大小的档案弹窗](docs/screenshots/employee-modal.png) |
+| 点击人才库员工，档案以居中弹窗展示；可拖动右下角调整大小，也可用右上角 + / − / 重置按钮放大、缩小或恢复默认。 |
+
 | 数字员工与技能提升 · Digital employee training | 一键培养达标 · One-click training |
 | :---: | :---: |
 | ![数字员工：技能升级知识面板、技能提升按钮、一键培养按钮](docs/screenshots/digital.png) | ![一键培养后数字员工达到 Lv.5，匹配提升需求显示已达到目标](docs/screenshots/digital-upgraded.png) |
@@ -245,7 +250,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.37.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.37.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.38.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.38.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

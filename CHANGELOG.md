@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.38.0 — 2026-12-18
+
+- Talent pool employee detail is now a centered modal instead of a right-side drawer.
+- Detail box supports native corner-drag resizing and header +/-/reset controls for enlarging/shrinking; bounded to the viewport.
+- Added resize hint and screenshot.
+
 ## 1.37.0 — 2026-12-17
 
 - Cultural-creative requirement intelligence now references the 文创实验-书签设计 / wenchuang-designer five-step workflow and shows the playbook; one-line fast tasks follow insight → 3 directions/hero view → manufacturability/sampling → extension/product pack.

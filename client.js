@@ -674,6 +674,10 @@ window.__ModuleLoader__.load({
         'import.exportFailed': '导出失败，请重试',
         'import.resetDone': '已恢复示例数据',
         'common.close': '关闭',
+        'detail.shrink': '缩小显示框',
+        'detail.enlarge': '放大显示框',
+        'detail.reset': '恢复默认大小',
+        'detail.resizeHint': '可拖动显示框右下角调整大小，或使用右上角 + / − 放大、缩小。',
         'common.remove': '移除',
         'common.all': '全部',
         'common.level': 'Lv.{n}',
@@ -1337,6 +1341,10 @@ window.__ModuleLoader__.load({
         'import.exportFailed': 'Export failed; try again',
         'import.resetDone': 'Sample data restored',
         'common.close': 'Close',
+        'detail.shrink': 'Shrink employee panel',
+        'detail.enlarge': 'Enlarge employee panel',
+        'detail.reset': 'Reset employee panel size',
+        'detail.resizeHint': 'Drag the bottom-right corner to resize, or use + / − at the top right.',
         'common.remove': 'Remove',
         'common.all': 'All',
         'common.level': 'Lv.{n}',
@@ -3631,6 +3639,21 @@ window.__ModuleLoader__.load({
       const [deleteConfirmId, setDeleteConfirmId] = useState(null)
       const [compact, setCompact] = useState(false)
       const detailRef = useRef(null)
+      const [detailBox, setDetailBox] = useState({ w: 720, h: 660 })
+      const resizeDetail = step => {
+        const viewportW = (typeof window !== 'undefined' && window.innerWidth) || 1200
+        const viewportH = (typeof window !== 'undefined' && window.innerHeight) || 900
+        const maxW = Math.max(340, Math.min(viewportW - 24, 1160))
+        const maxH = Math.max(340, Math.min(viewportH - 24, 980))
+        if (step === 0) {
+          setDetailBox({ w: Math.min(720, maxW), h: Math.min(660, maxH) })
+          return
+        }
+        setDetailBox(previous => ({
+          w: clamp(previous.w + step * 80, Math.min(360, maxW), maxW),
+          h: clamp(previous.h + step * 64, Math.min(360, maxH), maxH),
+        }))
+      }
       const openerRef = useRef(null)
       const ambientRef = useRef(null)
       const [importOpen, setImportOpen] = useState(false)
@@ -5487,11 +5510,11 @@ window.__ModuleLoader__.load({
           id: 'ot-employee-detail',
           ref: detailRef,
           role: 'dialog',
-          'aria-modal': compact ? 'true' : undefined,
+          'aria-modal': 'true',
           'aria-labelledby': 'ot-detail-title',
           tabIndex: -1,
           onKeyDown: onDetailKeyDown,
-          style: { '--ot-dept': deptColor(selected.dept) },
+          style: { '--ot-dept': deptColor(selected.dept), width: detailBox.w + 'px', height: detailBox.h + 'px' },
         },
           h('div', { className: 'ot-detail-head' },
             h(Avatar, { employee: selected, size: 52 }),
@@ -5501,8 +5524,12 @@ window.__ModuleLoader__.load({
               ? h('span', { className: 'ot-digital-badge' }, t('digital.badge'))
               : (isReserveEmployee(selected) ? h('span', { className: 'ot-digital-badge ot-digital-reserve' }, t('digital.reserve')) : null)),
               h('div', { className: 'ot-role' }, selected.role)),
-            h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': t('common.close'), onClick: () => setSelectedId(null) },
-              h(Icon, { name: 'close' }))),
+            h('div', { className: 'ot-detail-tools' },
+              h('button', { type: 'button', className: 'ot-detail-size-btn', 'aria-label': t('detail.shrink'), title: t('detail.shrink'), onClick: () => resizeDetail(-1) }, '−'),
+              h('button', { type: 'button', className: 'ot-detail-size-btn', 'aria-label': t('detail.enlarge'), title: t('detail.enlarge'), onClick: () => resizeDetail(1) }, '+'),
+              h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': t('detail.reset'), title: t('detail.reset'), onClick: () => resizeDetail(0) }, h(Icon, { name: 'reset', size: 15 })),
+              h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': t('common.close'), onClick: () => setSelectedId(null) },
+                h(Icon, { name: 'close' })))),
           h('div', { className: 'ot-detail-meta' },
             [
               [t('employee.dept'), selected.dept],
@@ -5538,6 +5565,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'ot-chip-wrap' },
               selected.skills.filter(skill => skill.level <= 2).map(skill => h(SkillChip, { key: skill.name, skill })))) : null,
           trainingPanel,
+          h('p', { className: 'ot-detail-resize-hint' }, t('detail.resizeHint')),
           h('div', { className: 'ot-detail-foot' },
             h(Btn, {
               icon: 'org',
@@ -7808,9 +7836,15 @@ html[data-platform='darwin'] .ot-head{padding-top:calc(18px + var(--dsh-frame-to
 .ot-more{font-size:11px;color:var(--ot-faint);align-self:center}
 .ot-focus{font-size:11.5px;color:var(--ot-muted);line-height:17px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;min-height:17px}
 .ot-focus span{color:var(--ot-faint)}
-.ot-detail{position:absolute;top:0;right:0;bottom:0;width:min(392px,96%);z-index:6;display:flex;flex-direction:column;gap:16px;padding:20px;overflow:auto;border:1px solid var(--ot-line-2);border-top:4px solid var(--ot-dept);border-radius:14px;background:var(--ot-card)}
+.ot-detail{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:720px;height:660px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);min-width:340px;min-height:360px;resize:both;z-index:41;display:flex;flex-direction:column;gap:16px;padding:20px;overflow:auto;border:1px solid var(--ot-line-2);border-top:4px solid var(--ot-dept);border-radius:14px;background:var(--ot-card);box-shadow:0 24px 80px rgba(0,0,0,.32)}
 .ot-detail:focus{outline:none}
-.ot-scrim{position:absolute;inset:0;z-index:5;background:color-mix(in srgb,var(--dsw-alias-bg-base) 52%,transparent)}
+.ot-detail-tools{display:flex;align-items:center;gap:2px;flex:none}
+.ot-detail-size-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:17px;line-height:1;color:var(--ot-muted);flex:none}
+.ot-detail-size-btn:hover{background:var(--ot-card-2);color:var(--dsw-alias-label-primary)}
+.ot-detail-size-btn:focus-visible{outline:2px solid color-mix(in srgb,var(--ot-brand) 60%,transparent);outline-offset:1px}
+.ot-detail-resize-hint{margin:0;font-size:10.5px;line-height:16px;color:var(--ot-faint)}
+.ot-detail::-webkit-resizer{background:linear-gradient(135deg,transparent 0 50%,color-mix(in srgb,var(--ot-muted) 40%,transparent) 50% 58%,transparent 58% 68%,color-mix(in srgb,var(--ot-muted) 55%,transparent) 68% 76%,transparent 76%)}
+.ot-scrim{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--dsw-alias-bg-base) 52%,transparent)}
 .ot-detail-head{display:flex;align-items:center;gap:12px}
 .ot-detail-id{flex:1;min-width:0}
 .ot-detail-name{font-size:17px;line-height:23px;font-weight:600}
@@ -8502,7 +8536,7 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-alert-matrix-head{background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent)}
 .ot-pool-add,.ot-base-team{background:var(--ot-glass-soft);border-left-color:color-mix(in srgb,#8d968f 45%,transparent)}
 
-@media (min-width: 1280px){.ot-detail{position:relative;inset:auto;width:392px;flex:none;margin-left:16px;box-shadow:none}.ot-scrim{display:none}}
+@media (min-width: 1280px){.ot-detail{box-shadow:0 28px 90px rgba(0,0,0,.38)}}
 @media (max-width: 1279px){.ot-scrim{display:block}}
 @media (max-width: 1100px){.ot-match{flex-direction:column;overflow:auto}.ot-plan{width:auto;overflow:visible}.ot-results{overflow:visible}.ot-two-col{grid-template-columns:1fr}.ot-team-head{flex-direction:column}.ot-guide-hero,.ot-guide-grid{grid-template-columns:1fr}.ot-warning-layout{grid-template-columns:1fr}}
 @media (max-width: 820px){.ot-head{padding-left:16px;padding-right:16px}.ot-tabs{margin-left:16px}.ot-pane{padding-left:16px;padding-right:16px}.ot-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ot-stat{padding:12px}.ot-guide-charts{grid-template-columns:1fr;gap:12px}.ot-chart-visual{gap:12px}.ot-donut{width:96px;height:96px}.ot-org{flex-direction:column}.ot-tree{width:auto;max-height:190px;display:flex;flex-wrap:wrap;gap:4px}.ot-tree-dept{margin:0}.ot-tree-dept-name{padding:4px 6px}.ot-detail{width:100%}.ot-detail-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.ot-toolbar-right{width:100%;margin-left:0}.ot-search{max-width:none}.ot-breakdown{grid-template-columns:1fr}.ot-project-meta{grid-template-columns:1fr}.ot-project-head{flex-direction:column}.ot-project-member-id{max-width:120px}.ot-skill-search{max-height:88vh;padding:14px}.ot-search-form{grid-template-columns:1fr}.ot-search-submit .ot-btn{width:100%}.ot-skill-search-target{flex-wrap:wrap}.ot-skill-search-target-meta{width:100%;margin-left:0;padding-left:39px;text-align:left}.ot-search-result-head b{max-width:100%}.ot-page-head{align-items:flex-start;flex-direction:column}.ot-page-actions{width:100%}.ot-page-actions .ot-btn{flex:1}.ot-guide-title{white-space:normal}.ot-guide-actions .ot-btn{flex:1}.ot-warning-cols{grid-template-columns:1fr}.ot-warning-col{padding:8px}.ot-progress-summary{gap:14px}.ot-progress-head{flex-wrap:wrap}.ot-progress-actions{width:100%;justify-content:flex-start}.ot-progress-outcome-row{flex-wrap:wrap}.ot-progress-outcome-more{margin-left:0}.ot-progress-toggle{width:100%}.ot-progress-detail-grid{grid-template-columns:1fr}.ot-progress-stages{grid-template-columns:1fr}.ot-workspace-head{flex-direction:column}.ot-workspace-progress{width:100%}.ot-workspace-project{padding:14px}.ot-task{gap:7px}.ot-task-status{justify-self:end}.ot-task-assignee{max-width:100%}.ot-pool-add-grid{grid-template-columns:1fr 1fr}.ot-pool-name,.ot-pool-note{grid-column:1 / -1}.ot-pool-add-action{grid-column:1 / -1}.ot-pool-add-action .ot-btn{width:100%}.ot-pool-item{flex-direction:column}.ot-pool-item-actions{width:100%;justify-content:flex-end}.ot-guide-card-tools{width:100%}.ot-pselect{flex:1;max-width:none}.ot-recent-project{flex-wrap:wrap}.ot-outcome-head b{max-width:100%}.ot-memo{left:12px;right:12px;bottom:12px;width:auto;max-height:74vh}.ot-modal-scrim{padding:12px}.ot-modal{max-height:90vh}.ot-parse-row{grid-template-columns:1fr}.ot-parse-row b{padding-bottom:1px}.ot-employee-form-grid{grid-template-columns:1fr}.ot-demand-skill-row{grid-template-columns:minmax(0,1fr) 70px 78px 26px}.ot-alert-matrix-head,.ot-alert-row{grid-template-columns:minmax(0,1fr) 34px 34px 34px 58px;gap:3px;padding:7px}.ot-alert-side{max-height:none}}

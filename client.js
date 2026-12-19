@@ -372,13 +372,15 @@ window.__ModuleLoader__.load({
         'culture.gap.factory': '工厂 / 供应链对接',
         'culture.gap.product': '商品企划',
         'culture.target': '建议补 {skill} · Lv.{level}+',
-        'culture.reason.creative': '缺少能把文化主题转成可生产商品的资深文创设计师；需要 1 名文创设计 Lv.4+。',
-        'culture.reason.creativeVisual': '已有视觉设计资源，但缺少文创商品设计/商品化经验；建议补 1 名文创设计 Lv.4+ 的资深设计师。',
+        'culture.reason.creative': '缺能把文化主题转成可生产商品的资深设计师。',
+        'culture.reason.creativeVisual': '已有视觉设计，缺文创商品化经验。',
         'culture.reason.factory': '缺少工厂打样、工艺与量产可行性把关，容易返工、拖慢制作效率。',
-        'culture.reason.product': '缺少商品企划/商品定义角色，SKU、成本与卖点容易散。',
-        'culture.candidates': '可补充人才：',
+        'culture.reason.product': '缺商品企划：SKU、成本与卖点无人负责。',
+        'culture.candidates': '可补：',
         'culture.noCandidate': '人才库暂无达到目标等级的人选；可先新增/导入，或把该技能加入培养计划。',
-        'culture.apply': '补齐角色技能并重新匹配',
+        'culture.noCandidateShort': '暂无达标人选',
+        'culture.missingLabel': '仍缺：',
+        'culture.apply': '补齐技能并重匹配',
         'culture.hint2': '匹配分数不等于可交付；制作效率由资深设计、商品企划、工厂对接与执行角色共同决定。',
         'culture.allSet': '关键商品化角色齐备。',
         'workspace.task.fastBrief': '需求洞察：确认主题/IP、人群、场景与预算',
@@ -1039,13 +1041,15 @@ window.__ModuleLoader__.load({
         'culture.gap.factory': 'Factory / supply-chain liaison',
         'culture.gap.product': 'Product / merchandise planning',
         'culture.target': 'Add {skill} · Lv.{level}+',
-        'culture.reason.creative': 'Missing a senior cultural-creative designer who can turn the theme into a producible product; need 1 × 文创设计 Lv.4+.',
-        'culture.reason.creativeVisual': 'Visual design exists, but cultural-creative product design and productization experience are missing; add 1 × 文创设计 Lv.4+.',
+        'culture.reason.creative': 'Missing a senior designer who can turn the theme into a producible product.',
+        'culture.reason.creativeVisual': 'Visual design exists, but cultural-creative productization experience is missing.',
         'culture.reason.factory': 'No factory sampling, process or mass-production feasibility owner; rework will slow production.',
-        'culture.reason.product': 'No merchandise planning owner; SKU, cost and selling points can drift.',
-        'culture.candidates': 'Available candidates:',
+        'culture.reason.product': 'Missing merchandise planning for SKU, cost and selling points.',
+        'culture.candidates': 'Candidates:',
         'culture.noCandidate': 'No one reaches the target level in the talent pool; add/import people or add this skill to training plans.',
-        'culture.apply': 'Add role skills and rematch',
+        'culture.noCandidateShort': 'No ready candidate',
+        'culture.missingLabel': 'Still missing: ',
+        'culture.apply': 'Fill skills & rematch',
         'culture.hint2': 'A match score is not delivery readiness; production efficiency depends on senior design, merchandise planning, factory liaison and execution.',
         'culture.allSet': 'All key productization roles are covered.',
         'workspace.task.fastBrief': 'Insight: theme/IP, audience, scenario and budget',
@@ -3567,16 +3571,22 @@ window.__ModuleLoader__.load({
 
     function CulturalReadiness({ readiness, t, onApply, onAutoCreate, onTalent }) {
       if (!readiness) return null
-      return h('section', { className: 'ot-readiness', 'data-level': readiness.level },
+      const gapRoles = (readiness.gaps || []).map(gap => t('culture.gap.' + gap.key)).join(' · ')
+      return h('section', {
+        className: 'ot-readiness', 'data-level': readiness.level,
+        title: readiness.reserve ? t('culture.reserveNote') : undefined,
+      },
         h('div', { className: 'ot-readiness-head' },
-          h('div', null,
-            h('div', { className: 'ot-h3' }, t('culture.title')),
-            h('p', { className: 'ot-hint' }, t('culture.hint'))),
+          h('div', { className: 'ot-h3' }, t('culture.title')),
           h('div', { className: 'ot-readiness-score' },
             h('b', null, readiness.score),
             h('small', null, t('culture.scoreUnit')),
             h('span', { className: 'ot-readiness-level' }, t('culture.level.' + readiness.level)))),
-        h('p', { className: 'ot-readiness-note' }, t('culture.note.' + readiness.level)),
+        readiness.gaps.length
+          ? h('p', { className: 'ot-readiness-note' },
+            h('span', { className: 'ot-readiness-summary-label' }, t('culture.missingLabel')),
+            h('b', null, gapRoles))
+          : h('p', { className: 'ot-good' }, t('culture.allSet')),
         readiness.gaps.length
           ? h('div', { className: 'ot-readiness-gaps' },
             readiness.gaps.map(gap => h('div', { key: gap.key, className: 'ot-readiness-gap' },
@@ -3588,22 +3598,19 @@ window.__ModuleLoader__.load({
               gap.candidates.length
                 ? h('div', { className: 'ot-readiness-candidates' },
                   h('span', { className: 'ot-hint' }, t('culture.candidates')),
-                  gap.candidates.map(employee => h('button', {
+                  gap.candidates.slice(0, 2).map(employee => h('button', {
                     key: employee.id,
                     type: 'button',
                     className: 'ot-improve-candidate',
+                    title: employee.team,
                     onClick: () => { if (onTalent) onTalent(employee) },
-                  }, employee.name + ' · ' + employee.team)))
-                : h('p', { className: 'ot-readiness-nocandidate' }, t('culture.noCandidate')))))
-          : h('p', { className: 'ot-good' }, t('culture.allSet')),
-        h('div', { className: 'ot-readiness-foot' },
-          readiness.gaps.length
-            ? h(Btn, { small: true, tone: 'primary', onClick: onApply }, t('culture.apply'))
-            : null,
-          h(Btn, { small: true, icon: 'sparkle', onClick: onAutoCreate }, t('culture.autoCreate')),
-          h('span', { className: 'ot-hint' }, t('culture.hint2'))),
-        readiness.reserve
-          ? h('p', { className: 'ot-readiness-reserve' }, t('culture.reserveNote'))
+                  }, employee.name)))
+                : h('p', { className: 'ot-readiness-nocandidate' }, t('culture.noCandidateShort')))))
+          : null,
+        readiness.gaps.length
+          ? h('div', { className: 'ot-readiness-foot' },
+            h(Btn, { small: true, tone: 'primary', onClick: onApply }, t('culture.apply')),
+            h(Btn, { small: true, icon: 'sparkle', onClick: onAutoCreate }, t('culture.autoCreate')))
           : null)
     }
 
@@ -8957,6 +8964,8 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-digital-level{flex:none;min-width:34px;font-size:10px;line-height:17px;padding:0 5px;border-radius:999px;background:color-mix(in srgb,#8b6ee0 11%,transparent);color:color-mix(in srgb,#8b6ee0 78%,var(--dsw-alias-label-primary));text-align:center}
 .ot-readiness-reserve{margin:0;font-size:10.5px;line-height:16px;color:var(--ot-faint)}
 .ot-digital-source{margin:0;font-size:10px;line-height:15px;color:var(--ot-faint)}
+.ot-readiness-note b{font-weight:600;color:var(--dsw-alias-label-primary)}
+.ot-readiness-summary-label{color:var(--ot-muted)}
 `
 
     /* ------------------------------------------------------------------ apply */

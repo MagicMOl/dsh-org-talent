@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.39.0 — 2026-12-19
+
+- Simplified the production efficiency & delivery readiness panel:
+  - removed long explanatory subtitle, duplicate footer hints and visible reserve note (reserve note is now a tooltip);
+  - single “仍缺：角色” summary replaces repeated level notes;
+  - shorter gap reasons, candidate names only, shorter button label;
+  - action buttons appear only when gaps exist.
+- Updated README readiness screenshot.
+
 ## 1.38.0 — 2026-12-18
 
 - Talent pool employee detail is now a centered modal instead of a right-side drawer.

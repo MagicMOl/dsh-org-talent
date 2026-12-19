@@ -195,6 +195,10 @@ window.__ModuleLoader__.load({
         'guide.missingRoles': '缺口与角色建议',
         'guide.missingRole': '欠缺{role}',
         'guide.gapRequirement': '{skill} ≥Lv.{min} · 当前最高 Lv.{best}',
+        'guide.gapRole.supply': '供应链 / 工厂对接',
+        'guide.gapRole.cultural': '资深文创设计师',
+        'guide.gapRole.merchandise': '商品企划',
+        'guide.gapRole.packaging': '包装设计师',
         'guide.covered': '团队已覆盖全部需求',
         'guide.relatedRole': '相关角色',
         'guide.topMeta': '{n} 人 · 覆盖 {coverage}%',
@@ -841,6 +845,10 @@ window.__ModuleLoader__.load({
         'guide.missingRoles': 'Missing roles',
         'guide.missingRole': 'Missing {role}',
         'guide.gapRequirement': '{skill} ≥Lv.{min} · current best Lv.{best}',
+        'guide.gapRole.supply': 'Supply chain / factory liaison',
+        'guide.gapRole.cultural': 'Senior cultural-creative designer',
+        'guide.gapRole.merchandise': 'Merchandise planning',
+        'guide.gapRole.packaging': 'Packaging designer',
         'guide.covered': 'Team covers all requirements',
         'guide.relatedRole': 'Relevant role',
         'role.algorithmEngineer': 'Algorithm engineer',
@@ -2030,7 +2038,9 @@ window.__ModuleLoader__.load({
 
     function isReserveEmployee(employee) {
       if (!employee) return false
+      if (employee.solution === true) return false
       if (employee.reserve === true) return true
+      if (employee.digital === true) return false
       if (/供应链|工厂|打样|生产管理|采购/.test(employee.role || '')) return true
       return (employee.skills || []).some(skill => /^(供应链对接|工厂打样)$/.test(skill.name))
     }
@@ -3661,6 +3671,7 @@ window.__ModuleLoader__.load({
       const [deleteConfirmId, setDeleteConfirmId] = useState(null)
       const [compact, setCompact] = useState(false)
       const detailRef = useRef(null)
+      const skipResultResetRef = useRef(false)
       const [detailBox, setDetailBox] = useState({ w: 720, h: 660 })
       const resizeDetail = step => {
         const viewportW = (typeof window !== 'undefined' && window.innerWidth) || 1200
@@ -3838,6 +3849,10 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => {
+        if (skipResultResetRef.current) {
+          skipResultResetRef.current = false
+          return
+        }
         setResult(null)
       }, [employees])
 
@@ -4055,6 +4070,7 @@ window.__ModuleLoader__.load({
           nextGoals[employee.id] = { skill, target: 5, weeks: 8, source: 'digital' }
         }
         setPlan(nextPlan)
+        skipResultResetRef.current = true
         setData(previous => ({
           ...previous,
           employees: nextEmployees,
@@ -4135,6 +4151,7 @@ window.__ModuleLoader__.load({
           [solution.id]: { skill: requirementSkills[0], target: 5, weeks: 4, source: 'digital' },
         }
         setPlan(nextPlan)
+        skipResultResetRef.current = true
         setData(previous => ({
           ...previous,
           employees: nextEmployees,
@@ -6292,11 +6309,15 @@ window.__ModuleLoader__.load({
         .slice()
         .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
       const roleForGap = gap => {
-        const holders = employees
+        const teamHolders = (guideTop && Array.isArray(guideTop.team) ? guideTop.team : [])
           .filter(employee => employee.skills.some(skill => skill.name === gap.name))
           .sort((a, b) => employeeLevel(b, gap.name) - employeeLevel(a, gap.name))
-        if (holders[0] && holders[0].role) return holders[0].role
+        if (teamHolders[0] && teamHolders[0].role) return teamHolders[0].role
         const text = String(gap.name || '').toLowerCase()
+        if (/供应链|工厂|打样|采购|量产/.test(text)) return t('guide.gapRole.supply')
+        if (/文创设计/.test(text)) return t('guide.gapRole.cultural')
+        if (/商品企划/.test(text)) return t('guide.gapRole.merchandise')
+        if (/包装设计/.test(text)) return t('guide.gapRole.packaging')
         if (/算法|模型|机器学习|深度学习|数据挖掘|ai|ml|pytorch|tensorflow/.test(text)) return t('role.algorithmEngineer')
         if (/前端|react|vue|typescript|javascript|css|html/.test(text)) return t('role.frontendEngineer')
         if (/后端|java|go|node|python|spring|sql/.test(text)) return t('role.backendEngineer')
@@ -6431,7 +6452,10 @@ window.__ModuleLoader__.load({
           workspaceId = ''
         }
         const updateTrained = sessionId => {
-          setData(previous => ({
+          // Persist before the awaited training run leaves the page unmounted.
+          // The previous setState-only path was lost when openSession switched
+          // the main slot, so the employee stayed at Lv.4 after the session ended.
+          const applyTrained = previous => ({
             ...previous,
             employees: (previous.employees || []).map(employee => employee.id === member.id
               ? {
@@ -6448,7 +6472,17 @@ window.__ModuleLoader__.load({
               ...(previous.trainingGoals || {}),
               [member.id]: { skill, target: 5, weeks: 8, source: 'digital' },
             },
-          }))
+          })
+          let latest = data
+          try {
+            const stored = JSON.parse(window.localStorage.getItem(LS_KEY) || 'null')
+            if (stored && Array.isArray(stored.employees)) latest = stored
+          } catch (error) {
+            /* fall back to the page snapshot captured when training started */
+          }
+          const next = applyTrained(latest)
+          saveStored(next)
+          setData(next)
         }
         const openSession = id => {
           if (uiWorkspace && typeof uiWorkspace.openSession === 'function') uiWorkspace.openSession(id)

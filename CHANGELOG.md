@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.41.0 — 2026-12-19
+
+- Fixed project guide showing a missing role name from an unrelated high-level talent-pool holder while the team level was 0.
+  - Role labels now use team holders or requirement-to-role mapping (e.g. 供应链对接 → 供应链 / 工厂对接).
+- Fixed one-click solution / auto-created digital employees being excluded from matching: a Lv.5 senior delivery specialist holding 供应链对接/工厂打样 was misclassified as a supply-chain reserve.
+  - Explicit digital reserve employees remain excluded; solution employees are always included.
+- Fixed match result being cleared when auto-create/one-click changed employee data; one-click result and project guide now keep the rematched team.
+
 ## 1.40.0 — 2026-12-19
 
 - Simplified match improvement plan: removed duplicate mechanisms, topics and long hints; compact actions, candidate names only.

@@ -24,8 +24,8 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 
 | 员工培养计划 · Training plan |
 | :---: |
-| ![员工培养计划：匹配提升需求、目标等级、周期、知识点，以及已纳入当前培养计划的匹配提升计划](docs/screenshots/training.png) |
-| 匹配后，能力缺口、单点 B 角、能力深度和协同互补的培养需求会同步到员工培养计划；即使已有自定义计划，也会显示「匹配提升需求」并可一键纳入。 |
+| ![员工培养计划：所有员工统一使用技能提升与一键培养，展示技能升级知识](docs/screenshots/training.png) |
+| 所有员工的培养计划统一：点击「技能提升」查看升级知识，点击「一键培养」进入工程师知识点培养会话并升级至 Lv.5；不再显示「检索资料」。 |
 
 | 需求智能识别 · Requirement intelligence | 制作效率与交付就绪 · Production readiness |
 | :---: | :---: |
@@ -164,7 +164,7 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - **Match improvement plan**: when capability depth is below **75%** or cross-coverage (synergy) is below **60%**, the result lists concrete measures: which skill owners to upskill (target level, estimated weeks, knowledge topics, training plan and resource-search links), which single-point skills need a backup owner, external/higher-level candidates from the talent pool, and collaboration mechanisms (two-person review and owner/backup handoff). If internal upskilling alone still misses the target, it says so and points to external reinforcement or requirement adjustment.
 - **Requirement intelligence**: enter a one-line brief for the project. The plugin infers the required skills (including 文创设计, 供应链对接, 商品企划, 包装设计, 工厂打样), checks the current skill list, tags each as covered/missing/level-too-low, shows how many people in the talent pool reach the target level, and offers one-click **Add skills and rematch**. Missing skills also explain the role gap and recommended level/weight.
 - **Cultural-creative workflow reference**: cultural-creative briefs show a five-step playbook based on the 文创实验-书签设计 / wenchuang-designer workflow: insight → at least 3 creative directions → deepen/recommend → manufacturability check → series extension. The one-line fast tasks follow this sequence (insight, 3 directions/hero view, manufacturability/sampling, extension/product pack).
-- **Digital employees & training**: missing roles/skills can be auto-created as digital employees (文创设计, 包装设计, 商品企划, etc.). Factory / supply-chain personnel are kept as talent-pool reserves: they are excluded from matching and are not shown as missing items. Digital employees replace “检索资料” with **技能提升** (shows skill upgrade knowledge in an inline panel), and add **一键培养**: it opens/creates the **工程师知识点培养** conversation, sends the upgrade knowledge points, and upgrades the employee to Lv.5.
+- **Digital employees & training**: missing roles/skills can be auto-created as digital employees (文创设计, 包装设计, 商品企划, etc.). Factory / supply-chain personnel are kept as talent-pool reserves: they are excluded from matching and are not shown as missing items. All employees now share the same training plan: **技能提升** shows skill upgrade knowledge in an inline panel, and **一键培养** opens/creates the **工程师知识点培养** conversation, sends the upgrade knowledge points, and upgrades the employee to Lv.5. “检索资料” has been removed from training plans and improvement actions.
 - **Production readiness for cultural-creative goods**: a high match score is not the same as delivery readiness. For cultural-creative / designed-goods projects the result adds a separate **制作效率与交付就绪** score and checks for a senior cultural-creative designer (文创设计 Lv.4+), factory/supply-chain liaison, merchandise planning and execution roles. It explains whether visual design exists but productization experience is missing, lists available candidates, and lets you add the missing role skills and rematch.
 - **One-line fast workflow**: choose **一句话快反** (also recommended automatically for cultural-creative briefs). It skips formal kickoff review, per-item delivery breakdown, standalone product acceptance and retrospective, and generates four tasks: brief confirmation → factory-ready design goods & process notes → factory sampling handoff → product information pack handoff. The workspace/project shows the skipped steps and a shorter due date.
 - The right sidebar has a **基础团队 / Base team** panel: configure up to eight regular project members. Matching starts from them and adds people only when the base membership cannot cover the project requirements; result members are tagged **基础** or **新增**. The base team persists and can be seeded from the current recommendation.
@@ -174,7 +174,7 @@ Reload the page after installing. The entry **人才匹配 (Talent match)** appe
 - 中文：**需求智能识别**——填写项目名称和一句话需求，自动识别所需技能（含「文创设计 / 供应链对接 / 商品企划 / 包装设计 / 工厂打样」），标记已覆盖、缺失或等级不足，显示人才库达标人数，并提供「补齐技能并重新匹配」。
 - 中文：**制作效率与交付就绪**——针对文创/设计商品项目，在综合匹配分之外单独评估制作效率，检查是否缺资深文创设计师（文创设计 Lv.4+）、工厂对接、商品企划等角色；即使已有视觉设计，也会指出是否缺少商品化经验，并给出候选人与补齐按钮。
 - 中文：**一句话快反流程**——适合简单的一句话商品项目；省略正式立项评审、逐项交付拆解、独立验收和复盘，只生成「需求洞察 → 3 个创意方向与主视图 → 量产可行性检查与工厂打样 → 系列延展与商品资料包」四个任务，并显示更短的交期。
-- 中文：**数字员工与技能提升**——缺失角色/技能可一键自动创建数字员工；工厂/供应链人员作为人才库储备，不参与匹配也不显示为缺失项。数字员工的「检索资料」改为「技能提升」，点击显示升级知识点；「一键培养」会打开或创建「工程师知识点培养」会话、发送知识点并将该员工升级至 Lv.5。
+- 中文：**数字员工与技能提升**——缺失角色/技能可一键自动创建数字员工；工厂/供应链人员作为人才库储备，不参与匹配也不显示为缺失项。所有员工的培养计划统一为「技能提升」+「一键培养」；「检索资料」已移除。点击「技能提升」显示升级知识点；「一键培养」会打开或创建「工程师知识点培养」会话、发送知识点并将该员工升级至 Lv.5。
 
 ## Match training goals · 匹配培养需求
 
@@ -202,16 +202,13 @@ Each employee profile has a training planner:
 - Matching goals are synced into the employee's training plan and can override the generic “next level” target with the matched target level.
 - Match improvement actions in 智能匹配 link directly into the employee's training plan.
 
-## Skill research · 技能资料检索
+## Skill upgrade · 技能提升
 
-“检索资料” (in a training plan or a match improvement action) opens a search dialog for the target employee:
+Training plans for all employees (human and digital) now share the same actions:
 
-- searches the skill center catalog and public GitHub repositories at the same time;
-- shows source, description, stars and language for GitHub results;
-- **加入培养** adds a result to that employee's training plan; **补到技能** adds it to the profile at Lv.1;
-- a direct **在 GitHub 中搜索** link is available as a fallback if the API is unavailable.
-
-Only the search keyword is sent to GitHub; employee names, skills and feedback are not included.
+- **技能提升** opens the skill upgrade knowledge panel (current → target level, level-by-level topics, source note);
+- **一键培养** creates/reuses the target employee's **工程师知识点培养** conversation, sends role, skill, level path and knowledge points, and upgrades the trained skill to Lv.5;
+- “检索资料” has been removed from training plans and match improvement actions.
 
 ## Project team · 项目团队
 
@@ -255,7 +252,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.41.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.41.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.42.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.42.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.42.0 — 2026-12-19
+
+- Unified training plans for all employees (human and digital): 技能提升 knowledge panel + 一键培养.
+- 一键培养 now upgrades any employee's selected skill to Lv.5 via the 工程师知识点培养 session/draft workflow.
+- Removed 检索资料 from training plans and match improvement actions; search entry point hidden.
+- README training section and screenshot updated.
+
 ## 1.41.0 — 2026-12-19
 
 - Fixed project guide showing a missing role name from an unrelated high-level talent-pool holder while the team level was 0.

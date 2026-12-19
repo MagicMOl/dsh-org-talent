@@ -505,7 +505,7 @@ window.__ModuleLoader__.load({
         'train.goal.applied': '已纳入当前培养计划',
         'train.goal.planTitle': '匹配提升计划',
         'train.goal.planHint': '{skill}：Lv.{from} → Lv.{to}，约 {n} 周；来自最近一次团队匹配。',
-        'train.goal.source.digital': '数字员工培养',
+        'train.goal.source.digital': '技能提升培养',
         'intel.playbook': '文创设计工作流（参考书签设计会话）',
         'intel.autoCreate': '自动创建数字员工',
         'culture.autoCreate': '自动创建数字员工',
@@ -519,14 +519,14 @@ window.__ModuleLoader__.load({
         'digital.chatRole': '数字员工角色',
         'digital.chatSkill': '培养技能',
         'digital.chatKnowledge': '技能升级知识点',
-        'digital.chatInstruction': '请在「工程师知识点培养」会话中逐项完成知识点补充、练习与复盘，并将该数字员工升级至最高级别 Lv.5。',
+        'digital.chatInstruction': '请在「工程师知识点培养」会话中逐项完成知识点补充、练习与复盘，并将该员工升级至最高级别 Lv.5。',
         'digital.trained': '已为 {name} 打开工程师知识点培养会话，技能已升级至 Lv.5。',
         'digital.trainedDraft': '已打开工程师知识点培养草稿并补充知识点；{name} 已升级至 Lv.5。',
         'digital.trainedOffline': '会话服务不可用；已把知识点记录到 {name} 的培养计划，技能已升级至 Lv.5。',
         'digital.created': '已创建 {n} 名数字员工并重新匹配（其中 {reserve} 名供应链储备不参与匹配）',
         'digital.noneToCreate': '当前没有需要新建的数字员工。',
         'digital.maxTitle': '已达最高级别 Lv.5',
-        'digital.maxHint': '该数字员工已完成技能升级知识点培养，当前技能为最高级。',
+        'digital.maxHint': '该员工已完成技能升级知识点培养，当前技能为最高级。',
         'digital.maxReached': '已达最高级别 Lv.5，无需继续补充知识点。',
         'digital.sourceNote': '来源：内置技能知识库与 wenchuang-designer Skill；工艺参数与价格以打样厂/供应商确认为准。',
         'train.goal.reached': '已达到目标 Lv.{n}',
@@ -1184,7 +1184,7 @@ window.__ModuleLoader__.load({
         'train.goal.applied': 'In current training plan',
         'train.goal.planTitle': 'Match upgrade plan',
         'train.goal.planHint': '{skill}: Lv.{from} → Lv.{to}, ~{n} weeks; from the latest team match.',
-        'train.goal.source.digital': 'Digital employee development',
+        'train.goal.source.digital': 'Skill development',
         'intel.playbook': 'Cultural-creative workflow (bookmark design session)',
         'intel.autoCreate': 'Auto-create digital employees',
         'culture.autoCreate': 'Auto-create digital employees',
@@ -1205,7 +1205,7 @@ window.__ModuleLoader__.load({
         'digital.created': 'Created {n} digital employees and rematched ({reserve} supply-chain reserve excluded from matching)',
         'digital.noneToCreate': 'No new digital employee is needed right now.',
         'digital.maxTitle': 'At the top level Lv.5',
-        'digital.maxHint': 'This digital employee has completed the skill upgrade knowledge plan and is at the top level.',
+        'digital.maxHint': 'This employee has completed the skill upgrade knowledge plan and is at the top level.',
         'digital.maxReached': 'Already at Lv.5; no further knowledge points needed.',
         'digital.sourceNote': 'Source: built-in skill knowledge base and the wenchuang-designer Skill; process parameters and prices must be confirmed with the sample factory/supplier.',
         'train.goal.reached': 'Target Lv.{n} reached',
@@ -3414,7 +3414,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'ot-avail-num' }, value + '%'))
     }
 
-    function AdviceCard({ advice, t, onPlan, onSearch }) {
+    function AdviceCard({ advice, t, onPlan }) {
       const from = advice.learner ? employeeLevel(advice.learner, advice.skill) : null
       const diagnosis = advice.kind === 'gap'
         ? t('advice.gapDiagnosis', { min: advice.min, best: advice.best })
@@ -3440,16 +3440,11 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'ot-link-btn ot-advice-open',
             onClick: () => { if (onPlan) onPlan(advice.learner, advice.skill) },
-          }, t('train.openPlan')),
-          h('button', {
-            type: 'button',
-            className: 'ot-link-btn ot-advice-search',
-            onClick: () => { if (onSearch) onSearch(advice.learner, advice.skill) },
-          }, t('search.openShort'))) : null,
+          }, t('train.openPlan'))) : null,
       )
     }
 
-    function ImproveAction({ action, kind, t, onPlan, onSearch }) {
+    function ImproveAction({ action, kind, t, onPlan }) {
       const isDepth = kind === 'depth'
       const learner = action.learner
       if (!learner) return null
@@ -3472,14 +3467,10 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button', className: 'ot-link-btn',
             onClick: () => { if (onPlan) onPlan(learner, action.skill) },
-          }, t('train.openPlan')),
-          h('button', {
-            type: 'button', className: 'ot-link-btn',
-            onClick: () => { if (onSearch) onSearch(learner, action.skill) },
-          }, t('search.openShort'))))
+          }, t('train.openPlan'))))
     }
 
-    function ImprovementPlan({ improvements, t, onPlan, onSearch, onTalent, onOneClick }) {
+    function ImprovementPlan({ improvements, t, onPlan, onTalent, onOneClick }) {
       if (!improvements || (improvements.depth.met && improvements.synergy.met)) return null
       const renderExternal = (block, kind) => {
         if (!block.external || !block.external.length) return null
@@ -3515,7 +3506,7 @@ window.__ModuleLoader__.load({
             ? h('div', { className: 'ot-improve-list' },
               block.actions.map(action => h(ImproveAction, {
                 key: kind + '-' + action.skill,
-                action, kind, t, onPlan, onSearch,
+                action, kind, t, onPlan,
               })))
             : h('p', { className: 'ot-improve-none' }, t(noneKey)),
           kind === 'synergy' && block.short
@@ -5498,7 +5489,7 @@ window.__ModuleLoader__.load({
       const trainingGoalApplied = Boolean(trainingGoal && trainingSkills.length === 1 && trainingSkills[0] === trainingGoal.skill)
       const trainingGoalReached = Boolean(trainingGoal && selected && employeeLevel(selected, trainingGoal.skill) >= trainingGoal.target)
       const digitalSkill = selected ? (trainingSkills[0] || (trainingGoal && trainingGoal.skill) || (selected.skills[0] && selected.skills[0].name) || '') : ''
-      const digitalKnowledge = selected && selected.digital && digitalSkill
+      const digitalKnowledge = selected && digitalSkill
         ? buildUpgradeKnowledge(digitalSkill, employeeLevel(selected, digitalSkill), trainingGoal ? Math.max(5, trainingGoal.target) : 5, locale)
         : null
       const trainingPanel = selected && trainingStatus ? h('section', { className: 'ot-train' },
@@ -5509,15 +5500,11 @@ window.__ModuleLoader__.load({
               selected.digital ? h('span', { className: 'ot-digital-badge' }, t('digital.badge')) : null),
             h('p', { className: 'ot-hint' }, t('train.hint'))),
           h('div', { className: 'ot-train-actions' },
-            selected.digital
-              ? h(Btn, { small: true, icon: 'sparkle', onClick: () => setDigitalKnowledgeOpen(previous => !previous) }, t('digital.skillUpgrade'))
-              : h(Btn, { small: true, icon: 'search', onClick: () => openSkillSearch(selected, trainingSkills[0] || '') }, t('search.openShort')),
-            selected.digital
-              ? h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => void openDigitalTraining(selected, digitalSkill) }, t('digital.oneClick'))
-              : null,
+            h(Btn, { small: true, icon: 'sparkle', onClick: () => setDigitalKnowledgeOpen(previous => !previous) }, t('digital.skillUpgrade')),
+            h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => void openDigitalTraining(selected, digitalSkill) }, t('digital.oneClick')),
             h(Btn, { small: true, icon: 'upload', onClick: openSkillCenter }, t('train.importShort')),
             h(Btn, { small: true, icon: 'sparkle', onClick: randomTraining }, t('train.random')))),
-        selected.digital && digitalKnowledgeOpen && digitalKnowledge
+        digitalKnowledgeOpen && digitalKnowledge
           ? h('div', { className: 'ot-digital-knowledge' },
             h('div', { className: 'ot-digital-knowledge-head' },
               h('b', null, t('digital.knowledgeTitle')),
@@ -7342,7 +7329,6 @@ window.__ModuleLoader__.load({
               improvements,
               t,
               onPlan: openPlan,
-              onSearch: openSkillSearch,
               onTalent: member => { setSelectedId(member.id); setTab('talent') },
               onOneClick: resolveMatchImprovements,
             })

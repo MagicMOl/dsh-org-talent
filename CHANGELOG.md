@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.43.0 — 2026-12-19
+
+- Compact matching form layout:
+  - team size, max per team, stage and workflow sit in one 4-column row;
+  - requirements become a flat table (skill / min level / weight / remove) in one line per row;
+  - requirement intelligence moved below the skill table; playbook collapses into a details row;
+  - missing skills shown as inline pills instead of a tall list; redundant hints moved to tooltips;
+  - compact match page header; wider plan column without reducing the result pane.
+- Updated README matching screenshot.
+
 ## 1.42.0 — 2026-12-19
 
 - Unified training plans for all employees (human and digital): 技能提升 knowledge panel + 一键培养.

@@ -333,6 +333,7 @@ window.__ModuleLoader__.load({
         'match.peopleUnit': '人',
         'match.skills': '所需技能',
         'match.skillLevel': '最低等级',
+        'match.skillColumn': '技能',
         'match.weight': '权重',
         'match.addSkill': '添加技能',
         'match.noMoreSkills': '所有技能都已加入',
@@ -344,6 +345,8 @@ window.__ModuleLoader__.load({
         'match.workflowHint': '快反流程省略正式立项评审、逐项交付拆解、独立验收和复盘，直接产出对接工厂的设计商品资料。',
         'intel.title': '需求智能识别',
         'intel.hint': '根据项目名称和需求描述识别所需技能，并检查当前技能清单是否缺失。',
+        'intel.shortHint': '识别技能缺口，并给出补齐方案。',
+        'intel.warningShort': '缺少 {n} 项技能',
         'intel.domain.cultural-creative': '文化创意 / 商品',
         'intel.domain.software': '软件 / Agent 项目',
         'intel.domain.general': '通用项目',
@@ -1012,6 +1015,7 @@ window.__ModuleLoader__.load({
         'match.peopleUnit': 'people',
         'match.skills': 'Required skills',
         'match.skillLevel': 'Min level',
+        'match.skillColumn': 'Skill',
         'match.weight': 'Weight',
         'match.addSkill': 'Add skill',
         'match.noMoreSkills': 'Every skill is already required',
@@ -1023,6 +1027,8 @@ window.__ModuleLoader__.load({
         'match.workflowHint': 'Fast track skips formal kickoff review, per-item delivery breakdown, standalone acceptance and retrospective; it goes straight to factory-ready design goods.',
         'intel.title': 'Requirement intelligence',
         'intel.hint': 'Infers required skills from the project name and brief, then checks what is missing from the current skill list.',
+        'intel.shortHint': 'Detect skill gaps and suggest fixes.',
+        'intel.warningShort': '{n} skill gaps',
         'intel.domain.cultural-creative': 'Cultural creative / goods',
         'intel.domain.software': 'Software / Agent project',
         'intel.domain.general': 'General project',
@@ -3541,7 +3547,7 @@ window.__ModuleLoader__.load({
           h('div', null,
             h('div', { className: 'ot-intel-title' },
               h(Icon, { name: 'sparkle', size: 13 }), t('intel.title')),
-            h('p', { className: 'ot-hint' }, t('intel.hint'))),
+            h('p', { className: 'ot-hint' }, t('intel.shortHint'))),
           h('span', { className: 'ot-intel-domain' }, t('intel.domain.' + (analysis.domain || 'general')))),
         h('div', { className: 'ot-intel-skills' },
           analysis.inferred.map(item => {
@@ -3553,35 +3559,25 @@ window.__ModuleLoader__.load({
             }, item.name + ' · Lv.' + item.min + ' · ' + t('intel.tag.' + state))
           })),
         analysis.playbook && analysis.playbook.length
-          ? h('div', { className: 'ot-intel-playbook' },
-            h('div', { className: 'ot-intel-playbook-title' }, t('intel.playbook')),
+          ? h('details', { className: 'ot-intel-playbook' },
+            h('summary', { className: 'ot-intel-playbook-title' }, t('intel.playbook')),
             h('ol', null, analysis.playbook.map((step, index) => h('li', { key: index }, step))))
           : null,
         issues.length
           ? h('div', { className: 'ot-intel-warning' },
-            h('p', { className: 'ot-intel-warning-title' }, t('intel.warning', { n: issues.length })),
-            h('div', { className: 'ot-intel-missing' },
-              issues.map(row => h('div', { key: row.name, className: 'ot-intel-missing-row' },
-                h('span', { className: 'ot-intel-missing-name' }, row.name + ' · Lv.' + row.min),
-                h('span', { className: 'ot-intel-missing-meta' },
-                  row.talentCount ? t('intel.talentCount', { n: row.talentCount }) : t('intel.noTalent')),
-                h('span', { className: 'ot-intel-reason' }, row.reason)))),
+            h('div', { className: 'ot-intel-warning-head' },
+              h('p', { className: 'ot-intel-warning-title' }, t('intel.warningShort', { n: issues.length })),
+              h('div', { className: 'ot-intel-missing ot-intel-missing-inline' },
+                issues.map(row => h('span', { key: row.name, className: 'ot-intel-missing-pill', title: row.reason },
+                  row.name + ' Lv.' + row.min + ' · ' + (row.talentCount ? t('intel.talentCount', { n: row.talentCount }) : t('intel.noTalent')))))),
             h('div', { className: 'ot-intel-actions' },
               h(Btn, { small: true, tone: 'primary', onClick: onApplyGaps }, t('intel.apply')),
-              h(Btn, { small: true, icon: 'sparkle', onClick: onAutoCreate }, t('intel.autoCreate')),
-              h('span', { className: 'ot-hint' }, t('intel.applyHint'))))
+              h(Btn, { small: true, icon: 'sparkle', onClick: onAutoCreate }, t('intel.autoCreate'))))
           : h('p', { className: 'ot-good ot-intel-good' }, t('intel.allCovered')),
         analysis.fastRecommended && workflow !== 'fast'
           ? h('div', { className: 'ot-intel-fast' },
-            h('div', null,
-              h('b', null, t('workflow.suggest')),
-              h('p', { className: 'ot-hint' }, t('workflow.fastOmitted'))),
-            h('button', { type: 'button', className: 'ot-link-btn', onClick: onApplyFast }, t('workflow.apply')))
-          : null,
-        workflow === 'fast'
-          ? h('div', { className: 'ot-intel-fast ot-intel-fast-on' },
-            h('span', { className: 'ot-workflow-tag' }, t('workflow.fast')),
-            h('span', { className: 'ot-hint' }, t('workflow.fastHint')))
+            h('b', null, t('workflow.suggest')),
+            h('button', { type: 'button', className: 'ot-link-btn', onClick: onApplyFast, title: t('workflow.fastOmitted') }, t('workflow.apply')))
           : null)
     }
 
@@ -7147,62 +7143,53 @@ window.__ModuleLoader__.load({
       const planCard = h('section', { className: 'ot-plan ot-block' },
         h('div', { className: 'ot-plan-head' },
           h('div', { className: 'ot-h3' }, t('match.formTitle')),
-          h('span', { className: 'ot-muted' }, t('match.formula'))),
-        h('label', { className: 'ot-field' },
-          h('span', { className: 'ot-field-label' }, t('match.name')),
-          h('input', {
-            id: 'ot-plan-name',
-            className: 'ot-input', value: plan.name, placeholder: t('match.namePlaceholder'),
-            onChange: event => updatePlan({ name: event.target.value }),
-          })),
-        h('label', { className: 'ot-field' },
-          h('span', { className: 'ot-field-label' }, t('match.brief')),
-          h('textarea', {
-            className: 'ot-textarea ot-brief', rows: 3,
-            value: plan.goal || '',
-            placeholder: t('match.briefPlaceholder'),
-            onChange: event => updatePlan({ goal: event.target.value }),
-          })),
-        h('div', { className: 'ot-field-row' },
+          h('span', { className: 'ot-muted', title: t('match.formula') }, t('match.formula'))),
+        h('div', { className: 'ot-plan-fields' },
           h('label', { className: 'ot-field' },
-            h('span', { className: 'ot-field-label' }, t('match.size')),
+            h('span', { className: 'ot-field-label' }, t('match.name')),
             h('input', {
-              className: 'ot-input', type: 'number', min: 2, max: 8, value: plan.size,
-              onChange: event => updatePlan({ size: clamp(Number(event.target.value) || 4, 2, 8) }),
+              id: 'ot-plan-name',
+              className: 'ot-input', value: plan.name, placeholder: t('match.namePlaceholder'),
+              onChange: event => updatePlan({ name: event.target.value }),
             })),
           h('label', { className: 'ot-field' },
-            h('span', { className: 'ot-field-label' }, t('match.maxPerTeam')),
-            h('input', {
-              className: 'ot-input', type: 'number', min: 1, max: 4, value: plan.maxPerTeam,
-              onChange: event => updatePlan({ maxPerTeam: clamp(Number(event.target.value) || 2, 1, 4) }),
-            }))),
-        h('label', { className: 'ot-field' },
-          h('span', { className: 'ot-field-label' }, t('match.stage')),
-          h('select', {
-            className: 'ot-select',
-            value: plan.stage || 'auto',
-            onChange: event => updatePlan({ stage: event.target.value }),
-          }, stageOptions.map(value => h('option', { key: value, value }, value === 'auto'
-            ? t('match.stage.auto') + ' · ' + stageLabel(resolvedStage)
-            : stageLabel(value))))),
-        h('p', { className: 'ot-hint ot-stage-hint' },
-          plan.stage === 'auto' ? t('match.stageAuto', { stage: stageLabel(resolvedStage) }) : t('match.stageHint')),
-        h('label', { className: 'ot-field' },
-          h('span', { className: 'ot-field-label' }, t('match.workflow')),
-          h('select', {
-            className: 'ot-select', value: plan.workflow || 'standard',
-            onChange: event => updatePlan({ workflow: event.target.value }),
-          }, WORKFLOW_IDS.map(value => h('option', { key: value, value }, t('match.workflow.' + value))))),
-        h('p', { className: 'ot-hint ot-stage-hint' }, t('match.workflowHint')),
-        h(RequirementIntel, {
-          analysis: planIntelligence,
-          gaps: planRequirementGaps,
-          plan,
-          t,
-          onApplyGaps: applyRequirementGaps,
-          onApplyFast: applyFastWorkflow,
-          onAutoCreate: autoCreateFromIntel,
-        }),
+            h('span', { className: 'ot-field-label' }, t('match.brief')),
+            h('textarea', {
+              className: 'ot-textarea ot-brief', rows: 2,
+              value: plan.goal || '',
+              placeholder: t('match.briefPlaceholder'),
+              onChange: event => updatePlan({ goal: event.target.value }),
+            })),
+          h('div', { className: 'ot-plan-grid' },
+            h('label', { className: 'ot-field' },
+              h('span', { className: 'ot-field-label' }, t('match.size')),
+              h('input', {
+                className: 'ot-input', type: 'number', min: 2, max: 8, value: plan.size,
+                onChange: event => updatePlan({ size: clamp(Number(event.target.value) || 4, 2, 8) }),
+              })),
+            h('label', { className: 'ot-field' },
+              h('span', { className: 'ot-field-label' }, t('match.maxPerTeam')),
+              h('input', {
+                className: 'ot-input', type: 'number', min: 1, max: 4, value: plan.maxPerTeam,
+                onChange: event => updatePlan({ maxPerTeam: clamp(Number(event.target.value) || 2, 1, 4) }),
+              })),
+            h('label', { className: 'ot-field' },
+              h('span', { className: 'ot-field-label' }, t('match.stage')),
+              h('select', {
+                className: 'ot-select',
+                title: plan.stage === 'auto' ? t('match.stageAuto', { stage: stageLabel(resolvedStage) }) : t('match.stageHint'),
+                value: plan.stage || 'auto',
+                onChange: event => updatePlan({ stage: event.target.value }),
+              }, stageOptions.map(value => h('option', { key: value, value }, value === 'auto'
+                ? t('match.stage.auto') + ' · ' + stageLabel(resolvedStage)
+                : stageLabel(value))))),
+            h('label', { className: 'ot-field' },
+              h('span', { className: 'ot-field-label' }, t('match.workflow')),
+              h('select', {
+                className: 'ot-select', title: t('match.workflowHint'),
+                value: plan.workflow || 'standard',
+                onChange: event => updatePlan({ workflow: event.target.value }),
+              }, WORKFLOW_IDS.map(value => h('option', { key: value, value }, t('match.workflow.' + value))))))),
         h('div', { className: 'ot-skills-head' },
           h('span', { className: 'ot-field-label' }, t('match.skills')),
           h('button', {
@@ -7212,31 +7199,41 @@ window.__ModuleLoader__.load({
             disabled: !remainingSkills.length,
             title: remainingSkills.length ? t('match.addSkill') : t('match.noMoreSkills'),
           }, '+ ' + t('match.addSkill'))),
+        h('div', { className: 'ot-req-head-row', 'aria-hidden': true },
+          h('span', null, t('match.skillColumn')),
+          h('span', null, t('match.skillLevel')),
+          h('span', null, t('match.weight')),
+          h('span')),
         h('div', { className: 'ot-req-list' },
           plan.skills.map((skill, index) => h('div', { key: index, className: 'ot-req' },
-            h('div', { className: 'ot-req-top' },
-              h('select', {
-                className: 'ot-select ot-req-name', value: skill.name,
-                'aria-label': t('match.skills'),
-                onChange: event => updateSkill(index, { name: event.target.value }),
-              }, planSkillNames.map(name => h('option', { key: name, value: name }, name))),
-              h('button', {
-                type: 'button', className: 'ot-icon-btn ot-icon-btn-sm', 'aria-label': t('common.remove'),
-                onClick: () => removeSkill(index),
-              }, h(Icon, { name: 'close', size: 13 }))),
-            h('div', { className: 'ot-req-bottom' },
-              h('label', { className: 'ot-mini-field' },
-                h('span', null, t('match.skillLevel')),
-                h('select', {
-                  className: 'ot-select ot-select-sm', value: skill.min,
-                  onChange: event => updateSkill(index, { min: Number(event.target.value) }),
-                }, [1, 2, 3, 4, 5].map(level => h('option', { key: level, value: level }, 'Lv.' + level)))),
-              h('label', { className: 'ot-mini-field' },
-                h('span', null, t('match.weight')),
-                h('select', {
-                  className: 'ot-select ot-select-sm', value: skill.weight,
-                  onChange: event => updateSkill(index, { weight: Number(event.target.value) }),
-                }, [1, 2, 3].map(weight => h('option', { key: weight, value: weight }, String(weight)))))))),
+            h('select', {
+              className: 'ot-select ot-req-name', value: skill.name,
+              'aria-label': t('match.skills'),
+              onChange: event => updateSkill(index, { name: event.target.value }),
+            }, planSkillNames.map(name => h('option', { key: name, value: name }, name))),
+            h('select', {
+              className: 'ot-select ot-req-min', value: skill.min,
+              'aria-label': t('match.skillLevel'),
+              onChange: event => updateSkill(index, { min: Number(event.target.value) }),
+            }, [1, 2, 3, 4, 5].map(level => h('option', { key: level, value: level }, 'Lv.' + level))),
+            h('select', {
+              className: 'ot-select ot-req-weight', value: skill.weight,
+              'aria-label': t('match.weight'),
+              onChange: event => updateSkill(index, { weight: Number(event.target.value) }),
+            }, [1, 2, 3].map(weight => h('option', { key: weight, value: weight }, String(weight)))),
+            h('button', {
+              type: 'button', className: 'ot-icon-btn ot-icon-btn-sm', 'aria-label': t('common.remove'),
+              onClick: () => removeSkill(index),
+            }, h(Icon, { name: 'close', size: 13 })))),
+        h(RequirementIntel, {
+          analysis: planIntelligence,
+          gaps: planRequirementGaps,
+          plan,
+          t,
+          onApplyGaps: applyRequirementGaps,
+          onApplyFast: applyFastWorkflow,
+          onAutoCreate: autoCreateFromIntel,
+        }),
         baseTeamPanel,
         h(Btn, { tone: 'primary', icon: 'target', block: true, onClick: () => run(true), disabled: !plan.skills.length },
           t('match.run')),
@@ -9063,6 +9060,48 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-digital-source{margin:0;font-size:10px;line-height:15px;color:var(--ot-faint)}
 .ot-readiness-note b{font-weight:600;color:var(--dsw-alias-label-primary)}
 .ot-readiness-summary-label{color:var(--ot-muted)}
+
+/* compact match form */
+.ot-plan{width:clamp(390px,32vw,460px);padding:16px 18px}
+.ot-plan-head{margin-bottom:10px}
+.ot-plan-head .ot-muted{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ot-plan-fields{display:flex;flex-direction:column;gap:9px}
+.ot-plan-grid{display:grid;grid-template-columns:74px 74px minmax(0,1.25fr) minmax(0,1fr);gap:7px;align-items:end}
+.ot-plan-grid .ot-input,.ot-plan-grid .ot-select{height:30px;font-size:11px;padding-left:7px;padding-right:4px;min-width:0}
+.ot-brief{min-height:54px;height:54px;padding:8px 10px;line-height:1.55}
+.ot-skills-head{margin-top:11px;margin-bottom:4px}
+.ot-req-head-row{display:grid;grid-template-columns:minmax(0,1fr) 70px 58px 26px;gap:5px;align-items:center;padding:0 7px 3px;font-size:9.5px;line-height:14px;color:var(--ot-faint);letter-spacing:.02em}
+.ot-req-list{gap:4px}
+.ot-req{display:grid;grid-template-columns:minmax(0,1fr) 70px 58px 26px;gap:5px;align-items:center;padding:3px 5px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-base) 35%,transparent)}
+.ot-req .ot-select{height:28px;font-size:11px;min-width:0;padding:0 4px;border-color:transparent;background:transparent}
+.ot-req .ot-req-name{font-size:11.5px;font-weight:500;padding-left:5px}
+.ot-req:hover .ot-select,.ot-req .ot-select:focus{border-color:var(--ot-line);background:var(--dsw-alias-bg-base)}
+.ot-req .ot-icon-btn{width:26px;height:26px;border-radius:7px;justify-self:end}
+.ot-intel{padding:9px 10px;gap:6px}
+.ot-intel-playbook{display:block;padding:6px 8px}
+.ot-intel-playbook summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:5px}
+.ot-intel-playbook summary::-webkit-details-marker{display:none}
+.ot-intel-playbook summary::before{content:'▸';font-size:10px;color:var(--ot-faint);transition:transform .15s}
+.ot-intel-playbook[open] summary::before{transform:rotate(90deg)}
+.ot-intel-playbook ol{margin-top:5px}
+.ot-intel-playbook li{font-size:10px;line-height:15px}
+.ot-intel-fast{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px}
+.ot-plan .ot-base-team{padding-top:10px;margin-top:10px}
+.ot-plan .ot-base-head .ot-hint{display:none}
+.ot-plan .ot-base-list{max-height:132px;overflow-y:auto;gap:3px}
+@media (max-width: 640px){.ot-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ot-req,.ot-req-head-row{grid-template-columns:minmax(0,1fr) 62px 50px 24px}}
+
+/* compact match header + intel warning */
+.ot-match-page .ot-page-head{margin:0 0 8px;align-items:center}
+.ot-match-page .ot-page-title{font-size:24px;line-height:30px}
+.ot-match-page .ot-page-kicker{margin-bottom:2px}
+.ot-match-page .ot-page-sub{display:none}
+.ot-intel-warning{gap:5px;padding:7px 8px}
+.ot-intel-warning-head{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ot-intel-warning-title{margin:0;flex:none}
+.ot-intel-missing-inline{display:flex;flex-wrap:wrap;gap:4px}
+.ot-intel-missing-pill{display:inline-flex;align-items:center;font-size:10px;line-height:17px;padding:0 6px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 24%,var(--ot-line));border-radius:999px;background:color-mix(in srgb,var(--ot-card) 74%,transparent);color:var(--ot-muted);white-space:nowrap}
+.ot-intel-actions{gap:6px}
 `
 
     /* ------------------------------------------------------------------ apply */

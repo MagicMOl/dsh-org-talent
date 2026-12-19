@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.40.0 — 2026-12-19
+
+- Simplified match improvement plan: removed duplicate mechanisms, topics and long hints; compact actions, candidate names only.
+- Added one-click fix: creates/updates a Lv.5 senior digital delivery specialist covering all requirements, adds it to the base team, expands team size if needed and rematches until depth/cross-coverage targets are met.
+- Reserve supply-chain staff no longer appear as external improvement candidates.
+- README updated with improvement screenshot.
+
 ## 1.39.0 — 2026-12-19
 
 - Simplified the production efficiency & delivery readiness panel:

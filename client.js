@@ -414,26 +414,32 @@ window.__ModuleLoader__.load({
         'match.gapItem': '{skill}（需 Lv.{min}，最高 Lv.{best}）',
         'match.noGaps': '全部需求技能都有人达到最低等级',
         'improve.title': '匹配提升方案',
-        'improve.hint': '能力深度与协同互补未达到目标线时，按缺口给出可执行的培养、补位与协作措施。',
+        'improve.hint': '目标：能力深度 ≥75%、协同互补 ≥60%；可一键自动补强并重新匹配。',
         'improve.depth': '能力深度',
         'improve.synergy': '协同互补',
         'improve.target': '目标 {n}%',
         'improve.delta': '差 {n} 个点',
         'improve.after': '预计提升至 {n}%',
-        'improve.depthHint': '优先把以下需求的持有人再提升 1 级；落实后能力深度预计 {after}%。',
-        'improve.synergyHint': '优先为权重最高的单点技能安排第二持有人；补位后协同互补预计 {after}%。',
-        'improve.depthNone': '当前需求已到团队等级上限，内部无法继续拔高；建议引入高阶成员或调整需求等级。',
-        'improve.depthShort': '内部提升后仍低于目标线，建议同步引入高阶成员或调整需求等级。',
-        'improve.synergyNone': '当前没有可安排内部 B 角的单点技能；建议从人才库补充或跨团队协作。',
-        'improve.synergyShort': '内部补位后仍低于目标线，需先补齐未覆盖需求或引入第二持有人。',
+        'improve.depthHint': '提升以下持有人后，预计达到 {after}%。',
+        'improve.synergyHint': '为单点技能安排 B 角后，预计达到 {after}%。',
+        'improve.depthNone': '内部已达等级上限，需引入高阶成员。',
+        'improve.depthShort': '内部提升仍不够，需引入高阶成员。',
+        'improve.synergyNone': '暂无可安排 B 角，需补充第二持有人。',
+        'improve.synergyShort': '内部补位仍不够，需补充第二持有人。',
         'improve.depthLine': '{name} Lv.{from} → Lv.{to}',
         'improve.backupLine': '主责 {holder} · B 角 {backup} Lv.{from} → Lv.{to}',
         'improve.action.depth': '技能提升',
         'improve.action.backup': '安排 B 角',
         'improve.weeks': '约 {n} 周',
-        'improve.externalDepth': '或引入更高阶成员：',
-        'improve.externalSynergy': '或补充第二持有人：',
-        'improve.externalNone': '暂无更合适的外部候选，可从其他团队借调或招聘。',
+        'improve.externalDepth': '或引入：',
+        'improve.externalSynergy': '或补充：',
+        'improve.externalNone': '暂无外部候选。',
+        'improve.oneClick': '一键解决',
+        'improve.oneClickHint': '自动创建 Lv.5 高阶数字员工补强，并重新匹配。',
+        'improve.solved': '已创建/更新「{name}」并重新匹配，已补强深度与协同。',
+        'improve.solutionName': '数字员工·高阶交付专家',
+        'improve.solutionRole': '高阶交付专家',
+        'improve.solutionFocus': '一键补强 · 覆盖当前需求的高阶交付',
         'improve.depthMechanism': '同步把知识点纳入培养计划，并在复盘中复核等级。',
         'improve.synergyMechanism': '关键技能执行双人复核与 AB 角交接，避免只依赖一人。',
         'improve.synergyCoverage': '仍有未覆盖需求，先补齐能力缺口再安排 B 角。',
@@ -1083,26 +1089,32 @@ window.__ModuleLoader__.load({
         'match.gapItem': '{skill} (needs Lv.{min}, best Lv.{best})',
         'match.noGaps': 'Every required skill is covered at its minimum level',
         'improve.title': 'Match improvement plan',
-        'improve.hint': 'When depth or cross-coverage is below target, here are concrete training, backup and collaboration measures.',
+        'improve.hint': 'Targets: depth ≥75%, cross-coverage ≥60%. One click can reinforce and rematch.',
         'improve.depth': 'Capability depth',
         'improve.synergy': 'Cross-coverage',
         'improve.target': 'Target {n}%',
         'improve.delta': '{n} pts short',
         'improve.after': 'Projected {n}%',
-        'improve.depthHint': 'Upskill the current holders below by one level; projected depth {after}%.',
-        'improve.synergyHint': 'Add a second holder to the highest-weight single-point skills; projected cross-coverage {after}%.',
-        'improve.depthNone': 'These skills are already at the team ceiling; bring in a stronger specialist or adjust the requirement level.',
-        'improve.depthShort': 'Internal upskilling alone stays below target; add a stronger specialist or adjust the requirement level.',
-        'improve.synergyNone': 'No internal backup can be assigned yet; add a second holder from the talent pool or borrow across teams.',
-        'improve.synergyShort': 'Internal backups alone stay below target; close uncovered requirements or add a second holder.',
+        'improve.depthHint': 'Upskill the holders below; projected depth {after}%.',
+        'improve.synergyHint': 'Assign backups to single-point skills; projected {after}%.',
+        'improve.depthNone': 'Internal skills are at the ceiling; bring in a stronger specialist.',
+        'improve.depthShort': 'Internal upskilling is not enough; bring in a stronger specialist.',
+        'improve.synergyNone': 'No internal backup available; add a second holder.',
+        'improve.synergyShort': 'Internal backups are not enough; add a second holder.',
         'improve.depthLine': '{name} Lv.{from} → Lv.{to}',
         'improve.backupLine': 'Owner {holder} · backup {backup} Lv.{from} → Lv.{to}',
         'improve.action.depth': 'Skill upgrade',
         'improve.action.backup': 'Assign backup',
         'improve.weeks': '~{n} weeks',
-        'improve.externalDepth': 'Or bring in a stronger specialist:',
-        'improve.externalSynergy': 'Or add a second holder:',
-        'improve.externalNone': 'No stronger external candidate in the current pool; consider borrowing or hiring.',
+        'improve.externalDepth': 'Or add:',
+        'improve.externalSynergy': 'Or add:',
+        'improve.externalNone': 'No external candidate.',
+        'improve.oneClick': 'Fix it in one click',
+        'improve.oneClickHint': 'Create an Lv.5 senior digital employee, reinforce the team and rematch.',
+        'improve.solved': 'Created/updated “{name}” and rematched; depth and cross-coverage reinforced.',
+        'improve.solutionName': 'Digital employee · Senior delivery specialist',
+        'improve.solutionRole': 'Senior delivery specialist',
+        'improve.solutionFocus': 'One-click reinforcement · senior delivery across current requirements',
         'improve.depthMechanism': 'Add the knowledge topics to the training plan and re-check the level in the next review.',
         'improve.synergyMechanism': 'Use two-person review and owner/backup handoffs for critical skills so no single person is the only holder.',
         'improve.synergyCoverage': 'Some requirements are still uncovered; close the capability gaps first, then assign backups.',
@@ -1585,6 +1597,7 @@ window.__ModuleLoader__.load({
         lead: raw.lead === true,
         digital: raw.digital === true,
         reserve: raw.reserve === true,
+        solution: raw.solution === true,
         trainingSessionId: String(raw.trainingSessionId || ''),
         skills: deduped,
       }
@@ -2302,7 +2315,7 @@ window.__ModuleLoader__.load({
         const learner = holder ? holder.member : (pickLearner(team, requirement.name) || null)
         const current = learner ? employeeLevel(learner, requirement.name) : 0
         const external = pool
-          .filter(employee => !teamIds.has(employee.id) && employeeLevel(employee, requirement.name) > best)
+          .filter(employee => !teamIds.has(employee.id) && !isReserveEmployee(employee) && employeeLevel(employee, requirement.name) > best)
           .map(employee => ({ employee, level: employeeLevel(employee, requirement.name), skill: requirement.name }))
           .sort((a, b) => b.level - a.level || a.employee.name.localeCompare(b.employee.name, 'zh'))
           .slice(0, 2)
@@ -2354,7 +2367,7 @@ window.__ModuleLoader__.load({
           const backup = pickLearner(team, requirement.name, holder.id)
           const current = backup ? employeeLevel(backup, requirement.name) : 0
           const external = pool
-            .filter(employee => !teamIds.has(employee.id) && employeeLevel(employee, requirement.name) >= requirement.min)
+            .filter(employee => !teamIds.has(employee.id) && !isReserveEmployee(employee) && employeeLevel(employee, requirement.name) >= requirement.min)
             .map(employee => ({ employee, level: employeeLevel(employee, requirement.name), skill: requirement.name }))
             .sort((a, b) => b.level - a.level || a.employee.name.localeCompare(b.employee.name, 'zh'))
             .slice(0, 2)
@@ -3445,10 +3458,6 @@ window.__ModuleLoader__.load({
               from,
               to: action.target,
             })),
-        Array.isArray(action.topics) && action.topics.length
-          ? h('div', { className: 'ot-improve-topics' },
-            action.topics.slice(0, 3).map(topic => h('span', { key: topic, className: 'ot-topic' }, topic)))
-          : null,
         h('div', { className: 'ot-improve-actions' },
           h('button', {
             type: 'button', className: 'ot-link-btn',
@@ -3460,19 +3469,21 @@ window.__ModuleLoader__.load({
           }, t('search.openShort'))))
     }
 
-    function ImprovementPlan({ improvements, t, onPlan, onSearch, onTalent }) {
+    function ImprovementPlan({ improvements, t, onPlan, onSearch, onTalent, onOneClick }) {
       if (!improvements || (improvements.depth.met && improvements.synergy.met)) return null
-      const renderExternal = (block, kind) => h('div', { className: 'ot-improve-external' },
-        h('span', { className: 'ot-improve-external-label' },
-          t(kind === 'depth' ? 'improve.externalDepth' : 'improve.externalSynergy')),
-        block.external && block.external.length
-          ? block.external.map(candidate => h('button', {
+      const renderExternal = (block, kind) => {
+        if (!block.external || !block.external.length) return null
+        return h('div', { className: 'ot-improve-external' },
+          h('span', { className: 'ot-improve-external-label' },
+            t(kind === 'depth' ? 'improve.externalDepth' : 'improve.externalSynergy')),
+          block.external.slice(0, 2).map(candidate => h('button', {
             key: candidate.employee.id + '-' + candidate.skill,
             type: 'button',
             className: 'ot-improve-candidate',
+            title: 'Lv.' + candidate.level + (candidate.skill ? ' · ' + candidate.skill : ''),
             onClick: () => { if (onTalent) onTalent(candidate.employee) },
-          }, candidate.employee.name + ' · Lv.' + candidate.level + (candidate.skill ? ' · ' + candidate.skill : '')))
-          : h('span', { className: 'ot-improve-ext-none' }, t('improve.externalNone')))
+          }, candidate.employee.name)))
+      }
       const renderBlock = (kind, block) => {
         if (block.met) return null
         const currentPct = Math.round(clamp(block.current, 0, 1) * 100)
@@ -3503,15 +3514,19 @@ window.__ModuleLoader__.load({
           kind === 'depth' && block.short
             ? h('p', { className: 'ot-improve-note' }, t('improve.depthShort'))
             : null,
-          h('p', { className: 'ot-improve-mechanism' },
-            t(kind === 'depth' ? 'improve.depthMechanism' : 'improve.synergyMechanism')),
           renderExternal(block, kind))
       }
       return h('section', { className: 'ot-improve' },
         h('div', { className: 'ot-improve-head' },
           h('div', null,
             h('div', { className: 'ot-h3' }, t('improve.title')),
-            h('p', { className: 'ot-hint' }, t('improve.hint')))),
+            h('p', { className: 'ot-hint' }, t('improve.hint'))),
+          onOneClick
+            ? h(Btn, {
+              small: true, tone: 'primary', icon: 'sparkle',
+              title: t('improve.oneClickHint'), onClick: onOneClick,
+            }, t('improve.oneClick'))
+            : null),
         renderBlock('depth', improvements.depth),
         renderBlock('synergy', improvements.synergy))
     }
@@ -4078,6 +4093,67 @@ window.__ModuleLoader__.load({
           (readiness.gaps || []).map(gap => ({ name: gap.skill, min: gap.min, weight: gap.weight })),
           { includeReserve: true },
         )
+      }
+
+      const resolveMatchImprovements = () => {
+        if (!result) return
+        const requirementSkills = [...new Set((plan.skills || []).map(skill => skill && skill.name).filter(Boolean))]
+        if (!requirementSkills.length) return
+        let existing = employees.find(employee => employee.solution === true)
+        let nextEmployees
+        let solution
+        if (existing) {
+          nextEmployees = employees.map(employee => {
+            if (employee.id !== existing.id) return employee
+            const skills = requirementSkills.map(name => ({ name, level: 5 }))
+            return { ...employee, digital: true, reserve: false, solution: true, skills, updated: currentMonth() }
+          })
+          solution = nextEmployees.find(employee => employee.id === existing.id)
+        } else {
+          const base = makeDigitalEmployee(requirementSkills[0], 5, locale)
+          solution = {
+            ...base,
+            name: t('improve.solutionName'),
+            role: t('improve.solutionRole'),
+            focus: t('improve.solutionFocus'),
+            digital: true,
+            reserve: false,
+            solution: true,
+            skills: requirementSkills.map(name => ({ name, level: 5 })),
+          }
+          nextEmployees = [...employees, solution]
+        }
+        const currentBase = Array.isArray(data.baseTeamIds) ? data.baseTeamIds : []
+        let nextBase = [...new Set(currentBase.filter(id => id !== solution.id && nextEmployees.some(employee => employee.id === id)))]
+        if (nextBase.length >= 8) nextBase = nextBase.slice(0, 7)
+        nextBase.push(solution.id)
+        const nextSize = clamp(Math.max(Number(plan.size) || 4, nextBase.length, (result.team || []).length + 1), 2, 8)
+        const nextPlan = { ...plan, size: nextSize }
+        const nextTraining = { ...(data.training || {}), [solution.id]: requirementSkills }
+        const nextGoal = {
+          ...(data.trainingGoals || {}),
+          [solution.id]: { skill: requirementSkills[0], target: 5, weeks: 4, source: 'digital' },
+        }
+        setPlan(nextPlan)
+        setData(previous => ({
+          ...previous,
+          employees: nextEmployees,
+          baseTeamIds: nextBase,
+          training: { ...(previous.training || {}), ...nextTraining },
+          trainingGoals: { ...(previous.trainingGoals || {}), ...nextGoal },
+        }))
+        const computed = runMatching(nextEmployees, nextPlan, nextBase, resolvedStage)
+        if (computed) {
+          setResult(computed)
+          setExpanded(0)
+          applyTrainingGoals(computed)
+          setData(previous => ({
+            ...previous,
+            training: { ...(previous.training || {}), ...nextTraining },
+            trainingGoals: { ...(previous.trainingGoals || {}), ...nextGoal },
+          }))
+          setNote(t('improve.solved', { name: solution.name }))
+        }
       }
 
       const applyTrainingGoals = computed => {
@@ -7234,6 +7310,7 @@ window.__ModuleLoader__.load({
               onPlan: openPlan,
               onSearch: openSkillSearch,
               onTalent: member => { setSelectedId(member.id); setTab('talent') },
+              onOneClick: resolveMatchImprovements,
             })
             : null,
           open ? h('div', { className: 'ot-result-body' },

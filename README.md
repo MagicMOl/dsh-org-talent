@@ -42,6 +42,11 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | ![需求池：项目级列表，点击项目展开查看项目需求；未归属项目的池需求单独列出](docs/screenshots/pool.png) |
 | 需求池主列表按项目陈列；点击项目展开查看该项目的需求、等级、权重与备注，未归属项目的池需求单独管理。 |
 
+| 匹配提升方案 · One-click improvement |
+| :---: |
+| ![匹配提升方案精简版：一键解决按钮、紧凑行动项和候选名单](docs/screenshots/improvement.png) |
+| 匹配提升方案精简为指标、行动项和候选；点击「一键解决」会创建/更新 Lv.5 高阶交付数字员工、加入基础团队并重新匹配。 |
+
 | 员工档案居中弹窗 · Centered resizable dialog |
 | :---: |
 | ![人才库点击员工后居中显示可调整大小的档案弹窗](docs/screenshots/employee-modal.png) |
@@ -250,7 +255,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.39.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.39.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.40.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.40.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

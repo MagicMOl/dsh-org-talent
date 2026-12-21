@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.46.0 — 2026-12-21
+
+### 第二位创作者 JiEDOU + 无表单公开页 + 一键适配 / 自动交付文件
+- Added second creator **JiEDOU 文创定制** from the user-provided Xiaohongshu note: 飞鸟 IP 耳机包 + 滴胶亚克力挂件 + 卡片/标签卡; 紫色棉麻 + 图案刺绣 + 小嘴拼接 + 紫色大圆扣; 滴胶/普通亚克力双面/单面, 透色黑字单面; 卡头+OPP / 标签卡+麻绳 / 背卡+自粘袋; 简单款 300 / 复杂款 500 起; 打样 10–15 / 大货 25–30 个工作日; 全包（耳机包 + 挂扣 + 外包装）; 630 赞 / 556 收藏 / 23 评论; IP 广东.
+- JiEDOU avatar, cover and detail images cropped from the provided screenshot and added to plugin + public assets. Email is an explicitly labelled experimental relay (2803613915@qq.com) until an official one is confirmed.
+- Project 品类 options and auto-inference now cover both creators (碗/杯/碗杯套装/其他陶瓷餐具, 耳机包, 滴胶亚克力挂件, 卡片/标签卡, 耳机包+挂件+卡片, 文创周边定制); fit rules generalized per creator (MOQ 300, lead 25 days, budget evaluated on quote). Below-MOQ and unsupported-category fits are capped to avoid recommending irrelevant work.
+- Simplified "需求直达" gallery now shows both creators (avatar + product directions); both open the public page.
+- Public page rewritten: **no form / no input / no textarea / no select**. It is now a two-creator showcase with production requirements plus a creator delivery-confirmation panel. If opened with a delivery package it shows project, checklist and files; creator can accept (auto-builds and downloads ZIP, postMessage back) or decline.
+- Project delivery flow: upload up to 5 deliverables (images compressed, ~0.9MB pack budget), finish 5-item checklist, view both creator fits, click "一键适配创作者"; no email modal / manual input. Creates pending package and opens creator confirmation page.
+- Creator acceptance auto-delivers files: public page downloads ZIP (manifest + checklist + all uploaded files); plugin receives postMessage and marks "需求匹配已完成 · 交付文件已送达". Fallback buttons: reopen confirmation page, copy package link, "创作者已接受（实验）" (simulates accept + downloads ZIP), "模拟婉拒".
+- Added delivery statuses pending / accepted / declined and reset; project deliverables persisted. Pre-work acceptance gate now shows best-fit creator across both.
+- README, screenshots and public assets updated.
+
 ## 1.45.0 — 2026-12-21
 
 ### 需求直达精简与交付清单 / 创作者适配流程

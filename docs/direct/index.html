@@ -3,467 +3,374 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Magic 的手作碗具 · 需求直达</title>
-  <meta name="description" content="把想做的手作陶瓷碗具需求直接发给 Magic。填写需求卡、查看适配度、直达合作邮箱，无需注册与绑定。">
+  <title>手作 · 文创定制创作者｜项目交付直达</title>
+  <meta name="description" content="不用填写任何需求。DSH 项目完成交付清单后，一键适配手作创作者；创作者接受后，项目交付文件自动打包送达。">
   <link rel="canonical" href="https://MagicMOl.github.io/dsh-org-talent/direct/">
   <style>
-    :root{--bg:#1c1815;--bg-2:#241f1b;--card:#2a2420;--card-2:#322a25;--line:rgba(245,232,218,.13);--line-2:rgba(245,232,218,.24);--ink:#f5ebdf;--muted:#bbaa99;--faint:#8e7d6d;--rose:#d9a39c;--rose-deep:#bd8078;--cream:#f2e6d7;--good:#9ebf9d;--warn:#e0bd83;--bad:#e0a095;--radius:22px}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Songti SC','Noto Serif SC','Source Han Serif SC',Georgia,'Times New Roman',serif;line-height:1.65;-webkit-font-smoothing:antialiased}
-    body:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 500px at 82% -8%,rgba(217,163,156,.16),transparent 65%),radial-gradient(700px 500px at -5% 30%,rgba(169,132,104,.11),transparent 60%)}
-    a{color:inherit}button,input,select,textarea{font:inherit}button{cursor:pointer}a{text-decoration:none}
-    .wrap{width:min(1180px,calc(100% - 44px));margin:0 auto;position:relative;z-index:1}
+    :root{--bg:#191613;--bg2:#211d19;--card:#28221d;--card2:#302823;--line:rgba(245,232,218,.13);--line2:rgba(245,232,218,.24);--ink:#f5ebdf;--muted:#b9a998;--faint:#8f7e6d;--rose:#d9a39c;--lilac:#c3a8df;--cream:#f2e6d7;--good:#9ebf9d;--warn:#e0bd83;--bad:#e0a095}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Songti SC','Noto Serif SC','Source Han Serif SC',Georgia,serif;line-height:1.68;-webkit-font-smoothing:antialiased}
+    body:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(880px 520px at 86% -10%,rgba(217,163,156,.17),transparent 65%),radial-gradient(760px 520px at -8% 32%,rgba(168,142,200,.12),transparent 62%)}
+    .wrap{width:min(1120px,calc(100% - 44px));margin:0 auto;position:relative;z-index:1}
+    a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
     .sans{font-family:'OT Inter','PingFang SC','Microsoft YaHei',ui-sans-serif,sans-serif}
-    .nav{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 0 16px;position:relative;z-index:4}
-    .brand{display:flex;align-items:center;gap:10px;min-width:0}
-    .brand img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line-2)}
-    .brand b{font-family:'OT Inter','PingFang SC',sans-serif;font-size:13px;font-weight:600;letter-spacing:.01em}
-    .brand span{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;line-height:18px;padding:0 7px;border:1px solid var(--line-2);border-radius:999px;color:var(--muted);white-space:nowrap}
-    .nav-links{display:flex;align-items:center;gap:18px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:11px;color:var(--muted)}
-    .nav-links a:hover{color:var(--ink)}.nav-links .mail-link{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid var(--line-2);border-radius:999px;color:var(--ink)}
-    .hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:46px;align-items:center;padding:44px 0 58px}
-    .kicker{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;letter-spacing:.23em;text-transform:uppercase;color:var(--rose);margin:0 0 14px}
-    h1{font-size:clamp(38px,5.3vw,66px);line-height:1.12;letter-spacing:-.035em;font-weight:600;margin:0 0 20px;text-wrap:balance}
+    .nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0 14px}
+    .brand{display:flex;align-items:center;gap:9px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:12px;font-weight:600}
+    .brand i{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--rose),var(--lilac));display:inline-flex;align-items:center;justify-content:center;color:#251c1a;font-style:normal;font-size:13px;font-weight:700}
+    .brand small{font-size:8.5px;font-weight:500;line-height:18px;border:1px solid var(--line2);border-radius:999px;padding:0 7px;color:var(--muted);margin-left:2px}
+    .nav-links{display:flex;align-items:center;gap:17px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:11px;color:var(--muted)}
+    .nav-links a:hover{color:var(--ink)}
+    .hero{padding:44px 0 34px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:42px;align-items:center}
+    .kicker{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--rose);margin:0 0 12px}
+    h1{font-size:clamp(38px,5.2vw,62px);line-height:1.13;letter-spacing:-.035em;font-weight:600;margin:0 0 18px;text-wrap:balance}
     h1 em{font-style:normal;color:var(--rose)}
-    .hero-desc{font-size:15px;line-height:1.95;color:var(--muted);max-width:33em;margin:0 0 22px}
-    .hero-meta{display:flex;flex-wrap:wrap;gap:10px 18px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:11px;color:var(--muted);margin-bottom:26px}
-    .hero-meta b{color:var(--ink);font-weight:600}
-    .hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 19px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--ink);font-family:'OT Inter','PingFang SC',sans-serif;font-size:12px;font-weight:500;transition:.16s}
+    .hero p.lede{font-size:14px;line-height:1.95;color:var(--muted);max-width:35em;margin:0 0 20px}
+    .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+    .meta span{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:25px;padding:0 10px;border:1px solid var(--line2);border-radius:999px;color:var(--muted)}
+    .actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-family:'OT Inter','PingFang SC',sans-serif;font-size:11.5px;font-weight:500;transition:.16s}
     .btn:hover{border-color:var(--rose);background:rgba(217,163,156,.08)}
-    .btn-primary{background:var(--cream);color:#231c18;border-color:transparent}
+    .btn-primary{background:var(--cream);color:#241c18;border-color:transparent}
     .btn-primary:hover{background:#fff6ea;border-color:transparent}
-    .btn-sm{min-height:32px;padding:0 12px;font-size:11px}
+    .btn-sm{min-height:32px;padding:0 13px;font-size:10.5px}
     .btn-ghost{padding:0;border:0;min-height:0;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
     .btn-ghost:hover{background:transparent;color:var(--ink)}
-    .hero-art{position:relative;padding:12px 12px 44px 12px}
-    .hero-art:before{content:'';position:absolute;inset:34px -14px 30px 26px;border:1px solid rgba(217,163,156,.35);border-radius:200px 200px 30px 30px;transform:rotate(3deg)}
-    .hero-img{position:relative;border-radius:180px 180px 26px 26px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);background:#332a25}
-    .hero-img img{display:block;width:100%;height:auto;aspect-ratio:4/4.75;object-fit:cover;object-position:center 40%}
-    .hero-tag{position:absolute;right:-4px;bottom:16px;background:rgba(26,21,18,.84);backdrop-filter:blur(10px);border:1px solid var(--line-2);border-radius:14px;padding:10px 13px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:1.6;color:var(--cream);box-shadow:0 12px 30px rgba(0,0,0,.3)}
-    .hero-tag b{display:block;font-size:11px;font-weight:600}.hero-tag span{color:var(--muted)}
-    .hero-seal{position:absolute;left:-8px;top:72px;width:74px;height:74px;border-radius:50%;background:var(--rose);color:#2a1d19;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'OT Inter','PingFang SC',sans-serif;font-size:8px;letter-spacing:.12em;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:rotate(-8deg)}
-    .hero-seal b{font-size:17px;letter-spacing:0;line-height:1.05;font-weight:700}
-    .strip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 54px;padding:13px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--muted);align-items:center}
-    .strip b{color:var(--ink);font-weight:500}.strip i{font-style:normal;color:var(--faint);margin:0 3px}
-    section{padding:0 0 64px}
-    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
-    .section-head h2{font-size:clamp(26px,3.3vw,38px);line-height:1.25;letter-spacing:-.025em;margin:0;font-weight:600}
-    .section-head p{margin:6px 0 0;color:var(--muted);font-size:12.5px;max-width:42em}
-    .eyebrow{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;letter-spacing:.2em;color:var(--rose);text-transform:uppercase;margin:0 0 8px}
-    .cap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-    .cap{border:1px solid var(--line);border-radius:16px;padding:15px 15px 14px;background:rgba(42,36,32,.45)}
-    .cap span{display:block;font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;color:var(--faint);margin-bottom:5px}
-    .cap b{display:block;font-size:16px;line-height:1.4;font-weight:600;margin-bottom:3px}
-    .cap small{display:block;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:1.65;color:var(--muted)}
-    .works-grid{display:grid;grid-template-columns:1.08fr .92fr .92fr;gap:14px;align-items:start}
-    .work{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card);min-width:0}
-    .work:first-child{grid-row:span 1}
-    .work img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;transition:transform .7s ease}
-    .work:hover img{transform:scale(1.035)}
-    .work figcaption{padding:11px 13px 12px;display:flex;flex-direction:column;gap:2px}
-    .work figcaption b{font-size:12.5px;font-weight:600}
-    .work figcaption span{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--muted);line-height:1.6}
-    .work:nth-child(1) img{aspect-ratio:4/5}
-    .about{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:38px;align-items:start;border-top:1px solid var(--line);padding-top:44px}
-    .about p{color:var(--muted);font-size:13px;line-height:2;margin:0 0 12px}
-    .about blockquote{margin:18px 0 0;padding:16px 18px;border-left:2px solid var(--rose);background:rgba(217,163,156,.06);border-radius:0 12px 12px 0;font-size:14px;line-height:1.9;color:var(--cream)}
-    .about-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .fact{border:1px solid var(--line);border-radius:14px;padding:12px 13px;background:rgba(42,36,32,.38)}
-    .fact span{display:block;font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;color:var(--faint);margin-bottom:3px}.fact b{font-size:12.5px;font-weight:500;line-height:1.5}
-    .commission-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
-    .commission-head h2{font-size:clamp(30px,4vw,46px);line-height:1.18;letter-spacing:-.03em;margin:0;font-weight:600}
-    .commission-head p{font-size:12.5px;color:var(--muted);margin:7px 0 0;max-width:42em}
-    .commission-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
-    .panel{border:1px solid var(--line);border-radius:var(--radius);background:rgba(42,36,32,.66);padding:20px}
-    .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-    .panel-head h3{font-size:18px;line-height:1.35;margin:0;font-weight:600}
-    .panel-head p{margin:3px 0 0;font-size:10.5px;color:var(--muted);font-family:'OT Inter','PingFang SC',sans-serif}
-    .quick{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-    .form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px 10px}
-    .field{display:flex;flex-direction:column;gap:5px;min-width:0}
-    .field.wide{grid-column:1/-1}
-    .form-grid>.field:nth-child(6),.form-grid>.field:nth-child(7){grid-column:span 2}
-    .field label{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--muted)}
-    .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:rgba(28,24,21,.72);color:var(--ink);padding:0 10px;height:37px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:12px;outline:none}
-    .field textarea{height:68px;padding-top:8px;padding-bottom:8px;resize:vertical;line-height:1.6}
-    .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--rose);box-shadow:0 0 0 3px rgba(217,163,156,.1)}
-    .field input::placeholder,.field textarea::placeholder{color:var(--faint)}
-    .field input[type=file]{height:auto;padding:7px;font-size:10px}
-    .err{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--bad)}
-    .checks{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(28,24,21,.4)}
-    .check{display:flex;gap:8px;align-items:flex-start;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.65;color:var(--muted);cursor:pointer}
-    .check input{margin:3px 0 0;accent-color:var(--rose)}
-    .thumbs{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
-    .thumb{position:relative;width:56px;height:56px;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
-    .thumb img{width:100%;height:100%;object-fit:cover}.thumb button{position:absolute;right:2px;top:2px;width:17px;height:17px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:11px;line-height:17px;padding:0}
-    .form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
-    .form-note{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--faint)}
-    .side-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:rgba(42,36,32,.55)}
-    .side-card + .side-card{margin-top:10px}
-    .side-card .eyebrow{margin-bottom:7px}
-    .side-card h3{font-size:16px;line-height:1.4;margin:0 0 8px;font-weight:600}
-    .side-card p{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.75;color:var(--muted);margin:0 0 10px}
-    .mail-box{display:flex;flex-direction:column;gap:3px;padding:10px 11px;border:1px solid rgba(217,163,156,.3);border-radius:11px;background:rgba(217,163,156,.06);margin-bottom:9px}
-    .mail-box span{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;color:var(--faint)}.mail-box a{font-family:'OT Inter','PingFang SC',sans-serif;font-size:13px;font-weight:600;overflow-wrap:anywhere}
-    .steps{display:flex;flex-direction:column;gap:8px}
-    .step{display:flex;gap:8px;align-items:flex-start;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.65;color:var(--muted)}
-    .step b{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(217,163,156,.14);color:var(--rose);font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:600;margin-top:1px}
-    .result{margin-top:16px;border:1px solid rgba(217,163,156,.35);border-radius:18px;background:linear-gradient(180deg,rgba(217,163,156,.09),rgba(42,36,32,.64));padding:18px;display:none}
-    .result.on{display:block;scroll-margin-top:20px}
-    .result-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
-    .result-head h3{font-size:25px;line-height:1.25;margin:0 0 7px;font-weight:600;letter-spacing:-.02em}
-    .chips{display:flex;gap:5px;flex-wrap:wrap}
-    .chip{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:21px;padding:0 8px;border:1px solid var(--line-2);border-radius:999px;color:var(--muted)}
-    .fit{display:flex;align-items:center;gap:11px}
-    .fit-score{font-family:'OT Inter','PingFang SC',sans-serif;display:flex;align-items:baseline;gap:2px}.fit-score b{font-size:44px;line-height:1;letter-spacing:-.04em;font-weight:600}.fit-score small{font-size:10px;color:var(--faint)}
-    .fit-label{font-family:'OT Inter','PingFang SC',sans-serif;display:flex;flex-direction:column;gap:2px;font-size:9px;color:var(--faint)}.fit-label span{font-size:12px;font-weight:600;color:var(--good)}.fit[data-level=fair] .fit-label span{color:var(--warn)}.fit[data-level=weak] .fit-label span{color:var(--bad)}
-    .fit-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
-    .fit-box{border:1px solid var(--line);border-radius:12px;padding:10px 11px;background:rgba(28,24,21,.4)}
-    .fit-box b{display:block;font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;color:var(--muted);margin-bottom:5px;font-weight:500}
-    .fit-box ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
-    .fit-box li{position:relative;padding-left:13px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.65;color:var(--muted)}
-    .fit-box li:before{content:'✓';position:absolute;left:0;color:var(--good);font-size:9px}.fit-box.risk li:before{content:'!';color:var(--warn);font-weight:700}
-    .result-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:11px}
-    .card{border:1px solid var(--line);border-radius:13px;padding:12px 13px;background:rgba(28,24,21,.55);font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;color:var(--muted);line-height:1.75}
-    .card-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:8px}.card-top b{color:var(--ink);font-size:12px}.card-top span{font-size:9.5px;color:var(--faint)}
-    .card-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card-cols span{display:block;font-size:9px;color:var(--faint)}.card-cols p{margin:1px 0 6px;color:var(--muted);overflow-wrap:anywhere}
-    .card-imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.card-imgs img{width:62px;height:62px;border-radius:7px;object-fit:cover;border:1px solid var(--line)}
-    .send-note{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:1.75;color:var(--faint);margin:11px 0 0}
-    .ledger{margin-top:16px}
-    .ledger-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:9px}
-    .ledger-head h3{font-size:14px;margin:0;font-weight:600}.ledger-head p{margin:2px 0 0;font-size:10px;color:var(--faint);font-family:'OT Inter','PingFang SC',sans-serif}
-    .ledger-empty{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;color:var(--faint);padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
-    .record{border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:7px;background:rgba(28,24,21,.45)}
-    .record-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .record-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.record-title b{font-size:12px;font-weight:600}
-    .record-meta{display:flex;flex-wrap:wrap;gap:8px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;color:var(--faint);margin-top:4px}
-    .record-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px}
-    .record-tools select{height:29px;background:rgba(28,24,21,.72);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:10px;padding:0 5px}
-    .linkbtn{background:none;border:0;padding:0;color:var(--muted);font-size:10px;text-decoration:underline;text-underline-offset:3px}.linkbtn:hover{color:var(--ink)}
-    .contact-band{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;border:1px solid var(--line-2);border-radius:22px;padding:24px 26px;background:linear-gradient(135deg,rgba(217,163,156,.1),rgba(42,36,32,.5));margin:0 0 42px}
-    .contact-band h2{font-size:clamp(22px,2.7vw,32px);line-height:1.3;margin:0 0 5px;font-weight:600}.contact-band p{margin:0;color:var(--muted);font-size:11px;font-family:'OT Inter','PingFang SC',sans-serif}
-    footer{border-top:1px solid var(--line);padding:20px 0 34px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:1.85;color:var(--faint)}
-    footer a{text-decoration:underline;text-underline-offset:3px}footer p{margin:0 0 4px}
-    .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,14px);z-index:30;background:var(--cream);color:#221b17;border-radius:999px;padding:9px 16px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:11px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100% - 28px);text-align:center}
+    .hero-art{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:end;padding:8px}
+    .hero-art figure{margin:0;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card);box-shadow:0 24px 60px rgba(0,0,0,.38)}
+    .hero-art figure:first-child{border-radius:110px 110px 20px 20px}
+    .hero-art figure:last-child{margin-bottom:24px}
+    .hero-art img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+    .hero-art figcaption{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;line-height:15px;color:var(--muted);padding:8px 10px}
+    .hero-stamp{position:absolute;left:-8px;bottom:44px;background:rgba(24,20,17,.86);border:1px solid var(--line2);backdrop-filter:blur(10px);border-radius:13px;padding:9px 11px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;line-height:1.6;color:var(--cream);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+    .hero-stamp b{display:block;font-size:10.5px;color:var(--rose)}
+    section{padding:0 0 44px}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+    .section-head h2{font-size:clamp(24px,3vw,34px);line-height:1.25;letter-spacing:-.02em;margin:0;font-weight:600}
+    .section-head p{margin:4px 0 0;font-size:11.5px;color:var(--muted);max-width:44em}
+    .eyebrow{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;letter-spacing:.19em;color:var(--rose);text-transform:uppercase;margin:0 0 7px}
+
+    /* delivery acceptance */
+    .delivery{border:1px solid var(--line2);border-radius:22px;background:linear-gradient(140deg,rgba(217,163,156,.12),rgba(42,36,32,.62));padding:20px 22px;position:relative;overflow:hidden}
+    .delivery:before{content:'';position:absolute;inset:auto -60px -90px auto;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(195,168,223,.15),transparent 65%);pointer-events:none}
+    .delivery-empty{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    .delivery-empty h2{font-size:24px;line-height:1.3;margin:0 0 6px;font-weight:600}
+    .delivery-empty p{font-family:'OT Inter','PingFang SC',sans-serif;font-size:11px;line-height:1.8;color:var(--muted);margin:0;max-width:55em}
+    .delivery-empty-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none}
+    .delivery-empty-right small{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;color:var(--faint);max-width:210px;text-align:right;line-height:1.6}
+    .delivery-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+    .delivery-head .kicker{margin-bottom:4px;color:var(--lilac)}
+    .delivery-head h2{font-size:26px;line-height:1.25;margin:0;font-weight:600}
+    .delivery-head p{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;color:var(--muted);margin:5px 0 0}
+    .delivery-creator{display:flex;align-items:center;gap:9px;padding:8px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(28,24,21,.55);font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--muted)}
+    .delivery-creator img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line2)}
+    .delivery-creator b{display:block;font-size:11px;color:var(--ink)}
+    .delivery-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;margin-bottom:12px}
+    .dbox{border:1px solid var(--line);border-radius:14px;background:rgba(28,24,21,.48);padding:12px 13px;min-width:0}
+    .dbox h3{font-size:15px;line-height:1.35;margin:0 0 4px;font-weight:600}
+    .dbox p{font-family:'OT INTER','PingFang SC',sans-serif;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.75;color:var(--muted);margin:0 0 8px}
+    .dchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+    .dchip{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;line-height:21px;padding:0 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);white-space:nowrap}
+    .dchip.good{color:var(--good);border-color:rgba(158,191,157,.3);background:rgba(158,191,157,.08)}
+    .checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+    .checklist li{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.65;color:var(--muted);padding-left:17px;position:relative}
+    .checklist li:before{content:'✓';position:absolute;left:0;top:0;color:var(--good);font-size:10px}
+    .files{display:flex;flex-direction:column;gap:5px}
+    .file{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(42,36,32,.5);font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--muted)}
+    .file b{font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    .file small{flex:none;color:var(--faint);font-size:9px}
+    .file-empty{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--faint);margin:0}
+    .delivery-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .delivery-note{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;line-height:1.7;color:var(--faint);margin:8px 0 0}
+    .decision{border:1px solid rgba(158,191,157,.32);border-radius:14px;background:rgba(158,191,157,.08);padding:13px 14px;display:flex;align-items:flex-start;gap:10px}
+    .decision-icon{width:30px;height:30px;flex:none;border-radius:50%;background:var(--good);color:#1e201c;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+    .decision b{display:block;font-size:14px;margin-bottom:2px}
+    .decision p{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.7;color:var(--muted);margin:0 0 8px}
+    .decision.declined{border-color:rgba(224,189,131,.3);background:rgba(224,189,131,.08)}
+    .decision.declined .decision-icon{background:var(--warn);color:#251c18}
+
+    /* creators */
+    .creator{border:1px solid var(--line);border-radius:24px;background:rgba(40,34,29,.62);overflow:hidden;margin-bottom:16px}
+    .creator-top{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:0;align-items:stretch}
+    .creator-gallery{display:grid;grid-template-columns:1.25fr .75fr;gap:6px;padding:10px;background:rgba(28,24,21,.45)}
+    .creator-gallery figure{margin:0;border-radius:16px;overflow:hidden;background:var(--card2);border:1px solid var(--line);display:flex;flex-direction:column}
+    .creator-gallery figure:first-child{grid-row:span 1}
+    .creator-gallery img{display:block;width:100%;height:100%;object-fit:cover;flex:1;min-height:210px}
+    .creator-gallery figcaption{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;line-height:1.6;color:var(--muted);padding:7px 9px}
+    .creator-info{padding:20px 20px 16px}
+    .creator-id{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .creator-avatar{width:62px;height:62px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--line2);box-shadow:0 8px 22px rgba(0,0,0,.28)}
+    .creator-avatar.type{object-fit:contain;background:#fff;padding:0}
+    .creator-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .creator-name h3{font-size:25px;line-height:1.2;margin:0;font-weight:650;letter-spacing:-.02em}
+    .creator-name span{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;line-height:19px;padding:0 7px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+    .creator-account{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:1.7;color:var(--faint);margin:3px 0 0}
+    .creator-bio{font-size:12px;line-height:1.85;color:var(--muted);margin:0 0 10px}
+    .creator-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:11px}
+    .creator-tags span{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;line-height:20px;padding:0 7px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:rgba(28,24,21,.4)}
+    .creator-facts{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;border-top:1px solid var(--line);padding-top:10px}
+    .creator-facts div{min-width:0}
+    .creator-facts span{display:block;font-family:'OT Inter','PingFang SC',sans-serif;font-size:8.5px;line-height:1.5;color:var(--faint);margin-bottom:1px}
+    .creator-facts b{display:block;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;line-height:1.65;font-weight:500;color:var(--ink);font-family:'OT Inter','PingFang SC',sans-serif}
+    .creator-contact{margin-top:10px;padding:8px 10px;border:1px solid rgba(217,163,156,.28);border-radius:10px;background:rgba(217,163,156,.06);font-family:'OT Inter','PingFang SC',sans-serif;font-size:10px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .creator-contact b{color:var(--ink);font-weight:600}
+    .creator-contact small{font-size:8.5px;color:var(--faint);flex-basis:100%;line-height:1.6}
+    .creator-req{padding:16px 20px 18px;border-top:1px solid var(--line);background:rgba(28,24,21,.34)}
+    .creator-req-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    .creator-req-head h4{font-size:14px;line-height:1.4;margin:0;font-weight:600}
+    .creator-req-head small{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;color:var(--faint)}
+    .creator-req ol{margin:0;padding-left:18px;display:grid;grid-template-columns:1fr 1fr;gap:5px 20px}
+    .creator-req li{font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;line-height:1.75;color:var(--muted);padding-left:2px}
+    .creator-req li b{color:var(--ink);font-weight:500}
+    .creator.alt .creator-gallery{background:rgba(195,168,223,.06)}
+    .creator.alt .kicker{color:var(--lilac)}
+    .creator.alt .creator-name h3{letter-spacing:-.01em}
+
+    /* how it works */
+    .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .step{border:1px solid var(--line);border-radius:15px;padding:13px 14px;background:rgba(42,36,32,.42);min-width:0}
+    .step b{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:50%;background:rgba(217,163,156,.13);color:var(--rose);font-family:'OT Inter','PingFang SC',sans-serif;font-size:9px;font-weight:600;margin-bottom:7px}
+    .step h4{font-size:13px;margin:0 0 3px;font-weight:600}
+    .step p{font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;line-height:1.7;color:var(--muted);margin:0}
+    footer{border-top:1px solid var(--line);padding:19px 0 32px;font-family:'OT Inter','PingFang SC',sans-serif;font-size:9.5px;line-height:1.85;color:var(--faint)}
+    footer p{margin:0 0 4px}footer a{text-decoration:underline;text-underline-offset:3px}
+    .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);z-index:30;padding:9px 15px;border-radius:999px;background:var(--cream);color:#241c18;font-family:'OT Inter','PingFang SC',sans-serif;font-size:10.5px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 10px 28px rgba(0,0,0,.35);max-width:calc(100% - 28px);text-align:center}
     .toast.on{opacity:1;transform:translate(-50%,0)}
-    @media(max-width:980px){.hero{grid-template-columns:1fr;gap:28px;padding-top:24px}.hero-art{max-width:480px;margin:0 auto}.about{grid-template-columns:1fr;gap:20px}.commission-grid{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side-card+.side-card{margin-top:0}.cap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.works-grid{grid-template-columns:1fr 1fr}.works-grid .work:first-child{grid-column:1/-1}.works-grid .work:first-child img{aspect-ratio:16/10}}
-    @media(max-width:640px){.wrap{width:calc(100% - 28px)}.nav-links a:not(.mail-link){display:none}.hero{padding-bottom:34px}.hero-art{padding:6px 6px 36px}.hero-seal{left:-4px;top:28px;width:64px;height:64px}.hero-tag{right:0;bottom:4px}.form-grid{grid-template-columns:1fr 1fr}.form-grid>.field:nth-child(6),.form-grid>.field:nth-child(7){grid-column:span 1}.side{grid-template-columns:1fr}.fit-grid,.card-cols{grid-template-columns:1fr}.cap-grid{grid-template-columns:1fr 1fr}.contact-band{padding:20px}.section-head{margin-bottom:16px}section{padding-bottom:44px}}
+    @media(max-width:960px){.hero{grid-template-columns:1fr;gap:22px;padding-top:22px}.hero-art{max-width:520px}.creator-top{grid-template-columns:1fr}.creator-req ol{grid-template-columns:1fr}.delivery-body{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:600px){.wrap{width:calc(100% - 28px)}.nav-links{gap:11px}.nav-links a:nth-child(2){display:none}.creator-gallery{grid-template-columns:1fr 1fr}.creator-gallery img{min-height:150px}.creator-info{padding:15px 14px}.creator-req{padding:13px 14px}.creator-facts{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.delivery{padding:16px}.delivery-empty-right{align-items:flex-start}.delivery-empty-right small{text-align:left}.hero-art figure:last-child{margin-bottom:0}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
 <body>
   <header class="wrap nav">
-    <a class="brand" href="#top" aria-label="Magic 的手作碗具 首页"><img src="assets/magic-avatar.jpg" alt="Magic 头像"><b>Magic 的手作碗具</b><span>实验 01</span></a>
+    <a class="brand" href="#top"><i>手</i>手作 · 文创定制创作者<small>实验 01</small></a>
     <nav class="nav-links" aria-label="页面导航">
-      <a href="#works">作品</a><a href="#about">关于手作</a><a href="#commission">需求直达</a>
-      <a class="mail-link" href="mailto:2803613915@qq.com">合作邮箱 ↗</a>
+      <a href="#delivery">交付确认</a><a href="#creators">创作者</a><a href="#how">流程</a>
+      <a href="https://MagicMOl.github.io/dsh-org-talent/">DSH 插件 ↗</a>
     </nav>
   </header>
-  <main>
-    <section class="wrap hero" id="top" style="padding-top:26px;padding-bottom:48px">
+  <main id="top">
+    <section class="wrap hero">
       <div>
-        <p class="kicker">Handmade tableware · by Magic</p>
-        <h1>把一只碗，<br>做成<em>你想要的样子</em>。</h1>
-        <p class="hero-desc">分享喜欢，也认真做碗。这里是 Magic 的手作陶瓷碗具实验店：小批量、可手绘、可选釉色与器型。把需求写清楚，直接发到邮箱。</p>
-        <div class="hero-meta"><span><b>654</b> 粉丝</span><span><b>1.5万</b> 获赞与收藏</span><span><b>广东</b> · 手作陶瓷</span><span><b>24h</b> 内回复</span></div>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#commission">填写定制需求 <span aria-hidden="true">→</span></a>
-          <a class="btn" href="#works">先看作品</a>
-          <a class="btn btn-ghost" href="mailto:2803613915@qq.com">或直接发邮件：2803613915@qq.com</a>
-        </div>
+        <p class="kicker">Direct commission · 项目交付直达</p>
+        <h1>做好的东西，<br>交给<em>合适的人</em>做出来。</h1>
+        <p class="lede">这里<strong>不需要填写任何需求</strong>。在 DSH 项目里完成项目制作与交付清单后，点击「一键适配创作者」；创作者在这里确认接受，项目交付文件会自动打包送达到创作者。</p>
+        <div class="meta"><span>2 位手作创作者</span><span>无需注册 / 无绑定</span><span>接受后自动送达文件</span><span>实验 01 · 2026</span></div>
+        <div class="actions"><a class="btn btn-primary" href="#creators">查看创作者 <span aria-hidden="true">→</span></a><a class="btn" href="#delivery">交付确认</a><a class="btn btn-ghost" href="#how">流程怎么走</a></div>
       </div>
-      <div class="hero-art" aria-label="Magic 手作粉釉碗具系列">
-        <div class="hero-img"><img src="assets/bowls-cover.jpg" alt="粉釉手作碗具系列：把手杯、浅碗、杯碟与餐桌小物"></div>
-        <div class="hero-seal"><b>手作</b>小批量<br>陶瓷碗具</div>
-        <div class="hero-tag"><b>实验期 · 仅 1 位创作者</b><span>无需注册 / 无需绑定 · 需求直达邮箱</span></div>
+      <div class="hero-art" aria-label="手作创作者作品">
+        <figure><img src="assets/bowls-cover.jpg" alt="Magic 的粉釉手作碗具"><figcaption>Magic · 手作陶瓷碗具</figcaption></figure>
+        <figure><img src="assets/jiedou-cover.jpg" alt="JiEDOU 飞鸟 IP 耳机包与亚克力挂件"><figcaption>JiEDOU · 文创定制</figcaption></figure>
+        <div class="hero-stamp"><b>先做出来，再交给手作人。</b>项目交付清单 → 一键适配 → 创作者接受 → 自动送达</div>
       </div>
     </section>
 
-    <div class="wrap strip" aria-label="手作信息">
-      <span><b>擅长</b> 手作陶瓷碗 / 杯 / 碗杯套装</span><i>·</i><span><b>起订</b> 4 件起</span><i>·</i><span><b>参考</b> ¥120–480 / 件</span><i>·</i><span><b>周期</b> 21–35 天</span><i>·</i><span><b>打样</b> 约 7 天</span><i>·</i><span><b>发货</b> 全国 · 易碎品加固</span>
-    </div>
-
-    <section class="wrap" id="about">
-      <div class="about">
-        <div>
-          <p class="eyebrow">About the maker</p>
-          <h2 style="font-size:clamp(26px,3.2vw,36px);line-height:1.25;margin:0 0 14px;font-weight:600">认真做碗，<br>也认真听你的想法。</h2>
-          <p>我是 Magic，在广东做手作陶瓷碗具。喜欢柔和的粉釉、带一点手绘的花果，也喜欢有把手的日常器皿。不是工厂大货，是小批次、慢慢做。</p>
-          <p>你可以带着一张图、一个故事，或者只是「想送朋友一套碗」的念头来。把品类、数量、预算和期望交期写清楚，我会在 24 小时内回复能不能做、怎么报价和排期。</p>
-          <blockquote>“先沟通，再打样；确认了，再开窑。”<br>—— 每一批碗的器型、釉色和手绘细节，都从一次认真对话开始。</blockquote>
-        </div>
-        <div class="about-facts">
-          <div class="fact"><span>创作者</span><b>Magic · 小红书号 6290089134</b></div>
-          <div class="fact"><span>IP 属地</span><b>广东</b></div>
-          <div class="fact"><span>擅长品类</span><b>碗 / 杯 / 碗杯套装 / 其他陶瓷餐具</b></div>
-          <div class="fact"><span>定制方向</span><b>手绘图案 · 釉色 · 器型 · 礼盒</b></div>
-          <div class="fact"><span>参考起订</span><b>4 件起 · 常规上限 200 件</b></div>
-          <div class="fact"><span>参考价格</span><b>¥120–480 / 件</b></div>
-          <div class="fact"><span>制作周期</span><b>21–35 天（窑烧受天气影响）</b></div>
-          <div class="fact"><span>打样与回复</span><b>约 7 天打样 · 24 小时内回复</b></div>
-          <div class="fact"><span>当前产能</span><b>每月 1–2 批小批量</b></div>
-          <div class="fact"><span>发货</span><b>全国发货 · 易碎品加固包装</b></div>
-        </div>
-      </div>
+    <section class="wrap" id="delivery">
+      <div class="delivery" id="deliveryPanel" aria-live="polite"></div>
     </section>
 
-    <section class="wrap" id="works">
-      <div class="section-head">
-        <div><p class="eyebrow">Selected works</p><h2>先看看，最近做的碗。</h2><p>来自 Magic 的小红书主页「Magic」——粉釉、手绘、把手杯与餐桌小物。参考作品，不是固定 SKU，可按你的想法调整。</p></div>
-      </div>
-      <div class="works-grid">
-        <figure class="work" style="margin:0"><img src="assets/bowls-cover.jpg" alt="粉釉手作碗具系列"><figcaption><b>粉釉手作碗具系列</b><span>手作拉坯 · 柔粉釉色 · 餐桌日常</span></figcaption></figure>
-        <figure class="work" style="margin:0"><img src="assets/bowls-cups.jpg" alt="釉下彩杯碟组"><figcaption><b>釉下彩杯碟组</b><span>手绘花果 · 杯碟成套 · 可配礼盒</span></figcaption></figure>
-        <figure class="work" style="margin:0"><img src="assets/bowls-tray.jpg" alt="粉釉浅碗与把手碗"><figcaption><b>粉釉浅碗与把手碗</b><span>器型圆润 · 把手细节 · 小批量定制</span></figcaption></figure>
-      </div>
-    </section>
+    <section class="wrap" id="creators">
+      <div class="section-head"><div><p class="eyebrow">Two makers · 本期创作者</p><h2>两位手作 / 文创定制创作者。</h2><p>一位做手作陶瓷碗具，一位做 IP 周边来图定制。你的项目品类和交付要求会决定推荐谁；下列制作要求来自各自的作品与主页信息。</p></div></div>
 
-    <section class="wrap" id="commission">
-      <div class="commission-head">
-        <div><p class="eyebrow">Direct commission · 需求直达</p><h2>把需求写清楚，直接发给我。</h2><p>不用注册，不用绑定。填完需求单，会先得到一个透明的「适配度」；确认后一键打开邮件，收件人就是 Magic 的合作邮箱。</p></div>
-        <a class="btn btn-sm" href="#commission" onclick="fillExample();return false;">填入示例需求</a>
-      </div>
-      <div class="commission-grid">
-        <div class="panel">
-          <div class="panel-head">
-            <div><h3>定制需求单</h3><p>带 * 必填 · 生成需求卡只保存在你的浏览器；发送动作由你确认。</p></div>
+      <article class="creator" id="magic">
+        <div class="creator-top">
+          <div class="creator-gallery">
+            <figure><img src="assets/bowls-cover.jpg" alt="Magic 粉釉手作碗具系列"><figcaption>粉釉手作碗具系列 · 手作拉坯 / 柔粉釉色</figcaption></figure>
+            <figure><img src="assets/bowls-cups.jpg" alt="釉下彩杯碟组"><figcaption>釉下彩杯碟组 · 手绘花果</figcaption></figure>
           </div>
-          <form id="demandForm" novalidate>
-            <div class="form-grid">
-              <div class="field wide"><label for="title">需求标题 *</label><input id="title" maxlength="120" placeholder="例如：文学大家的四季碗 · 30 件"><span class="err" id="err-title"></span></div>
-              <div class="field"><label for="category">品类 *</label><select id="category"><option>碗</option><option>杯</option><option>碗杯套装</option><option>其他陶瓷餐具</option><option>其他品类</option></select></div>
-              <div class="field"><label for="usage">用途</label><select id="usage"><option>自用</option><option>送礼</option><option>婚礼伴手礼</option><option>企业礼品</option><option>品牌联名</option><option>其他</option></select></div>
-              <div class="field"><label for="quantity">数量（件）*</label><input id="quantity" type="number" min="1" max="9999" value="20"><span class="err" id="err-quantity"></span></div>
-              <div class="field"><label for="budget">预算（元 / 件）*</label><input id="budget" type="number" min="1" max="999999" value="180"><span class="err" id="err-budget"></span></div>
-              <div class="field"><label for="deadline">期望交期 *</label><input id="deadline" type="date"><span class="err" id="err-deadline"></span></div>
-              <div class="field"><label for="sample">打样</label><select id="sample"><option value="yes">需要，先看打样</option><option value="talk">先沟通再定</option><option value="no">不需要，直接大货</option></select></div>
-              <div class="field wide"><label for="custom">定制要求</label><textarea id="custom" placeholder="手绘 / 釉色 / 器型 / 文字 / 礼盒 / 是否来图定制"></textarea></div>
-              <div class="field wide"><label for="refLink">作品 / 参考链接</label><input id="refLink" placeholder="小红书 / 网盘 / 作品集链接（可选）"></div>
-              <div class="field wide"><label for="story">品牌 / 背景说明</label><textarea id="story" placeholder="为什么做、送给谁、希望传达什么（可选）"></textarea></div>
-              <div class="field wide"><label for="refImages">参考作品（最多 3 张，自动压缩）</label><input id="refImages" type="file" accept="image/*" multiple><div class="thumbs" id="thumbs"></div></div>
-              <div class="field wide"><label for="email">回邮邮箱 *</label><input id="email" type="email" placeholder="MagIc 会回复到这个邮箱，例如 name@example.com"><span class="err" id="err-email"></span></div>
-              <div class="checks">
-                <label class="check"><input type="checkbox" id="consentIp"><span>我确认已拥有或获得授权使用提交的作品 / 参考图，并同意仅用于本次定制沟通。</span></label><span class="err" id="err-consentIp"></span>
-                <label class="check"><input type="checkbox" id="consentShare"><span>我同意生成需求卡后，将需求信息与参考作品展示给 Magic，并由我本人确认发送邮件（无账号、无绑定）。</span></label><span class="err" id="err-consentShare"></span>
-              </div>
+          <div class="creator-info">
+            <div class="creator-id">
+              <img class="creator-avatar" src="assets/magic-avatar.jpg" alt="Magic 头像">
+              <div><div class="creator-name"><h3>Magic</h3><span>手作陶瓷碗具</span></div><div class="creator-account">小红书号 6290089134 · IP 属地 广东 · 62 关注 / 654 粉丝 / 1.5万 获赞与收藏</div></div>
             </div>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit">生成需求卡并评估适配度 <span aria-hidden="true">→</span></button>
-              <span class="form-note">生成后可一键打开邮件 / 复制需求卡 / 下载 .eml（含参考图）</span>
+            <p class="creator-bio">分享喜欢，欢迎关注。认真做碗，也帮你把喜欢的器物做出来。手作陶瓷碗具、杯与餐桌小物，小批量定制。</p>
+            <div class="creator-tags"><span>手作陶瓷碗</span><span>釉色定制</span><span>手绘图案</span><span>小批量</span><span>礼盒定制</span></div>
+            <div class="creator-facts">
+              <div><span>擅长品类</span><b>碗 / 杯 / 碗杯套装 / 其他陶瓷餐具</b></div>
+              <div><span>常规起订</span><b>4 件起 · 小批量上限 200 件</b></div>
+              <div><span>参考价格</span><b>¥120–480 / 件</b></div>
+              <div><span>制作周期</span><b>21–35 天</b></div>
+              <div><span>打样 / 回复</span><b>约 7 天打样 · 24 小时内回复</b></div>
+              <div><span>产能 / 发货</span><b>每月 1–2 批 · 全国发货加固</b></div>
             </div>
-          </form>
-          <div class="result" id="result" tabindex="-1"></div>
-          <div class="ledger" id="ledger">
-            <div class="ledger-head"><div><h3>我的需求记录</h3><p>只保存在当前浏览器；可更新状态、再次打开邮件或导出 CSV。</p></div><div class="quick"><button class="linkbtn" type="button" id="exportLedger">导出记录 CSV</button></div></div>
-            <div id="ledgerList"></div>
+            <div class="creator-contact"><span>合作邮箱：<b><a href="mailto:2803613915@qq.com">2803613915@qq.com</a></b></span><small>参考价格与能力为实验初始配置；最终报价、排期与打样以 Magic 邮件确认为准。</small></div>
           </div>
         </div>
-        <aside class="side" aria-label="送达方式与联系方式">
-          <div class="side-card">
-            <p class="eyebrow">Direct to Magic</p>
-            <h3>需求会直接到<br>Magic 的邮箱。</h3>
-            <div class="mail-box"><span>合作邮箱</span><a href="mailto:2803613915@qq.com">2803613915@qq.com</a></div>
-            <button class="btn btn-sm" type="button" id="copyEmail">复制邮箱</button>
-            <p style="margin-top:10px">无需注册、无需绑定；不代发、不收款、不做交易担保。发送前请确认收件人和内容。</p>
+        <div class="creator-req"><div class="creator-req-head"><h4>制作要求</h4><small>来自 Magic 的手作碗具店铺实验配置</small></div>
+          <ol>
+            <li><b>品类：</b>碗 / 杯 / 碗杯套装 / 其他陶瓷餐具。</li>
+            <li><b>工艺：</b>手作拉坯、柔粉釉色、手绘图案、礼盒。</li>
+            <li><b>定制：</b>可按参考图与想法调整器型、釉色、手绘与包装。</li>
+            <li><b>数量与预算：</b>4–200 件小批量；参考 ¥120–480 / 件。</li>
+            <li><b>周期：</b>21–35 天；打样约 7 天；发货全国、易碎品加固。</li>
+            <li><b>适配：</b>品类 40 / 数量 15 / 预算 20 / 交期 15 / 定制 10 分。</li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="creator alt" id="jiedou">
+        <div class="creator-top">
+          <div class="creator-gallery">
+            <figure><img src="assets/jiedou-cover.jpg" alt="JiEDOU 飞鸟 IP 定制：客户来图与我们做的"><figcaption>飞鸟 · 客户来图 &amp; 我们做出</figcaption></figure>
+            <figure><img src="assets/jiedou-detail.jpg" alt="飞鸟耳机包细节"><figcaption>紫色棉麻 · 刺绣 · 大圆扣</figcaption></figure>
           </div>
-          <div class="side-card">
-            <p class="eyebrow">How it works</p>
-            <div class="steps">
-              <div class="step"><b>1</b><span>填写需求与参考作品，生成需求卡。</span></div>
-              <div class="step"><b>2</b><span>查看与 Magic 当前能力的适配度和待确认项。</span></div>
-              <div class="step"><b>3</b><span>一键打开邮件或复制需求卡；发送后 Magic 会在 24 小时内回复。</span></div>
-              <div class="step"><b>4</b><span>报价、打样、排期与付款，由你和 Magic 通过邮件直接确认。</span></div>
+          <div class="creator-info">
+            <div class="creator-id">
+              <img class="creator-avatar type" src="assets/jiedou-avatar.jpg" alt="JiEDOU 头像">
+              <div><div class="creator-name"><h3>JiEDOU</h3><span>文创定制 · 来图</span></div><div class="creator-account">小红书：JiEDOU文创定制【私信不回】 · IP 属地 广东 · 12-05 · 630 赞 / 556 收藏 / 23 评论</div></div>
             </div>
+            <p class="creator-bio">专注 IP 周边与礼品定制：耳机包、滴胶亚克力挂件、卡片与标签卡。来图定制，全包交付。</p>
+            <div class="creator-tags"><span>文创定制</span><span>周边定制</span><span>礼品定制</span><span>活动礼品定制</span><span>公司礼品定制</span><span>IP周边</span><span>应援周边</span></div>
+            <div class="creator-facts">
+              <div><span>擅长品类</span><b>耳机包 / 滴胶亚克力挂件 / 卡片 / 标签卡</b></div>
+              <div><span>定制数量</span><b>简单款 300 个 / 复杂款 500 个起</b></div>
+              <div><span>整体货期</span><b>打样 10–15 个工作日 / 大货 25–30 个工作日</b></div>
+              <div><span>定制模式</span><b>全包（耳机包 + 挂扣 + 外包装）</b></div>
+              <div><span>价格</span><b>按图案与工艺评估，以打样报价为准</b></div>
+              <div><span>来源 / 合作</span><b>小红书 @JiEDOU文创定制【私信不回】</b></div>
+            </div>
+            <div class="creator-contact"><span>实验代收邮箱：<b><a href="mailto:2803613915@qq.com">2803613915@qq.com</a></b></span><small>来自飞鸟 IP 客定笔记；图片与制作要求来自该笔记。该邮箱为实验代收邮箱，正式发布前需替换为 JiEDOU 确认的官方邮箱。</small></div>
           </div>
-          <div class="side-card">
-            <p class="eyebrow">Experiment note</p>
-            <p style="margin:0">实验期仅开放 Magic 一位创作者。适配度按当前店铺能力规则计算，不代表最终报价或接单承诺；最终以 Magic 确认的邮件为准。</p>
-          </div>
-        </aside>
-      </div>
+        </div>
+        <div class="creator-req"><div class="creator-req-head"><h4>制作要求 · 飞鸟 IP 客定</h4><small>整合自小红书笔记：客定｜飞鸟 · 客户来图 &amp; 我们做出</small></div>
+          <ol>
+            <li><b>定制内容：</b>耳机包 + 滴胶亚克力挂件 + 卡片 + 标签卡。</li>
+            <li><b>耳机包：</b>不同面料和工艺可选，来图定制；飞鸟采用紫色棉麻面料 + 图案刺绣 + 小嘴巴单独拼接，搭配紫色大圆扣；既是耳机包也是挂件。</li>
+            <li><b>滴胶亚克力挂件：</b>可定制滴胶 / 普通亚克力，双面 / 单面；飞鸟滴胶亚克力做的是双面做法，文字滴胶亚克力 “Flee as a bird to your mountains” 为透色黑字单面做法。</li>
+            <li><b>卡片 + 标签卡：</b>可定制外包装（卡头 + OPP 透明袋 / 标签卡 + 麻绳 / 背卡 + 自粘袋）。</li>
+            <li><b>定制数量：</b>简单款 300 个 / 复杂款 500 个起（根据图案评估）。</li>
+            <li><b>整体货期：</b>打样 10–15 个工作日 / 大货 25–30 个工作日；定制模式为全包。</li>
+          </ol>
+        </div>
+      </article>
     </section>
 
-    <div class="wrap">
-      <div class="contact-band">
-        <div><p class="eyebrow">Say hello</p><h2>有想法，也可以直接写邮件。</h2><p>把品类、数量、预算、交期和参考图发到合作邮箱，Magic 会直接回复你。</p></div>
-        <div class="hero-actions"><a class="btn btn-primary" href="mailto:2803613915@qq.com?subject=%E3%80%90%E6%89%8B%E4%BD%9C%E7%A2%97%E5%85%B7%E5%AE%9A%E5%88%B6%E5%92%A8%E8%AF%A2%E3%80%91">写邮件给 Magic</a><button class="btn" type="button" id="copyEmail2">复制邮箱</button></div>
+    <section class="wrap" id="how">
+      <div class="section-head"><div><p class="eyebrow">How it works</p><h2>不需要填需求，只需要把东西做出来。</h2><p>整个链路只发生在两个地方：DSH 项目里完成制作；公开页由创作者确认接受。</p></div></div>
+      <div class="steps">
+        <div class="step"><b>1</b><h4>完成项目制作</h4><p>在 DSH 项目完成交付清单，上传项目交付文件（图片 / PDF / 稿包等，最多 5 个）。</p></div>
+        <div class="step"><b>2</b><h4>一键适配创作者</h4><p>项目页按品类、数量、预算、交期和定制要求，自动匹配 Magic 或 JiEDOU；点击一键适配，不需要填写任何信息。</p></div>
+        <div class="step"><b>3</b><h4>创作者接受</h4><p>创作者确认页会随项目交付包打开；创作者点击「接受并接收交付文件」。</p></div>
+        <div class="step"><b>4</b><h4>自动送达并结束</h4><p>接受后自动生成并下载交付包 ZIP；需求匹配完成，本轮流程结束。</p></div>
       </div>
-    </div>
+    </section>
   </main>
   <footer>
     <div class="wrap">
-      <p>Magic 的手作碗具 · 实验 01 · 无注册 / 无绑定 / 需求直达邮箱</p>
-      <p>本页由组织人才匹配「需求直达」实验生成；需求卡在你确认后通过本机邮件客户端发送，不在本页存储或代发。最终报价、排期、打样与交易由双方直接确认。</p>
-      <p><a href="https://MagicMOl.github.io/dsh-org-talent/">组织人才匹配插件</a> · <a href="https://MagicMOl.github.io/dsh-org-talent/direct/">本实验页</a> · 图片来自 Magic 的小红书主页，仅作实验展示。</p>
+      <p>手作 · 文创定制创作者 · 实验 01 · 由组织人才匹配「需求直达」实验生成。本页不提供需求表单，不收集账号，不做绑定。</p>
+      <p>交付包只在你的浏览器中解码与打包；接受后自动下载 ZIP，并通知打开此页的 DSH 项目。需求、报价、打样、付款由需求方与创作者直接确认；平台不代发、不担保、不收款。</p>
+      <p><a href="https://MagicMOl.github.io/dsh-org-talent/">组织人才匹配插件</a> · <a href="https://MagicMOl.github.io/dsh-org-talent/direct/">本实验页</a> · 图片与制作要求来自两位创作者的小红书主页 / 笔记，仅作实验展示。</p>
     </div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script>
   (() => {
     'use strict'
-    const PROFILE = { name: 'Magic', email: '2803613915@qq.com', categories: ['碗', '杯', '碗杯套装', '其他陶瓷餐具'], minQuantity: 4, maxQuantity: 200, priceMin: 120, leadTimeMinDays: 21, sampleDays: 7 }
-    const STATUS = { draft: '需求卡已生成', opened: '已打开邮件', sent: '已发送', replied: '已回复', quoted: '已报价', won: '已成交', closed: '已关闭' }
-    const LEVEL = { strong: '推荐直达', fair: '可沟通', weak: '暂不建议' }
-    const KEY = 'magic-bowls-direct/v1'
-    const state = { images: [], records: [], previewId: '', opened: false }
     const $ = id => document.getElementById(id)
-    const pad = n => String(n).padStart(2, '0')
-    const dateAfter = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) }
     const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
+    const fmtSize = size => size >= 1048576 ? (size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(size / 1024)) + ' KB'
+    const safeName = name => String(name || 'file').replace(/[\\/:*?"<>|]+/g, '-').replace(/^\.+/, '')
     let toastTimer = null
     const toast = message => { const node = $('toast'); node.textContent = message; node.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('on'), 4200) }
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ records: state.records, previewId: state.previewId })) } catch (error) {} }
-    const load = () => { try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && Array.isArray(raw.records)) state.records = raw.records; if (raw && raw.previewId) state.previewId = raw.previewId } catch (error) {} }
+    const state = { packageData: null, decision: '' }
 
-    function readForm() {
-      return {
-        title: $('title').value.trim(), category: $('category').value, usage: $('usage').value,
-        quantity: Number($('quantity').value), budget: Number($('budget').value), deadline: $('deadline').value,
-        sample: $('sample').value, custom: $('custom').value.trim(), refLink: $('refLink').value.trim(), story: $('story').value.trim(),
-        email: $('email').value.trim(), consentIp: $('consentIp').checked, consentShare: $('consentShare').checked, images: state.images.slice(),
+    /* store-only ZIP (UTF-8 names) */
+    const crcTable = (() => { const table = new Uint32Array(256); for (let n = 0; n < 256; n += 1) { let c = n; for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); table[n] = c >>> 0 } return table })()
+    const crc32 = bytes => { let crc = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i += 1) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8); return (crc ^ 0xFFFFFFFF) >>> 0 }
+    function buildZip(entries) {
+      const encoder = new TextEncoder(); const now = new Date()
+      const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31)
+      const dosDate = (((now.getFullYear() - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31)
+      const parts = []; const central = []; let offset = 0
+      for (const entry of entries) {
+        const name = encoder.encode(String(entry.name || 'file')); const data = entry.data instanceof Uint8Array ? entry.data : encoder.encode(String(entry.data || '')); const crc = crc32(data)
+        const local = new Uint8Array(30 + name.length); const lv = new DataView(local.buffer)
+        lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true); local.set(name, 30)
+        parts.push(local, data)
+        const cd = new Uint8Array(46 + name.length); const cv = new DataView(cd.buffer)
+        cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true); cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true); cd.set(name, 46)
+        central.push(cd); offset += local.length + data.length
       }
+      const centralSize = central.reduce((sum, part) => sum + part.length, 0)
+      const eocd = new Uint8Array(22); const ev = new DataView(eocd.buffer)
+      ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true); ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true)
+      return new Blob([...parts, ...central, eocd], { type: 'application/zip' })
     }
-    function validate(data) {
-      const errors = {}
-      if (!data.title) errors.title = '请填写需求标题'
-      if (!Number.isFinite(data.quantity) || data.quantity < 1 || data.quantity > 9999) errors.quantity = '请填写 1–9999 的整数'
-      if (!Number.isFinite(data.budget) || data.budget < 1) errors.budget = '请填写预算'
-      if (!data.deadline) errors.deadline = '请选择期望交期'
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.email = '请填写有效的回邮邮箱'
-      if (!data.consentIp) errors.consentIp = '请确认作品 / IP 授权'
-      if (!data.consentShare) errors.consentShare = '请同意向 Magic 展示需求'
-      return errors
+    function dataUrlBytes(dataUrl) {
+      const m = /^data:([^;,]+)?(;base64)?,(.*)$/.exec(String(dataUrl || ''))
+      if (!m) return new Uint8Array()
+      if (m[2]) { const bin = atob(m[3]); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i); return bytes }
+      return new TextEncoder().encode(decodeURIComponent(m[3]))
     }
-    function fit(data) {
-      let score = 0; let categoryMismatch = false; const reasons = []; const risks = []
-      if (PROFILE.categories.includes(data.category)) { score += 40; reasons.push('品类匹配：擅长 ' + PROFILE.categories.join(' / ')) }
-      else if (/陶瓷|碗|杯|盘|餐具/.test(data.category)) { score += 28; reasons.push('陶瓷餐具方向可沟通：' + data.category) }
-      else { score += 6; categoryMismatch = true; risks.push('品类「' + data.category + '」不在当前陶瓷碗具能力范围，建议先确认') }
-      if (data.quantity >= PROFILE.minQuantity && data.quantity <= PROFILE.maxQuantity) { score += 15; reasons.push('数量 ' + data.quantity + ' 件在 ' + PROFILE.minQuantity + '–' + PROFILE.maxQuantity + ' 件小批量范围') }
-      else if (data.quantity > 0 && data.quantity < PROFILE.minQuantity) { score += 8; risks.push('数量低于常规起订量 ' + PROFILE.minQuantity + ' 件，可先沟通单件/打样') }
-      else if (data.quantity > PROFILE.maxQuantity) { score += 8; risks.push('数量高于常规小批量上限 ' + PROFILE.maxQuantity + ' 件，需确认分批与产能') }
-      else risks.push('请填写数量，便于确认起订量')
-      if (data.budget >= PROFILE.priceMin) { score += 20; reasons.push('预算 ¥' + data.budget + '/件达到参考价 ¥' + PROFILE.priceMin + ' 起') }
-      else if (data.budget >= Math.round(PROFILE.priceMin * 0.68)) { score += 12; risks.push('预算 ¥' + data.budget + '/件略低于参考价 ¥' + PROFILE.priceMin + ' 起，可能需简化工艺或增加数量') }
-      else { score += 4; risks.push('预算 ¥' + data.budget + '/件低于参考区间，可能难以覆盖手作成本') }
-      const deadline = data.deadline ? new Date(data.deadline + 'T23:59:59') : null
-      const days = deadline && !Number.isNaN(deadline.getTime()) ? Math.ceil((deadline.getTime() - Date.now()) / 86400000) : null
-      if (days !== null && days >= PROFILE.leadTimeMinDays) { score += 15; reasons.push('交期约 ' + days + ' 天，满足最短 ' + PROFILE.leadTimeMinDays + ' 天制作周期') }
-      else if (days !== null && days > 0) { score += days >= Math.round(PROFILE.leadTimeMinDays * 0.7) ? 9 : 3; risks.push('交期约 ' + days + ' 天，短于常规 ' + PROFILE.leadTimeMinDays + ' 天，需先确认排期') }
-      else { score += 6; risks.push('交期未填写或已过期，请补充期望收样时间') }
-      if (/金属|木|皮|亚克力|玻璃|塑料|树脂|刺绣|3D|3d|开模|注塑/.test(data.custom)) { score += 2; risks.push('定制描述涉及非陶瓷/开模工艺，Magic 当前以手作陶瓷为主，需另行确认') }
-      else if (data.custom) { score += 10; const dirs = []; if (/手绘/.test(data.custom)) dirs.push('手绘图案'); if (/釉色|颜色|色彩/.test(data.custom)) dirs.push('釉色'); if (/器型|造型|尺寸/.test(data.custom)) dirs.push('器型'); reasons.push('支持定制方向：' + (dirs.join(' / ') || '来图/文字沟通')) }
-      else { score += 10; reasons.push('可先按现有器型与釉色沟通') }
-      if (categoryMismatch) score = Math.min(score, 45)
-      score = Math.max(0, Math.min(100, Math.round(score)))
-      return { score, level: score >= 80 ? 'strong' : score >= 60 ? 'fair' : 'weak', reasons, risks, days }
-    }
-    function buildEmail(record) {
-      const subject = '【手作碗具定制需求】' + record.title + ' · ' + record.quantity + ' 件 · 预算 ¥' + record.budget + '/件'
-      const lines = [PROFILE.name + ' 你好，', '', '我在「Magic 的手作碗具 · 需求直达」看到了你的作品，想咨询一笔定制：', '', '【需求单】' + record.title, '品类：' + record.category, '用途：' + record.usage, '数量：' + record.quantity + ' 件', '预算：¥' + record.budget + ' / 件', '期望交期：' + record.deadline, '是否需要打样：' + (record.sample === 'yes' ? '需要，先看打样' : record.sample === 'no' ? '不需要，直接确认大货' : '先沟通再定'), '定制要求：' + (record.custom || '暂无，先按现有器型/釉色沟通'), record.refLink ? '参考作品/链接：' + record.refLink : null, record.story ? '品牌/背景说明：' + record.story : null, '', '【需求方】', '回邮邮箱：' + record.email, record.images && record.images.length ? '参考作品：' + record.images.length + ' 张，请见随信图片/附件。' : '参考作品：暂未上传，如需可后续补充。', '适配度：' + record.matchScore + '/100（' + LEVEL[record.matchLevel] + '）', record.matchReasons && record.matchReasons.length ? '匹配理由：' + record.matchReasons.join('；') : null, record.matchRisks && record.matchRisks.length ? '待确认：' + record.matchRisks.join('；') : '待确认：最终报价、排期与打样费用', '', '请在方便时回复我是否可以承接、参考报价和排期。谢谢！', '', '——', '本邮件由「Magic 的手作碗具 · 需求直达」实验页生成；回复本邮件即可直接联系我。'].filter(line => line !== null)
-      return { to: PROFILE.email, subject, body: lines.join('\n'), mailto: 'mailto:' + PROFILE.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join('\n')) }
-    }
-    function utf8Base64(text) { const bytes = new TextEncoder().encode(String(text)); let bin = ''; for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]); return btoa(bin) }
-    const wrap64 = value => String(value).replace(/(.{76})/g, '$1\r\n')
-    function buildEml(record) {
-      const email = buildEmail(record); const boundary = '----=_MagicDirect_' + Date.now().toString(36)
-      const lines = ['To: ' + email.to, 'From: ' + (record.email || 'direct@local'), 'Reply-To: ' + (record.email || 'direct@local'), 'Subject: =?UTF-8?B?' + utf8Base64(email.subject) + '?=', 'Date: ' + new Date().toUTCString(), 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="' + boundary + '"', '', 'This is a multi-part message in MIME format.', '--' + boundary, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap64(utf8Base64(email.body))]
-      ;(record.images || []).forEach((image, index) => { const m = /^data:image\/(\w+);base64,(.*)$/.exec(image); if (!m) return; const sub = m[1] === 'jpeg' ? 'jpeg' : m[1]; const ext = sub === 'jpeg' ? 'jpg' : sub; lines.push('--' + boundary, 'Content-Type: image/' + sub + '; name="reference-' + (index + 1) + '.' + ext + '"', 'Content-Transfer-Encoding: base64', 'Content-Disposition: attachment; filename="reference-' + (index + 1) + '.' + ext + '"', '', wrap64(m[2])) })
-      lines.push('--' + boundary + '--'); return lines.join('\r\n')
-    }
-    const download = (blob, name) => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000) }
-    async function copy(text) { try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(String(text)); return true } } catch (error) {} try { const area = document.createElement('textarea'); area.value = String(text); area.style.position = 'fixed'; area.style.left = '-9999px'; document.body.appendChild(area); area.select(); const ok = document.execCommand('copy'); area.remove(); return ok } catch (error) { return false } }
-    function compress(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onerror = () => reject(new Error('read')); reader.onload = () => { const img = new Image(); img.onerror = () => reject(new Error('image')); img.onload = () => { const scale = Math.min(1, 900 / Math.max(img.width || 1, img.height || 1)); const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale)); canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); resolve(canvas.toDataURL('image/jpeg', 0.82)) }; img.src = String(reader.result) }; reader.readAsDataURL(file) }) }
+    function decodePackage(value) { const bin = atob(value); const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(bytes)) }
+    function downloadBlob(blob, filename) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000) }
+    function decisionKey(packageId) { return 'magic-direct-delivery/v1/' + packageId }
+    function saveDecision(decision) { try { localStorage.setItem(decisionKey(state.packageData.packageId), decision) } catch (error) {} }
+    function loadDecision(packageId) { try { return localStorage.getItem(decisionKey(packageId)) || '' } catch (error) { return '' } }
 
-    function renderThumbs() {
-      $('thumbs').innerHTML = state.images.map((img, i) => '<div class="thumb"><img src="' + img + '" alt="参考作品 ' + (i + 1) + '"><button type="button" data-remove="' + i + '" aria-label="移除参考作品">×</button></div>').join('')
+    function buildPackageZip() {
+      const pkg = state.packageData; const project = pkg.project || {}; const creator = pkg.creator || {}; const spec = pkg.makerSpec || {}
+      const lines = ['# 项目交付包', '', '- 项目：' + (project.name || '手作定制项目'), '- 说明：' + (project.goal || '—'), '- 创作者：' + (creator.name || '—') + '（' + (creator.shopName || '') + '）', '- 品类：' + (spec.category || '—'), '- 数量：' + (spec.quantity || '—') + ' 件', '- 预算：¥' + (spec.budget || '—') + ' / 件', '- 期望交期：' + (spec.deadline || '—'), '- 适配度：' + ((pkg.fit && pkg.fit.score) || '—') + '/100', '- 接受时间：' + new Date().toISOString(), '', '## 项目交付清单', ...(project.checklist || []).map((item, i) => (i + 1) + '. ' + (item.done ? '[x]' : '[ ]') + ' ' + item.label), '', '## 交付文件', ...(pkg.deliverables || []).map((file, i) => (i + 1) + '. ' + file.name + '（' + fmtSize(file.size || 0) + '）'), '', '本交付包由组织人才匹配「项目交付清单 → 一键适配创作者」生成。']
+      const entries = [{ name: '00-交付说明.md', data: new TextEncoder().encode(lines.join('\n')) }]
+      for (const file of pkg.deliverables || []) entries.push({ name: '交付文件/' + safeName(file.name), data: dataUrlBytes(file.dataUrl) })
+      return buildZip(entries)
     }
-    function clearErrors() { document.querySelectorAll('.err').forEach(node => { node.textContent = '' }) }
-    function showErrors(errors) { clearErrors(); Object.entries(errors).forEach(([key, message]) => { const node = $('err-' + key); if (node) node.textContent = message }) }
-    function recordById(id) { return state.records.find(item => item.id === id) }
-    function renderResult() {
-      const node = $('result'); const record = recordById(state.previewId)
-      if (!record) { node.classList.remove('on'); return }
-      const email = buildEmail(record); const images = record.images || []
-      node.innerHTML = '<div class="result-head"><div><p class="eyebrow" style="margin-bottom:5px">Demand card · 需求卡</p><h3>' + escapeHtml(record.title) + '</h3><div class="chips"><span class="chip">' + escapeHtml(record.category) + '</span><span class="chip">' + escapeHtml(record.usage || '未填用途') + '</span><span class="chip">' + record.quantity + ' 件</span><span class="chip">¥' + record.budget + '/件</span><span class="chip">交期 ' + escapeHtml(record.deadline) + '</span><span class="chip" id="previewStatus">' + STATUS[record.status] + '</span></div></div><div class="fit" data-level="' + record.matchLevel + '"><div class="fit-score"><b>' + record.matchScore + '</b><small>/100</small></div><div class="fit-label">Magic 适配度<span>' + LEVEL[record.matchLevel] + '</span></div></div></div><div class="fit-grid"><div class="fit-box"><b>匹配理由</b><ul>' + (record.matchReasons.length ? record.matchReasons.map(item => '<li>' + escapeHtml(item) + '</li>').join('') : '<li>已生成，需进一步人工确认</li>') + '</ul></div><div class="fit-box risk"><b>' + (record.matchRisks.length ? '待确认 / 风险' : '风险检查') + '</b><ul>' + (record.matchRisks.length ? record.matchRisks.map(item => '<li>' + escapeHtml(item) + '</li>').join('') : '<li>暂无重大风险，最终以 Magic 确认报价、排期与打样为准</li>') + '</ul></div></div><div class="result-actions"><button class="btn btn-primary btn-sm" type="button" data-action="mail">一键直达 Magic 邮箱</button><button class="btn btn-sm" type="button" data-action="copy">复制需求卡</button><button class="btn btn-sm" type="button" data-action="eml">下载 .eml（含参考图）</button>' + (record.status === 'opened' ? '<button class="btn btn-sm" type="button" data-action="sent">我已完成发送</button>' : '') + '</div><div class="card"><div class="card-top"><b>' + escapeHtml(record.title) + '</b><span>To: ' + escapeHtml(PROFILE.email) + '</span></div><div class="card-cols"><div><span>需求方回邮</span><p>' + escapeHtml(record.email) + '</p><span>品类</span><p>' + escapeHtml(record.category) + '</p><span>数量</span><p>' + record.quantity + ' 件</p><span>预算</span><p>¥' + record.budget + ' / 件</p><span>期望交期</span><p>' + escapeHtml(record.deadline) + '</p><span>打样</span><p>' + (record.sample === 'yes' ? '需要，先看打样' : record.sample === 'no' ? '不需要，直接大货' : '先沟通再定') + '</p></div><div><span>定制要求</span><p>' + escapeHtml(record.custom || '暂无，先按现有器型/釉色沟通') + '</p><span>作品 / 背景</span><p>' + escapeHtml(record.story || '—') + '</p><span>参考作品 / 链接</span><p>' + escapeHtml(record.refLink || (images.length ? images.length + ' 张参考图' : '—')) + '</p></div></div>' + (images.length ? '<div class="card-imgs">' + images.map((img, i) => '<img src="' + img + '" alt="参考作品 ' + (i + 1) + '">').join('') + '</div>' : '') + '</div><p class="send-note">发送说明：点击按钮会打开本机邮件客户端，收件人、主题与需求卡正文已填好，请确认发送；参考图在 .eml 草稿中自动作为附件。发送后可在下方「我的需求记录」更新状态。Magic 的回复会直接发到你的回邮邮箱。</p>'
-      node.classList.add('on')
+    function acceptDelivery() {
+      const pkg = state.packageData; if (!pkg) return
+      try { downloadBlob(buildPackageZip(), safeName(pkg.project && pkg.project.name || '手作项目').slice(0, 40) + '-交付包.zip') } catch (error) { toast('交付包生成失败，请重试。'); return }
+      state.decision = 'accepted'; saveDecision('accepted'); renderDelivery()
+      if (window.opener) { try { window.opener.postMessage({ type: 'ot-delivery-response', packageId: pkg.packageId, accepted: true, at: new Date().toISOString() }, '*') } catch (error) {} }
+      toast('已接受并接收交付文件；如未自动下载，请点击「重新下载交付包」。')
     }
-    function renderLedger() {
-      const list = $('ledgerList')
-      if (!state.records.length) { list.innerHTML = '<div class="ledger-empty">还没有需求记录；生成第一张需求卡后，会出现在这里。</div>'; return }
-      list.innerHTML = state.records.map(record => '<div class="record" data-id="' + escapeHtml(record.id) + '"><div class="record-head"><div><div class="record-title"><b>' + escapeHtml(record.title) + '</b><span class="chip">' + record.matchScore + ' · ' + LEVEL[record.matchLevel] + '</span></div><div class="record-meta"><span>' + escapeHtml(record.category) + ' · ' + record.quantity + ' 件 · ¥' + record.budget + '/件</span><span>交期 ' + escapeHtml(record.deadline) + '</span><span>回邮 ' + escapeHtml(record.email) + '</span></div></div><div class="record-tools"><select data-status="' + escapeHtml(record.id) + '" aria-label="需求状态">' + Object.entries(STATUS).map(([key, label]) => '<option value="' + key + '"' + (record.status === key ? ' selected' : '') + '>' + label + '</option>').join('') + '</select><button class="linkbtn" type="button" data-record-mail="' + escapeHtml(record.id) + '">邮件</button><button class="linkbtn" type="button" data-record-copy="' + escapeHtml(record.id) + '">复制</button><button class="linkbtn" type="button" data-record-delete="' + escapeHtml(record.id) + '">删除</button></div></div></div>').join('')
+    function declineDelivery() {
+      const pkg = state.packageData; if (!pkg) return
+      state.decision = 'declined'; saveDecision('declined'); renderDelivery()
+      if (window.opener) { try { window.opener.postMessage({ type: 'ot-delivery-response', packageId: pkg.packageId, accepted: false, at: new Date().toISOString() }, '*') } catch (error) {} }
+      toast('已婉拒本次适配，需求方会收到状态更新。')
     }
-    function persistStatus(id, status) {
-      const record = recordById(id); if (!record) return
-      record.status = status; record.statusUpdatedAt = new Date().toISOString(); save()
-      if (state.previewId === id) renderResult()
-      renderLedger()
+    function renderDelivery() {
+      const node = $('deliveryPanel'); const pkg = state.packageData
+      if (!pkg) {
+        node.innerHTML = '<div class="delivery-empty"><div><p class="kicker" style="color:var(--lilac);margin-bottom:5px">Delivery confirmation · 交付确认</p><h2>这里不用填写任何需求。</h2><p>在 DSH 项目完成制作与项目交付清单后，点击「一键适配创作者」。项目交付文件会被打包，并随确认页出现在这里；你只需要选择接受或婉拒。</p></div><div class="delivery-empty-right"><a class="btn btn-primary btn-sm" href="#creators">看看两位创作者</a><small>当前没有项目交付包。若新窗口未弹出，请在 DSH 项目中点击「重新打开创作者确认页」或复制交付包链接。</small></div></div>'
+        return
+      }
+      const creator = pkg.creator || {}; const project = pkg.project || {}; const spec = pkg.makerSpec || {}; const fit = pkg.fit || {}; const files = pkg.deliverables || []
+      const creatorAvatar = creator.id === 'jiedou-custom' ? 'assets/jiedou-avatar.jpg' : 'assets/magic-avatar.jpg'
+      if (state.decision === 'accepted') {
+        node.innerHTML = '<div class="delivery-head"><div><p class="kicker">Delivery accepted · 交付已接受</p><h2>已接受并接收项目交付文件。</h2><p>' + escapeHtml(project.name || '') + ' · ' + escapeHtml(creator.name || '') + ' · ' + files.length + ' 个文件</p></div><div class="delivery-creator"><img src="' + creatorAvatar + '" alt=""><div><b>' + escapeHtml(creator.name || '') + '</b>' + escapeHtml(creator.shopName || '') + '</div></div></div><div class="decision"><span class="decision-icon">✓</span><div><b>需求匹配完成</b><p>交付包 ZIP 已自动下载' + (files.length ? '（含 ' + files.length + ' 个项目交付文件）' : '（含项目交付清单与说明）') + '。需求方项目已同步「已接受」；本轮流程结束。<br>如未看到下载，可点击下方按钮重新下载。</p><div class="delivery-actions"><button class="btn btn-primary btn-sm" type="button" id="redownloadZip">重新下载交付包</button><a class="btn btn-sm" href="#creators">查看创作者</a></div></div></div>'
+        const re = $('redownloadZip'); if (re) re.addEventListener('click', () => { try { downloadBlob(buildPackageZip(), safeName(project.name || '手作项目').slice(0, 40) + '-交付包.zip') } catch (error) { toast('下载失败，请检查浏览器下载权限。') } })
+        return
+      }
+      if (state.decision === 'declined') {
+        node.innerHTML = '<div class="delivery-head"><div><p class="kicker">Delivery declined · 已婉拒</p><h2>本次适配暂不接受。</h2><p>' + escapeHtml(project.name || '') + ' · ' + escapeHtml(creator.name || '') + '</p></div></div><div class="decision declined"><span class="decision-icon">!</span><div><b>已婉拒本次适配</b><p>项目交付文件未被使用，需求方会收到婉拒状态，可重新选择其他创作者适配。</p></div></div>'
+        return
+      }
+      node.innerHTML = '<div class="delivery-head"><div><p class="kicker">Delivery confirmation · 创作者确认</p><h2>有一个项目交付包，等待你确认。</h2><p>来自 DSH 项目「' + escapeHtml(project.name || '') + '」 · 包 ' + escapeHtml(pkg.packageId || '') + ' · 无需填写任何内容</p></div><div class="delivery-creator"><img src="' + creatorAvatar + '" alt=""><div><b>交给 ' + escapeHtml(creator.name || '') + '</b>' + escapeHtml(creator.shopName || '') + ' · 适配 ' + escapeHtml(String(fit.score || '—')) + '/100</div></div></div><div class="delivery-body"><div class="dbox"><h3>' + escapeHtml(project.name || '手作定制项目') + '</h3><p>' + escapeHtml(project.goal || '—') + '</p><div class="dchips"><span class="dchip">' + escapeHtml(spec.category || '—') + '</span><span class="dchip">' + escapeHtml(String(spec.quantity || '—')) + ' 件</span><span class="dchip">¥' + escapeHtml(String(spec.budget || '—')) + ' / 件</span><span class="dchip">交期 ' + escapeHtml(spec.deadline || '—') + '</span><span class="dchip good">适配 ' + escapeHtml(String(fit.score || '—')) + '/100</span></div><p style="margin-bottom:4px"><b style="color:var(--ink);font-weight:500">项目交付清单</b></p><ul class="checklist">' + (project.checklist || []).map(item => '<li>' + escapeHtml(item.label) + '</li>').join('') + '</ul></div><div class="dbox"><h3>项目交付文件（' + files.length + '）</h3><p>接受后会自动打包成 ZIP 下载到本机；文件从需求方项目随交付包送达，不经过任何服务器。</p><div class="files">' + (files.length ? files.map(file => '<div class="file"><b>' + escapeHtml(file.name) + '</b><small>' + fmtSize(file.size || 0) + '</small></div>').join('') : '<p class="file-empty">没有上传文件；将只送达项目交付清单与说明。</p>') + '</div><p class="delivery-note">接受后：' + (files.length ? files.length + ' 个文件 + ' : '') + '交付说明与清单会自动压缩为 ZIP 并下载。婉拒后文件不会被使用。</p></div></div><div class="delivery-actions"><button class="btn btn-primary" type="button" id="acceptDelivery">接受并接收交付文件 <span aria-hidden="true">→</span></button><button class="btn" type="button" id="declineDelivery">暂不接受</button></div><p class="delivery-note">当前是创作者确认页。接受后会自动触发 ZIP 下载；如果浏览器拦截了下载，请允许下载后重试。需求匹配在需求方项目中同步为「已完成」。</p>'
+      const accept = $('acceptDelivery'); if (accept) accept.addEventListener('click', acceptDelivery)
+      const decline = $('declineDelivery'); if (decline) decline.addEventListener('click', declineDelivery)
     }
-    function markOpened(record) { if (record.status === 'draft') { record.status = 'opened'; record.statusUpdatedAt = new Date().toISOString(); save(); if (state.previewId === record.id) renderResult(); renderLedger() } }
-    function openMail(record) {
-      const email = buildEmail(record)
-      try { const a = document.createElement('a'); a.href = email.mailto; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); markOpened(record); toast('已打开邮件草稿 → ' + email.to + '；发送后请标记「已发送」。'); copy(email.body) } catch (error) { toast('未能打开邮件客户端，请复制需求卡或下载 .eml 发送。') }
+    function parseDeliveryHash() {
+      const hash = location.hash || ''
+      const query = location.search || ''
+      let raw = ''
+      if (hash.startsWith('#delivery=')) raw = hash.slice('#delivery='.length)
+      else if (query.includes('delivery=')) raw = new URLSearchParams(query).get('delivery') || ''
+      if (!raw) return null
+      try {
+        const value = decodeURIComponent(raw)
+        const pkg = decodePackage(value)
+        if (!pkg || pkg.type !== 'ot-delivery-package' || !pkg.packageId) return null
+        return pkg
+      } catch (error) { return null }
     }
-    function attachResultActions() {
-      const node = $('result'); const record = recordById(state.previewId); if (!node || !record) return
-      node.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => {
-        const action = button.getAttribute('data-action'); const current = recordById(state.previewId); if (!current) return
-        if (action === 'mail') openMail(current)
-        if (action === 'copy') copy('收件人：' + PROFILE.email + '\n主题：' + buildEmail(current).subject + '\n\n' + buildEmail(current).body).then(ok => toast(ok ? '需求卡已复制，可粘贴到邮件、微信或小红书。' : '复制失败，请选中文字手动复制。'))
-        if (action === 'eml') { download(new Blob([buildEml(current)], { type: 'message/rfc822;charset=utf-8' }), 'Magic-手作碗具需求-' + current.title.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 40) + '.eml'); toast('已下载 .eml 邮件草稿（含参考图附件）；用邮件客户端打开即可发送。') }
-        if (action === 'sent') { persistStatus(current.id, 'sent'); toast('已标记为已发送。') }
-      }))
-    }
-    function resetForm() {
-      $('demandForm').reset(); state.images = []; renderThumbs(); $('deadline').value = dateAfter(30); clearErrors()
-      $('quantity').value = '20'; $('budget').value = '180'; $('email').value = ''
-    }
-    function fillExample() {
-      resetForm()
-      $('title').value = '文学大家的四季碗 · 小批量定制'; $('category').value = '碗'; $('usage').value = '送礼'; $('quantity').value = '30'; $('budget').value = '220'; $('deadline').value = dateAfter(35); $('sample').value = 'yes'
-      $('custom').value = '以四季为主题，手绘文学意象，柔粉釉色；每只碗配一张作品卡，4 只一套礼盒。'
-      $('story').value = '独立书店的文学周边企划，希望做一套可以日常使用、也适合送礼的手作碗具。'
-      $('consentIp').checked = true; $('consentShare').checked = true
-      toast('已填入示例需求；请填写你的回邮邮箱后生成需求卡。')
-    }
-    document.addEventListener('DOMContentLoaded', () => {
-      load(); $('deadline').value = dateAfter(30)
-      $('refImages').addEventListener('change', async event => {
-        const files = Array.from(event.target.files || []).filter(file => file && file.type && file.type.startsWith('image/')).slice(0, 3)
-        if (!files.length) return
-        try { for (const file of files) { if (state.images.length >= 3) break; state.images.push(await compress(file)) } renderThumbs(); toast('参考作品已压缩并加入需求卡（最多 3 张）。') } catch (error) { toast('图片处理失败，请替换为 JPG/PNG 后重试。') }
-        event.target.value = ''
-      })
-      $('thumbs').addEventListener('click', event => { const button = event.target.closest('[data-remove]'); if (!button) return; state.images.splice(Number(button.getAttribute('data-remove')), 1); renderThumbs() })
-      $('demandForm').addEventListener('submit', event => {
-        event.preventDefault(); const data = readForm(); const errors = validate(data); showErrors(errors)
-        if (Object.keys(errors).length) { toast('请先补全标记的必填项。'); return }
-        const scored = fit(data); const now = new Date().toISOString()
-        const record = { ...data, id: 'dm-' + Date.now().toString(36), createdAt: now, status: 'draft', statusUpdatedAt: now, matchScore: scored.score, matchLevel: scored.level, matchReasons: scored.reasons, matchRisks: scored.risks }
-        state.records.unshift(record); state.previewId = record.id; save(); renderResult(); renderLedger(); attachResultActions()
-        toast('需求卡已生成 · 适配度 ' + scored.score + '/100')
-        $('result').scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-      $('ledgerList').addEventListener('change', event => { const select = event.target.closest('[data-status]'); if (select) { persistStatus(select.getAttribute('data-status'), select.value); toast('需求状态已更新为「' + STATUS[select.value] + '」') } })
-      $('ledgerList').addEventListener('click', event => {
-        const mail = event.target.closest('[data-record-mail]'); const copyBtn = event.target.closest('[data-record-copy]'); const del = event.target.closest('[data-record-delete]')
-        if (mail) { const record = recordById(mail.getAttribute('data-record-mail')); if (record) openMail(record) }
-        if (copyBtn) { const record = recordById(copyBtn.getAttribute('data-record-copy')); if (record) copy('收件人：' + PROFILE.email + '\n主题：' + buildEmail(record).subject + '\n\n' + buildEmail(record).body).then(ok => toast(ok ? '需求卡已复制。' : '复制失败，请手动复制。')) }
-        if (del) { const id = del.getAttribute('data-record-delete'); state.records = state.records.filter(item => item.id !== id); if (state.previewId === id) state.previewId = ''; save(); renderResult(); renderLedger(); toast('已删除该条记录。') }
-      })
-      $('exportLedger').addEventListener('click', () => {
-        if (!state.records.length) { toast('还没有需求记录可导出。'); return }
-        const esc = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'
-        const rows = [['需求ID', '创建时间', '状态', '需求标题', '品类', '用途', '数量', '预算元每件', '期望交期', '打样', '定制要求', '品牌背景', '参考链接', '参考图数量', '回邮邮箱', '适配度', '适配等级', '匹配理由', '待确认风险', '状态更新时间']]
-        state.records.forEach(record => rows.push([record.id, record.createdAt, STATUS[record.status], record.title, record.category, record.usage, record.quantity, record.budget, record.deadline, record.sample, record.custom, record.story, record.refLink, (record.images || []).length, record.email, record.matchScore, LEVEL[record.matchLevel], record.matchReasons.join('；'), record.matchRisks.join('；'), record.statusUpdatedAt]))
-        const csv = '\uFEFF' + rows.map(row => row.map(esc).join(',')).join('\n')
-        download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'Magic-需求直达记录-' + dateAfter(0) + '.csv'); toast('已导出 ' + state.records.length + ' 条需求记录 CSV。')
-      })
-      $('copyEmail').addEventListener('click', () => copy(PROFILE.email).then(ok => toast(ok ? '已复制合作邮箱：' + PROFILE.email : '复制失败，请手动复制 ' + PROFILE.email)))
-      $('copyEmail2').addEventListener('click', () => copy(PROFILE.email).then(ok => toast(ok ? '已复制合作邮箱：' + PROFILE.email : '复制失败，请手动复制 ' + PROFILE.email)))
-      renderThumbs(); renderLedger(); if (recordById(state.previewId)) { renderResult(); attachResultActions() }
+    window.addEventListener('message', event => {
+      const data = event.data
+      if (data && data.type === 'ot-delivery-package' && data.packageData) { state.packageData = data.packageData; state.decision = ''; renderDelivery(); $('delivery').scrollIntoView({ behavior: 'smooth' }) }
     })
-    window.fillExample = fillExample
+    document.addEventListener('DOMContentLoaded', () => {
+      const pkg = parseDeliveryHash()
+      if (pkg) { state.packageData = pkg; state.decision = loadDecision(pkg.packageId); renderDelivery(); $('delivery').scrollIntoView({ block: 'start' }) }
+      else renderDelivery()
+    })
   })()
   </script>
 </body>

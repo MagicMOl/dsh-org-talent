@@ -3,6 +3,8 @@
 > 在线项目页 / Project page: https://MagicMOl.github.io/dsh-org-talent/
 >
 > 交互原型 / Interactive prototype: https://MagicMOl.github.io/dsh-org-talent/prototype/
+>
+> 需求直达实验页 / Direct commission experiment (Magic 的手作碗具): https://MagicMOl.github.io/dsh-org-talent/direct/
 
 A DeepSeek Harness plugin that puts organization-wide employee matching in the left sidebar: a project guide with editable project requirements, searchable progress, outcomes and alerts; a reusable requirement pool; a lightweight desktop memo that feeds project feedback; a workspace with assigned project tasks connected to DSH conversations; a searchable talent pool; an org chart; and team recommendations scored from organization-wide candidates.
 
@@ -55,8 +57,17 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | 数字员工与技能提升 · Digital employee training | 一键培养达标 · One-click training |
 | :---: | :---: |
 | ![数字员工：技能升级知识面板、技能提升按钮、一键培养按钮](docs/screenshots/digital.png) | ![一键培养后数字员工达到 Lv.5，匹配提升需求显示已达到目标](docs/screenshots/digital-upgraded.png) |
-| 缺失角色可自动创建数字员工；数字员工的「检索资料」替换为「技能提升」并展示升级知识，另有「一键培养」。 | 一键培养会打开「工程师知识点培养」会话、补充升级知识点，并将数字员工升级至最高级 Lv.5。 |
+| 缺失角色可自动创建数字员工；所有员工统一使用「技能提升」+「一键培养」，不再显示「检索资料」。 | 一键培养会打开「工程师知识点培养」会话、补充升级知识点，并将培养技能升级至最高级 Lv.5。 |
 
+| 需求直达 · Direct commission | 需求卡与适配度 · Fit & demand card |
+| :---: | :---: |
+| ![Magic 的手作碗具店铺、需求单与实验台账入口](docs/screenshots/direct.png) | ![生成的需求卡、100/100 适配度、匹配理由与一键直达邮箱](docs/screenshots/direct-preview.png) |
+| 人才匹配后新增「需求直达」：Magic 的店铺资料、作品图、邮箱与需求单；无需注册、无需绑定。 | 生成结构化需求卡，按品类、数量、预算、交期与定制要求评分；支持一键直达邮箱、复制需求卡、下载含参考图的 .eml 与本地实验台账。 |
+
+| 公开需求页 · Public commission page |
+| :---: |
+| ![Magic 的手作碗具公开需求直达页：深色器物质感、作品展示、合作邮箱与定制需求单](docs/screenshots/public-direct.png) |
+| 公开实验页：<https://MagicMOl.github.io/dsh-org-talent/direct/> — 外部需求方可直接填写需求、看适配度并发送到 Magic 的邮箱；无账号、无绑定。 |
 
 ## Install · 安装
 
@@ -210,6 +221,65 @@ Training plans for all employees (human and digital) now share the same actions:
 - **一键培养** creates/reuses the target employee's **工程师知识点培养** conversation, sends role, skill, level path and knowledge points, and upgrades the trained skill to Lv.5;
 - “检索资料” has been removed from training plans and match improvement actions.
 
+## 需求直达 · Direct commission (实验 01 · Magic 的手作碗具)
+
+人才匹配之后的第 7 个标签页：把已经整理清楚的手作需求，直接交到一位真实创作者手里。当前实验对象为 **Magic（小红书号 6290089134，IP 属地 广东）**，假设她是一名帮大家做定制陶瓷碗具的手工博主；公开页显示其主页信息、作品图与合作邮箱 **2803613915@qq.com**。
+
+> 实验公开页：<https://MagicMOl.github.io/dsh-org-talent/direct/>
+>
+> 插件内入口：人才匹配 → **需求直达**。无需注册、无需绑定。
+
+### 创作者店铺
+- Magic 的头像、主页数据（62 关注 / 654 粉丝 / 1.5万 获赞与收藏）、简介、小红书号与 IP 属地；
+- 3 张作品/产品图来自用户提供的小红书主页截图，裁切后作为本次实验展示；
+- 能力配置：碗 / 杯 / 碗杯套装 / 其他陶瓷餐具；4 件起、小批量上限 200 件；参考价 ¥120–480/件；制作周期 21–35 天；可打样约 7 天；24 小时内回复；全国发货易碎品加固；
+- 合作邮箱高亮展示、可一键复制或 `mailto:`；
+- **实验设置**可编辑店名、邮箱、简介、品类、标签、起订量、参考价、制作/打样周期、回复时效、产能、发货说明与接单状态；修改后持久保存；
+- 这些能力/价格/周期为本次实验的可编辑配置，**最终以 Magic 邮件确认的报价、排期与打样为准**。
+
+### 需求方需求卡
+- 从当前项目带入标题与描述，或填入示例需求；
+- 字段：需求标题、品类、用途、数量、预算/件、期望交期、是否打样、定制要求、参考链接、品牌/背景、参考作品（最多 3 张，自动压缩）、回邮邮箱；
+- 必须勾选：作品/IP 授权确认、同意仅向所选创作者展示；
+- 生成后在本地保存需求记录；同一份表单可修改后重新生成（新增一条记录）。
+
+### 适配度（规则可解释）
+总分 100，各项理由与待确认风险同时展示：
+
+| 维度 | 分值 | 规则 |
+|---|---:|---|
+| 品类 | 40 | 碗/杯/碗杯套装/其他陶瓷餐具 → 匹配；其他陶瓷方向 → 可沟通；其他 → 低分并提示 |
+| 数量 | 15 | 4–200 件 → 满分；低于起订量/高于小批量上限 → 提示并可沟通 |
+| 预算/件 | 20 | ≥¥120 → 满分；¥82–119 → 提示简化工艺/增加数量；更低 → 风险提示 |
+| 交期 | 15 | 满足最短 21 天 → 满分；偏紧 → 提示确认排期 |
+| 定制要求 | 10 | 手绘/釉色/器型/礼盒 → 匹配；涉及金属/木质/亚克力/开模等非陶瓷工艺 → 低分并提示 |
+
+- 分数 ≥80：**推荐直达**；60–79：**可沟通**；<60：**暂不建议**；
+- 单创作者阶段不虚构“多创作者排序”；实验期明确标注“仅 1 位创作者”，只做需求—Magic 能力适配判断；
+- 分数是规则评估，不是接单承诺；最终报价、排期与打样由 Magic 确认。
+
+### 直达邮箱、需求卡与台账
+- **一键直达 Magic 邮箱**：打开本机邮件客户端，收件人 `2803613915@qq.com`、主题与需求卡正文已填好；点击后状态置为「已打开邮件」，发送后由用户标记「已发送」；
+- **复制需求卡**：复制完整收件人/主题/正文，可粘贴到微信、小红书或任意邮箱；
+- **下载 .eml（含参考图）**：生成带参考图附件的邮件草稿，使用邮件客户端打开即可发送；
+- **实验台账**：本机记录需求卡、适配度、回邮邮箱、创建时间；状态可切换「需求卡已生成 / 已打开邮件 / 已发送 / 已回复 / 已报价 / 已成交 / 已关闭」；统计全部/已发送/已回复/已报价或成交/平均适配度；支持展开详情、再次打开邮件、复制、删除；**导出实验记录 CSV**；
+- 公开页也有需求方自己的本机记录、状态与 CSV 导出；Magic 的回复进入其 QQ 邮箱，由双方通过邮件直接往来。
+
+### 边界（本轮实验）
+- 当前 DSH 插件本身是本地存储，**没有共享后端、没有代发邮件、没有支付/担保/仲裁**；
+- “直达” = 用户确认后通过本机邮件客户端把需求卡发到 Magic 的公开邮箱；`.eml` 可带参考图；不收集账号，不做绑定；
+- 公开页的需求记录只存在需求方浏览器；Magic 侧以收到的邮件为准，插件台账可用于记录/导出自己的实验进展；
+- 一位创作者实验验证的是：需求能否被清楚表达、适配度是否有解释力、邮件能否真实送达并收到回复/报价/打样；不能验证多创作者匹配准确率。
+
+### 如何开始实验
+1. 打开公开页 <https://MagicMOl.github.io/dsh-org-talent/direct/>，或 DSH 内「需求直达」标签；
+2. 点击「填入示例需求」，填写真实回邮邮箱，上传 1–3 张参考作品；
+3. 点击「生成需求卡并评估适配度」，核对匹配理由与待确认项；
+4. 点击「一键直达 Magic 邮箱」并确认发送（或复制需求卡/下载 `.eml`）；
+5. 用 Magic 的 QQ 邮箱查收并回复（报价、排期、打样）；
+6. 回到台账更新状态，导出 CSV 作为实验验收记录；
+7. 目标：10 条真实需求 → 24 小时首响 → 报价 → 打样/成交（详见 CHANGELOG 1.44.0）。
+
 ## Project team · 项目团队
 
 After matching, the **项目团队** module shows the recommended team, goal, covered requirements, current stage, task completion and capacity. **立项并跟踪** saves the team as a local project; **开始工作** creates the workspace project and assigns tasks to members; **记录反馈** opens one paste box whose text is parsed into **成果 / 卡点 / 难点 / 变更点**, with a dated feedback history that also feeds the project alert bar and project outcomes. Feedback and workspace tasks stay in this browser and are kept separately for each distinct goal + member combination.
@@ -252,7 +322,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.43.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.43.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.44.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.44.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.44.0 — 2026-12-21
+
+### 需求直达 · Direct commission (实验 01 · Magic 的手作碗具)
+- New top-level tab after 人才匹配: Magic's storefront, demand form, fit score, direct email actions and local experiment ledger.
+- Creator profile: Magic (小红书号 6290089134 · IP 广东), avatar/homepage stats and bowl/cup product images cropped from the provided Xiaohongshu screenshot; public partner email 2803613915@qq.com; editable experiment settings (email, categories, MOQ, price, lead/sample days, response time, capacity, shipping, status).
+- Demand form: prefills from project, example demand, category/usage/quantity/budget/deadline/sample/custom/reference link/story/reply email, up to 3 compressed reference images, IP authorization and sharing consent.
+- Transparent rule-based fit score (category 40, quantity 15, budget 20, lead time 15, custom 10) with reasons, risks and strong/fair/weak levels; single-creator experiment only (no fake ranking).
+- Direct actions: mailto Magic email with prefilled subject/body, copy demand card, download .eml with reference images, mark opened/sent; experiment ledger with status transitions, stats, expand/copy/delete and CSV export.
+- Public experiment page: https://MagicMOl.github.io/dsh-org-talent/direct/ — standalone dark editorial storefront + demand form + fit + mailto/copy/EML + visitor-side ledger, no login or binding.
+- No backend, no auto-send, no payment/escrow; emails are sent by the user from their own mail client; replies arrive in Magic's QQ mailbox. README and project page updated.
+
 ## 1.43.0 — 2026-12-19
 
 - Compact matching form layout:

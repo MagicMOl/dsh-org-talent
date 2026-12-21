@@ -1461,7 +1461,7 @@ const JIEDOU_CREATOR_PROFILE = {
   stats: { following: '—', followers: '—', likes: '630' },
   engagement: { likes: '630', collects: '556', comments: '23' },
   email: '2803613915@qq.com',
-  emailNote: '实验代收邮箱（待替换为 JiEDOU 官方邮箱）',
+  emailNote: '与 Magic 共用合作邮箱 2803613915@qq.com',
   tags: ['文创定制', '周边定制', '礼品定制', '活动礼品定制', '公司礼品定制', 'IP周边', '应援周边'],
   categories: ['耳机包', '滴胶亚克力挂件', '卡片 / 标签卡', '耳机包 + 挂件 + 卡片', '文创周边定制'],
   minQuantity: 300,
@@ -1494,7 +1494,7 @@ const JIEDOU_CREATOR_PROFILE = {
     '定制模式：全包（耳机包 + 挂扣 + 外包装）。',
   ],
   ceramicsOnly: false,
-  experimentNote: '来源：小红书 @JiEDOU文创定制【私信不回】的飞鸟 IP 客定笔记（12-05 · 广东 · 630 赞 / 556 收藏 / 23 评论）。价格为按图案评估，以创作者报价为准；当前为实验代收邮箱，正式发布前需替换为创作者确认的官方邮箱。',
+  experimentNote: '来源：小红书 @JiEDOU文创定制【私信不回】的飞鸟 IP 客定笔记（12-05 · 广东 · 630 赞 / 556 收藏 / 23 评论）。价格为按图案评估，以创作者报价为准；合作邮箱与 Magic 相同（2803613915@qq.com）。',
 }
 
 

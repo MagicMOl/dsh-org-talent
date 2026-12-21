@@ -242,7 +242,7 @@ Training plans for all employees (human and digital) now share the same actions:
 >
 > 插件入口：人才匹配 → **需求直达**。无需注册、无需绑定。
 
-> **v1.46.0 流程变化**：
+> **v1.46.1 流程变化**：
 > 1. 插件「需求直达」只展示两位创作者的头像与产品方向；点击头像或卡片打开公开页；
 > 2. 公开页**不再有需求表单**，需求方不需要填写任何东西；公开页 = 两位创作者展示 + 交付确认（创作者接受 / 婉拒）；
 > 3. 需求方在 DSH 项目中完成制作、交付清单并上传项目交付文件后，点击 **一键适配创作者**；
@@ -270,7 +270,7 @@ Training plans for all employees (human and digital) now share the same actions:
   7. 定制模式：**全包（耳机包 + 挂扣 + 外包装）**；
 - 价格：按图案与工艺评估，以打样报价为准（不设固定参考价）；
 - 标签：文创定制 / 周边定制 / 礼品定制 / 活动礼品定制 / 公司礼品定制 / IP周边 / 应援周边；
-- 联系：笔记账号显示「私信不回」；当前实验使用 **2803613915@qq.com 作为实验代收邮箱**，页面上明确标注「待替换为 JiEDOU 官方邮箱」，正式发布前需与创作者确认官方收件方式。
+- 联系：笔记账号显示「私信不回」；**合作邮箱直接填写第一位创作者 Magic 的邮箱：2803613915@qq.com**（两位创作者共用该邮箱）。
 
 ### 公开页：创作者展示 + 交付确认（无表单）
 - 页面不包含 input / textarea / select / form：**需求方不需要填写任何需求**；
@@ -298,10 +298,10 @@ Training plans for all employees (human and digital) now share the same actions:
   - 交付包通过 URL hash 传给公开页；文件不经过服务器；
   - `postMessage` 只在「由 DSH 项目打开确认页的同一个浏览器窗口」时自动回传接受状态；若创作者从别的设备 / 浏览器打开链接，可以在确认页接受并下载 ZIP，但 DSH 无法自动收到回传，需要需求方在项目中点「创作者已接受（实验）」确认；
   - 「送达」= 创作者在确认页接受后，浏览器自动下载交付包 ZIP（含清单 + 全部上传文件），且 DSH 项目标记已送达；不是平台自动向外部邮箱 / 仓库投递，也不保证真实创作者已实际查看；
-  - JiEDOU 的邮箱为实验代收占位；其制作要求、数量 / 货期来自小红书笔记截图，价格与最终工艺以创作者确认为准；
+  - JiEDOU 的邮箱与 Magic 相同（2803613915@qq.com）；其制作要求、数量 / 货期来自小红书笔记截图，价格与最终工艺以创作者确认为准；
   - 没有账号登录与创作者身份校验；实验验证的是交付清单 → 适配 → 接受 → 文件送达的完整交互链路，不验证真实履约率与支付。
 
-## 项目交付清单 → 创作者适配（v1.46.0）
+## 项目交付清单 → 创作者适配（v1.46.1）
 
 在**项目导览**展开项目、或**工作区**的项目卡里，新增「项目交付清单」与「一键适配创作者」流程。清单、适配状态与交付文件只保存在本机项目中。
 
@@ -391,7 +391,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.46.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.46.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.46.1](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.46.1), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

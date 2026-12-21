@@ -1535,6 +1535,7 @@ function evaluateMakerFit(profile, demand, locale = 'zh') {
   const reasons = []
   const risks = []
   let score = 0
+  let categoryMismatch = false
   const category = String(demand.category || '')
   if (source.categories.includes(category)) {
     score += 40
@@ -1544,6 +1545,7 @@ function evaluateMakerFit(profile, demand, locale = 'zh') {
     reasons.push('陶瓷餐具方向可沟通：' + category)
   } else {
     score += 6
+    categoryMismatch = true
     risks.push('品类「' + category + '」不在当前陶瓷碗具能力范围，建议先确认')
   }
   if (quantity >= source.minQuantity && quantity <= source.maxQuantity) {
@@ -1593,6 +1595,7 @@ function evaluateMakerFit(profile, demand, locale = 'zh') {
     score += 10
     reasons.push('可先按现有器型与釉色沟通')
   }
+  if (categoryMismatch) score = Math.min(score, 45)
   score = clamp(Math.round(score), 0, 100)
   const level = score >= 80 ? 'strong' : score >= 60 ? 'fair' : 'weak'
   return { score, level, reasons, risks, days }
@@ -1732,6 +1735,119 @@ function directInitialForm(planObj) {
     consentShare: false,
     images: [],
   }
+}
+
+const PUBLIC_DIRECT_URL = 'https://MagicMOl.github.io/dsh-org-talent/direct/'
+
+function inferProjectMakerSpec(project) {
+  const text = [project && project.name, project && project.goal, ...((project && project.requirements) || []).map(item => item.name || ''), ...((project && project.tasks) || []).map(item => item.title || '')].join(' ')
+  const ceramic = /陶瓷|窑|釉|碗|杯|餐盘|餐具/.test(text)
+  const craft = /手作|手工|文创|定制|书签|冰箱贴|亚克力|木作|皮具|陶艺|礼品|礼盒|设计商品/.test(text)
+  let category = ''
+  if (/套装/.test(text) || (/碗/.test(text) && /杯/.test(text))) category = '碗杯套装'
+  else if (/碗/.test(text) || /陶瓷|餐具|餐盘/.test(text)) category = '碗'
+  else if (/杯/.test(text)) category = '杯'
+  else if (ceramic) category = '其他陶瓷餐具'
+  else if (craft) category = '其他品类'
+  const rawQuantity = text.match(/(\d+)\s*(?:件|个|套|只|枚|把|份)/)
+  const rawBudget = text.match(/(?:预算|单价|每件|价格|¥|￥)\s*[¥￥]?\s*(\d{2,6})/)
+  const rawDays = text.match(/(?:交期|工期|周期|交货|交付)[^0-9]{0,8}(\d+)\s*(?:天|日)/)
+  return {
+    relevant: ceramic || craft,
+    category,
+    quantity: clamp(rawQuantity ? Number(rawQuantity[1]) : 20, 1, 9999),
+    budget: clamp(rawBudget ? Number(rawBudget[1]) : 180, 1, 999999),
+    deadline: directDateAfter(rawDays ? clamp(Number(rawDays[1]), 1, 365) : 30),
+  }
+}
+
+function projectMakerSpec(project) {
+  const base = inferProjectMakerSpec(project)
+  const raw = project && project.makerSpec && typeof project.makerSpec === 'object' ? project.makerSpec : {}
+  const rawCategory = String(raw.category || '').trim()
+  const category = rawCategory || base.category || ''
+  return {
+    relevant: Boolean(rawCategory) || base.relevant,
+    category: category || '其他品类',
+    quantity: clamp(Number(raw.quantity) || base.quantity, 1, 9999),
+    budget: clamp(Number(raw.budget) || base.budget, 1, 999999),
+    deadline: String(raw.deadline || base.deadline).slice(0, 10),
+  }
+}
+
+function defaultProjectChecklist() {
+  return [
+    { id: 'requirements', label: '需求确认：范围、数量 / 规模、预算与交期', done: false },
+    { id: 'design', label: '方案确认：方向、结构或视觉方案', done: false },
+    { id: 'spec', label: '规格清单：规格、工艺 / 技术标准与交付物', done: false },
+    { id: 'feasibility', label: '可行性检查：关键风险与替代方案', done: false },
+    { id: 'package', label: '交付资料包：最终稿、参考图与验收标准', done: false },
+  ]
+}
+
+function projectChecklist(project) {
+  const defaults = defaultProjectChecklist()
+  const raw = project && Array.isArray(project.checklist) && project.checklist.length ? project.checklist : defaults
+  return raw.map((item, index) => ({
+    id: String((item && item.id) || (defaults[index] ? defaults[index].id : 'check-' + index)),
+    label: String((item && item.label) || (defaults[index] ? defaults[index].label : '交付项 ' + (index + 1))).slice(0, 240),
+    done: Boolean(item && item.done === true),
+  }))
+}
+
+function normalizeCreatorHandoff(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  if (!['sent', 'confirmed'].includes(raw.status)) return null
+  return {
+    status: raw.status,
+    sentAt: String(raw.sentAt || ''),
+    confirmedAt: String(raw.confirmedAt || ''),
+    replyEmail: String(raw.replyEmail || '').slice(0, 120),
+    fitScore: clamp(Number(raw.fitScore) || 0, 0, 100),
+    fitLevel: ['strong', 'fair', 'weak'].includes(raw.fitLevel) ? raw.fitLevel : 'fair',
+    creatorName: String(raw.creatorName || 'Magic').slice(0, 80),
+    creatorEmail: String(raw.creatorEmail || '2803613915@qq.com').slice(0, 120),
+    category: String(raw.category || '').slice(0, 40),
+    quantity: clamp(Number(raw.quantity) || 0, 0, 9999),
+    budget: clamp(Number(raw.budget) || 0, 0, 999999),
+    deadline: String(raw.deadline || '').slice(0, 10),
+    checklist: Array.isArray(raw.checklist) ? raw.checklist.slice(0, 12).map((item, index) => ({
+      id: String((item && item.id) || ('check-' + index)),
+      label: String((item && item.label) || '').slice(0, 240),
+      done: Boolean(item && item.done === true),
+    })) : [],
+  }
+}
+
+function buildChecklistEmail(profile, project, spec, fit, replyEmail) {
+  const creator = profile || DEFAULT_CREATOR_PROFILE
+  const items = projectChecklist(project)
+  const title = project.name || '手作定制项目'
+  const subject = '【交付清单 · 需求匹配】' + title + ' · ' + spec.category + ' · ' + spec.quantity + ' 件'
+  const lines = [
+    creator.name + ' 你好，',
+    '',
+    '我在「组织人才匹配 · 需求直达」完成了项目交付清单，想和你确认这个品类的定制合作。交付清单如下：',
+    '',
+    '【项目】' + title,
+    '需求说明：' + (project.goal || '—'),
+    '手作品类：' + spec.category,
+    '数量：' + spec.quantity + ' 件',
+    '预算：¥' + spec.budget + ' / 件',
+    '期望交期：' + spec.deadline,
+    '适配度：' + fit.score + '/100（' + (fit.level === 'strong' ? '推荐直达' : fit.level === 'fair' ? '可沟通' : '暂不建议') + '）',
+    '',
+    '【项目交付清单】',
+    ...items.map((item, index) => (index + 1) + '. ' + (item.done ? '☑' : '☐') + ' ' + item.label),
+    '',
+    '以上交付清单已确认完成，请确认是否可以承接，并回复参考报价、排期与打样安排。',
+    '需求方回邮邮箱：' + replyEmail,
+    '',
+    '——',
+    '本邮件由组织人才匹配「项目交付清单 → 创作者适配」生成；回复本邮件即可直接联系需求方。',
+  ]
+  const body = lines.join('\n')
+  return { to: creator.email, subject, body, mailto: 'mailto:' + creator.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body) }
 }
 
 const SEED = [
@@ -2024,6 +2140,18 @@ const SEED = [
         requirements,
         tasks,
         feedback,
+        checklist: Array.isArray(raw.checklist) ? raw.checklist.filter(item => item && typeof item === 'object').slice(0, 12).map((item, index) => ({
+          id: String(item.id || ('check-' + (index + 1))),
+          label: String(item.label || '').slice(0, 240),
+          done: item.done === true,
+        })).filter(item => item.label) : [],
+        makerSpec: raw.makerSpec && typeof raw.makerSpec === 'object' ? {
+          category: String(raw.makerSpec.category || '').slice(0, 40),
+          quantity: clamp(Number(raw.makerSpec.quantity) || 20, 1, 9999),
+          budget: clamp(Number(raw.makerSpec.budget) || 180, 1, 999999),
+          deadline: String(raw.makerSpec.deadline || '').slice(0, 10),
+        } : null,
+        creatorHandoff: normalizeCreatorHandoff(raw.creatorHandoff),
       }
     }
 
@@ -4025,6 +4153,10 @@ const SEED = [
       const [directProfileDraft, setDirectProfileDraft] = useState(null)
       const [directDeleteId, setDirectDeleteId] = useState('')
       const [directExpandedId, setDirectExpandedId] = useState('')
+      const [handoffProjectId, setHandoffProjectId] = useState('')
+      const [handoffEmail, setHandoffEmail] = useState('')
+      const [handoffError, setHandoffError] = useState('')
+      const [preflightProjectId, setPreflightProjectId] = useState('')
       const [demandModalOpen, setDemandModalOpen] = useState(false)
       const [demandName, setDemandName] = useState('')
       const [demandGoal, setDemandGoal] = useState('')
@@ -6858,6 +6990,118 @@ const SEED = [
         h('b', { className: 'ot-stage-value' }, value),
         h('small', null, detail))
 
+      const directProfile = normalizeCreatorProfile(data.creatorProfile)
+
+      const renderCreatorFlow = project => {
+        const spec = projectMakerSpec(project)
+        const checklist = projectChecklist(project)
+        const doneCount = checklist.filter(item => item.done).length
+        const allDone = checklist.length > 0 && doneCount === checklist.length
+        const handoff = normalizeCreatorHandoff(project.creatorHandoff)
+        const editable = !handoff
+        const fit = evaluateMakerFit(directProfile, {
+          category: spec.category,
+          usage: '',
+          quantity: spec.quantity,
+          budget: spec.budget,
+          deadline: spec.deadline,
+          sample: 'yes',
+          custom: [project.goal, ...((project.requirements || []).map(item => item.name))].filter(Boolean).join('；'),
+        })
+        const recommended = spec.relevant && directProfile.categories.includes(spec.category) && fit.level !== 'weak'
+        const fmtTime = value => {
+          if (!value) return '—'
+          const date = new Date(value)
+          if (Number.isNaN(date.getTime())) return String(value)
+          return (date.getMonth() + 1) + '月' + date.getDate() + '日 ' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')
+        }
+        const specField = (label, control) => h('label', { className: 'ot-maker-spec-field' }, h('span', null, label), control)
+        return h('section', { className: 'ot-deliver-flow' + (handoff && handoff.status === 'confirmed' ? ' ot-deliver-confirmed' : '') },
+          h('div', { className: 'ot-deliver-head' },
+            h('div', null,
+              h('div', { className: 'ot-deliver-kicker' }, '交付清单 · DELIVERY CHECKLIST'),
+              h('div', { className: 'ot-deliver-title' }, '项目交付清单'),
+              h('p', { className: 'ot-deliver-sub' }, '完成清单后，推荐该品类的手工创作者；确认适配后，清单直达创作者，创作者确认接单即结束。')),
+            h('div', { className: 'ot-deliver-count' },
+              h('span', null, h('b', null, doneCount + '/' + checklist.length), ' 已完成'),
+              allDone
+                ? h('span', { className: 'ot-deliver-ready' }, h(Icon, { name: 'check', size: 11 }), '清单已完成')
+                : (editable ? h('button', { type: 'button', className: 'ot-link-btn', onClick: () => completeProjectChecklist(project.id) }, '全部完成') : null))),
+          h('div', { className: 'ot-deliver-items' },
+            checklist.map(item => h('label', { key: item.id, className: 'ot-deliver-item', 'data-done': item.done ? '' : undefined },
+              h('input', {
+                type: 'checkbox', checked: item.done, disabled: !editable,
+                onChange: () => toggleProjectChecklist(project.id, item.id),
+              }),
+              h('span', { className: 'ot-deliver-box', 'aria-hidden': true }, item.done ? h(Icon, { name: 'check', size: 11 }) : null),
+              h('span', { className: 'ot-deliver-label' }, item.label)))),
+          spec.relevant
+            ? h('div', { className: 'ot-maker-spec' },
+              h('div', { className: 'ot-maker-spec-title' }, '手作需求参数', h('span', null, '用于接单适配，可修改')),
+              h('div', { className: 'ot-maker-spec-grid' },
+                specField('品类', h('select', {
+                  className: 'ot-select', value: spec.category, disabled: !editable,
+                  onChange: event => updateProjectMakerSpec(project.id, { category: event.target.value }),
+                }, [...directProfile.categories, '其他品类'].map(value => h('option', { key: value, value }, value)))),
+                specField('数量（件）', h('input', {
+                  className: 'ot-input', type: 'number', min: 1, max: 9999, value: spec.quantity, disabled: !editable,
+                  onChange: event => updateProjectMakerSpec(project.id, { quantity: clamp(Number(event.target.value) || 1, 1, 9999) }),
+                })),
+                specField('预算（元/件）', h('input', {
+                  className: 'ot-input', type: 'number', min: 1, max: 999999, value: spec.budget, disabled: !editable,
+                  onChange: event => updateProjectMakerSpec(project.id, { budget: clamp(Number(event.target.value) || 1, 1, 999999) }),
+                })),
+                specField('期望交期', h('input', {
+                  className: 'ot-input', type: 'date', value: spec.deadline, disabled: !editable,
+                  onChange: event => updateProjectMakerSpec(project.id, { deadline: event.target.value }),
+                }))))
+            : h('p', { className: 'ot-deliver-noncraft' }, '当前项目不属于手作 / 陶瓷品类，暂不进入创作者推荐。'),
+          spec.relevant
+            ? h('div', { className: 'ot-maker-fitline', 'data-level': fit.level },
+              h('span', { className: 'ot-maker-fitline-label' }, '开前接单适配'),
+              h('b', null, fit.score + '/100 · ' + (fit.level === 'strong' ? '推荐直达' : fit.level === 'fair' ? '可沟通' : '暂不建议')),
+              h('span', { className: 'ot-maker-fitline-meta' }, directProfile.name + ' · ' + spec.category + ' · ' + spec.quantity + ' 件 · ¥' + spec.budget + '/件 · 交期 ' + spec.deadline))
+            : null,
+          handoff
+            ? (handoff.status === 'confirmed'
+              ? h('div', { className: 'ot-handoff-done' },
+                h('span', { className: 'ot-handoff-done-icon' }, h(Icon, { name: 'check', size: 18 })),
+                h('div', null,
+                  h('b', null, '需求匹配已完成'),
+                  h('p', null, 'Magic 已确认接单，本轮「交付清单 → 创作者适配」流程到此结束。'),
+                  h('span', { className: 'ot-handoff-meta' }, '确认时间 ' + fmtTime(handoff.confirmedAt) + ' · 品类 ' + handoff.category + ' · ' + handoff.quantity + ' 件 · 预算 ¥' + handoff.budget + '/件')))
+              : h('div', { className: 'ot-handoff-sent' },
+                h('div', { className: 'ot-handoff-sent-head' },
+                  h('span', { className: 'ot-handoff-dot' }),
+                  h('b', null, '交付清单已发送给 Magic · 等待创作者确认')),
+                h('p', { className: 'ot-handoff-meta' }, '适配度 ' + handoff.fitScore + '/100 · 发送至 ' + handoff.creatorEmail + ' · ' + fmtTime(handoff.sentAt) + ' · 回邮 ' + handoff.replyEmail),
+                h('p', { className: 'ot-handoff-hint' }, '清单与需求参数已通过你的邮件客户端发出；创作者确认接单后，需求匹配即结束。'),
+                h('div', { className: 'ot-handoff-actions' },
+                  h(Btn, { small: true, icon: 'target', onClick: () => reopenChecklistMail(project) }, '再次打开邮件'),
+                  h(Btn, { small: true, icon: 'note', onClick: () => copyChecklistCard(project) }, '复制清单'),
+                  h(Btn, { small: true, tone: 'primary', icon: 'check', onClick: () => confirmCreatorHandoff(project.id) }, '创作者确认接单（实验）'))))
+            : (allDone && spec.relevant
+              ? (recommended
+                ? h('div', { className: 'ot-creator-reco' },
+                  h('div', { className: 'ot-creator-reco-head' },
+                    h('img', { className: 'ot-creator-reco-avatar', src: MAKER_IMAGES[directProfile.avatarKey] || MAKER_IMAGES.avatar, alt: directProfile.name }),
+                    h('div', { className: 'ot-creator-reco-main' },
+                      h('div', { className: 'ot-creator-reco-title' },
+                        h('b', null, directProfile.name),
+                        h('span', { className: 'ot-creator-reco-fit', 'data-level': fit.level }, fit.score + ' · ' + (fit.level === 'strong' ? '推荐直达' : fit.level === 'fair' ? '可沟通' : '暂不建议'))),
+                      h('p', { className: 'ot-creator-reco-shop' }, directProfile.shopName + ' · ' + directProfile.title),
+                      h('div', { className: 'ot-creator-reco-tags' }, directProfile.categories.map(category => h('span', { key: category }, category))),
+                      h('p', { className: 'ot-creator-reco-reason' }, fit.reasons.slice(0, 2).join('；')),
+                      fit.risks.length ? h('p', { className: 'ot-creator-reco-risk' }, '待确认：' + fit.risks.join('；')) : null),
+                    h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => openCreatorHandoff(project) }, '与创作者适配')),
+                  h('p', { className: 'ot-creator-reco-note' }, '点击「与创作者适配」→ 确认回邮邮箱 → 交付清单直达 Magic 邮箱；Magic 确认接单后，本轮需求匹配结束。'))
+                : h('div', { className: 'ot-creator-reco ot-creator-reco-empty' },
+                  h('b', null, '当前品类暂无匹配的手作创作者'),
+                  h('p', null, 'Magic 当前可接：碗 / 杯 / 碗杯套装 / 其他陶瓷餐具。请在上方把品类改为这些方向，或调整数量、预算、交期后再适配。'),
+                  h('span', null, '当前：' + spec.category + ' · 适配度 ' + fit.score + '/100')))
+              : h('p', { className: 'ot-deliver-hint' }, allDone ? '请先完善手作需求参数。' : '完成以上 ' + checklist.length + ' 项交付清单后，会自动推荐该品类的手工创作者。')))
+      }
+
       const renderProjectDetail = (project, progress) => {
         const tasks = progress.tasks
         const kickoff = tasks[0] || null
@@ -6903,7 +7147,7 @@ const SEED = [
                   h('span', { className: 'ot-progress-member-bar' }, h('i', { style: { width: Math.round(group.done / group.total * 100) + '%' } })),
                   h('span', { className: 'ot-progress-member-num' }, group.done + '/' + group.total))
               })
-              : h('p', { className: 'ot-hint' }, t('guide.noTasks'))))
+              : h('p', { className: 'ot-hint' }, t('guide.noTasks'))), renderCreatorFlow(project))
       }
 
       const renderProjectProgressRow = project => {
@@ -6936,7 +7180,7 @@ const SEED = [
             h('div', { className: 'ot-progress-actions' },
               progress.started
                 ? h(Btn, { small: true, icon: 'check', onClick: () => setTab('workspace') }, t('project.enterWorkspace'))
-                : h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => startProject(project) }, t('project.start')),
+                : h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => requestStartProject(project) }, t('project.start')),
               h(Btn, { small: true, icon: 'note', onClick: () => openMemo(project.id) }, t('memo.open')),
               h(Btn, { small: true, icon: 'sparkle', onClick: () => openFeedbackForProject(project.id, '') }, t('project.recordFeedback')),
               h('span', { className: 'ot-project-status', 'data-status': progress.status }, t('project.status.' + progress.status)))),
@@ -7123,6 +7367,7 @@ const SEED = [
                       'aria-label': t('workspace.toggle', { title: task.title, status: t('workspace.task.' + task.status) }),
                       onClick: () => toggleTask(project.id, task.id),
                     }, t('workspace.task.' + task.status))))),
+                renderCreatorFlow(project),
                 h('div', { className: 'ot-workspace-foot' },
                   h('span', { className: 'ot-hint' }, t('workspace.taskHint')),
                   h(Btn, { small: true, onClick: () => setTab('project') }, t('workspace.back'))))
@@ -7765,7 +8010,7 @@ const SEED = [
           savedProject
             ? (savedProject.startedAt
               ? h(Btn, { small: true, icon: 'check', onClick: () => setTab('workspace') }, t('project.enterWorkspace'))
-              : h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => startProject(savedProject) }, t('project.start')))
+              : h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: () => requestStartProject(savedProject) }, t('project.start')))
             : null,
           h(Btn, { small: true, icon: 'alert', onClick: () => setProjectFormOpen(previous => !previous) }, t('project.feedback')),
           h(Btn, {
@@ -7843,7 +8088,6 @@ const SEED = [
             h('p', { className: 'ot-page-sub' }, t('match.pageHint')))),
         h('div', { className: 'ot-match' }, planCard, resultsPane))
 
-      const directProfile = normalizeCreatorProfile(data.creatorProfile)
       const directDemands = Array.isArray(data.directDemands) ? data.directDemands : []
       const directPreview = directDemands.find(item => item.id === directPreviewId) || null
       const updateDirectField = (key, value) => {
@@ -8423,11 +8667,283 @@ const SEED = [
           h(Btn, { small: true, onClick: () => setDirectProfileOpen(false) }, '取消'),
           h(Btn, { small: true, tone: 'primary', icon: 'check', onClick: saveDirectProfile }, '保存店铺资料')))) : null
 
-      const directView = h('div', { className: 'ot-pane ot-direct' },
-        directHero,
-        h('div', { className: 'ot-direct-grid' }, directCreatorProfile, directBuilder),
-        directLedger,
-        directProfileModal)
+      const directView = h('div', { className: 'ot-pane ot-direct-simple' },
+        h('div', { className: 'ot-direct-simple-head' },
+          h('div', null,
+            h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION · 实验 01'),
+            h('h2', { className: 'ot-page-title' }, '需求直达'),
+            h('p', { className: 'ot-page-sub' }, '点击手工创作者头像，进入公共需求页填写定制需求。'))),
+        h('div', { className: 'ot-creator-gallery' },
+          h('a', {
+            className: 'ot-creator-tile', href: PUBLIC_DIRECT_URL, target: '_blank', rel: 'noopener',
+            'aria-label': '打开 Magic 的手作碗具公共需求页',
+          },
+            h('span', { className: 'ot-creator-avatar-wrap' },
+              h('img', { className: 'ot-creator-avatar', src: MAKER_IMAGES[directProfile.avatarKey] || MAKER_IMAGES.avatar, alt: directProfile.name }),
+              h('span', { className: 'ot-creator-avatar-arrow' }, '↗')),
+            h('div', { className: 'ot-creator-tile-body' },
+              h('div', { className: 'ot-creator-tile-title' }, h('h3', null, directProfile.name), h('span', null, '手作陶瓷碗具')),
+              h('div', { className: 'ot-creator-tile-directions' }, directProfile.categories.map(category => h('span', { key: category }, category))),
+              h('span', { className: 'ot-creator-tile-go' }, '打开公共需求页 ', h(Icon, { name: 'arrow', size: 13 }))))),
+        h('p', { className: 'ot-direct-simple-note' }, '实验期仅开放 1 位手作创作者；无需注册、无需绑定。填写需求、查看适配度、直达邮箱都在公共需求页完成。'))
+
+      const toggleProjectChecklist = (projectId, itemId) => {
+        setData(previous => ({
+          ...previous,
+          projects: (previous.projects || []).map(project => project.id === projectId
+            ? {
+              ...project,
+              updatedAt: new Date().toISOString(),
+              checklist: projectChecklist(project).map(item => item.id === itemId ? { ...item, done: !item.done } : item),
+            }
+            : project),
+        }))
+      }
+      const completeProjectChecklist = projectId => {
+        setData(previous => ({
+          ...previous,
+          projects: (previous.projects || []).map(project => project.id === projectId
+            ? { ...project, updatedAt: new Date().toISOString(), checklist: projectChecklist(project).map(item => ({ ...item, done: true })) }
+            : project),
+        }))
+        setNote('项目交付清单已全部完成，正在为你推荐该品类的手工创作者。')
+      }
+      const updateProjectMakerSpec = (projectId, patch) => {
+        setData(previous => ({
+          ...previous,
+          projects: (previous.projects || []).map(project => project.id === projectId
+            ? { ...project, updatedAt: new Date().toISOString(), makerSpec: { ...projectMakerSpec(project), ...patch } }
+            : project),
+        }))
+      }
+      const openCreatorHandoff = project => {
+        if (!project) return
+        const latestEmail = (directDemands || []).map(item => item.replyEmail).find(Boolean)
+          || (project.creatorHandoff && project.creatorHandoff.replyEmail) || ''
+        setHandoffEmail(previous => previous || latestEmail)
+        setHandoffError('')
+        setHandoffProjectId(project.id)
+      }
+      const sendCreatorHandoff = () => {
+        const project = projects.find(item => item.id === handoffProjectId)
+        if (!project) return
+        const email = String(handoffEmail || '').trim()
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setHandoffError('请填写有效的回邮邮箱，Magic 会回复到这个邮箱。')
+          return
+        }
+        const checklist = projectChecklist(project)
+        if (!checklist.length || !checklist.every(item => item.done)) {
+          setHandoffError('请先完成全部项目交付清单，再把清单发送给创作者。')
+          return
+        }
+        const spec = projectMakerSpec(project)
+        const fit = evaluateMakerFit(directProfile, {
+          category: spec.category, usage: '', quantity: spec.quantity, budget: spec.budget,
+          deadline: spec.deadline, sample: 'yes',
+          custom: [project.goal, ...((project.requirements || []).map(item => item.name))].filter(Boolean).join('；'),
+        })
+        const now = new Date().toISOString()
+        const message = buildChecklistEmail(directProfile, project, spec, fit, email)
+        const handoff = {
+          status: 'sent', sentAt: now, confirmedAt: '', replyEmail: email,
+          fitScore: fit.score, fitLevel: fit.level,
+          creatorName: directProfile.name, creatorEmail: directProfile.email,
+          category: spec.category, quantity: spec.quantity, budget: spec.budget, deadline: spec.deadline,
+          checklist,
+        }
+        setData(previous => ({
+          ...previous,
+          projects: (previous.projects || []).map(item => item.id === project.id
+            ? { ...item, creatorHandoff: handoff, updatedAt: now }
+            : item),
+        }))
+        try {
+          const link = document.createElement('a')
+          link.href = message.mailto
+          link.target = '_blank'
+          link.rel = 'noopener'
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+          copyPlainText(message.body)
+          setNote('交付清单已打开邮件草稿 → ' + directProfile.email + '；发送后等待 Magic 确认接单。')
+        } catch (error) {
+          setNote('未能打开邮件客户端，请使用「再次打开邮件」或复制清单发送。')
+        }
+        setHandoffProjectId('')
+        setHandoffError('')
+      }
+      const reopenChecklistMail = project => {
+        const handoff = normalizeCreatorHandoff(project && project.creatorHandoff)
+        if (!handoff) return
+        const message = buildChecklistEmail(directProfile, project, {
+          category: handoff.category, quantity: handoff.quantity, budget: handoff.budget, deadline: handoff.deadline,
+        }, { score: handoff.fitScore, level: handoff.fitLevel }, handoff.replyEmail)
+        try {
+          const link = document.createElement('a')
+          link.href = message.mailto
+          link.target = '_blank'
+          link.rel = 'noopener'
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+          copyPlainText(message.body)
+          setNote('已再次打开交付清单邮件草稿 → ' + directProfile.email)
+        } catch (error) {
+          setNote('未能打开邮件客户端，请复制清单发送。')
+        }
+      }
+      const copyChecklistCard = async project => {
+        const handoff = normalizeCreatorHandoff(project && project.creatorHandoff)
+        const spec = handoff
+          ? { category: handoff.category, quantity: handoff.quantity, budget: handoff.budget, deadline: handoff.deadline }
+          : projectMakerSpec(project)
+        const fit = handoff
+          ? { score: handoff.fitScore, level: handoff.fitLevel }
+          : evaluateMakerFit(directProfile, { category: spec.category, quantity: spec.quantity, budget: spec.budget, deadline: spec.deadline, custom: project.goal })
+        const email = buildChecklistEmail(directProfile, project, spec, fit, (handoff && handoff.replyEmail) || handoffEmail || '—')
+        const ok = await copyPlainText('收件人：' + email.to + '\n主题：' + email.subject + '\n\n' + email.body)
+        setNote(ok ? '交付清单已复制，可粘贴到邮件或微信发送。' : '复制失败，请选中页面中的清单文字手动复制。')
+      }
+      const confirmCreatorHandoff = projectId => {
+        const now = new Date().toISOString()
+        setData(previous => ({
+          ...previous,
+          projects: (previous.projects || []).map(project => project.id === projectId && project.creatorHandoff
+            ? { ...project, updatedAt: now, creatorHandoff: { ...project.creatorHandoff, status: 'confirmed', confirmedAt: now } }
+            : project),
+        }))
+        setNote('Magic 已确认接单 · 需求匹配已完成，本轮流程结束。')
+      }
+      const requestStartProject = project => {
+        if (!project) return
+        if (project.startedAt && Array.isArray(project.tasks) && project.tasks.length) {
+          startProject(project)
+          return
+        }
+        const spec = projectMakerSpec(project)
+        if (!spec.relevant) {
+          startProject(project)
+          return
+        }
+        setPreflightProjectId(project.id)
+      }
+      const closePreflight = () => setPreflightProjectId('')
+      const goProjectFromPreflight = projectId => {
+        setPreflightProjectId('')
+        setProjectProgressId(projectId)
+        setTab('project')
+      }
+
+      const handoffProject = projects.find(project => project.id === handoffProjectId) || null
+      const handoffSpec = handoffProject ? projectMakerSpec(handoffProject) : null
+      const handoffFit = handoffProject && handoffSpec
+        ? evaluateMakerFit(directProfile, {
+          category: handoffSpec.category, usage: '', quantity: handoffSpec.quantity, budget: handoffSpec.budget,
+          deadline: handoffSpec.deadline, sample: 'yes',
+          custom: [handoffProject.goal, ...((handoffProject.requirements || []).map(item => item.name))].filter(Boolean).join('；'),
+        })
+        : null
+      const handoffDialog = handoffProject && handoffSpec && handoffFit
+        ? h('div', { className: 'ot-modal-scrim', onClick: () => setHandoffProjectId('') },
+          h('div', {
+            className: 'ot-modal ot-handoff-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '与创作者适配',
+            onClick: event => event.stopPropagation(),
+          },
+            h('div', { className: 'ot-modal-head' },
+              h('div', null,
+                h('h3', { className: 'ot-modal-title' }, '与 ' + directProfile.name + ' 适配'),
+                h('p', { className: 'ot-hint' }, '确认后，项目交付清单与手作需求参数会直奔 Magic 的合作邮箱；无需注册或绑定。')),
+              h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': '关闭', onClick: () => setHandoffProjectId('') }, h(Icon, { name: 'close', size: 13 }))),
+            h('div', { className: 'ot-handoff-modal-body' },
+              h('div', { className: 'ot-handoff-modal-project' },
+                h('div', null,
+                  h('span', { className: 'ot-deliver-kicker' }, '项目交付清单 · 已确认'),
+                  h('b', null, handoffProject.name || t('project.untitled')),
+                  h('p', null, handoffProject.goal || t('project.noGoal'))),
+                h('div', { className: 'ot-handoff-modal-fit', 'data-level': handoffFit.level },
+                  h('b', null, handoffFit.score),
+                  h('span', null, '/100 · ' + (handoffFit.level === 'strong' ? '推荐直达' : handoffFit.level === 'fair' ? '可沟通' : '暂不建议')))),
+              h('div', { className: 'ot-handoff-modal-cols' },
+                h('div', { className: 'ot-handoff-modal-box' },
+                  h('b', null, '交付清单（' + projectChecklist(handoffProject).filter(item => item.done).length + '/' + projectChecklist(handoffProject).length + '）'),
+                  h('ul', null, projectChecklist(handoffProject).map(item => h('li', { key: item.id }, (item.done ? '☑ ' : '☐ ') + item.label)))),
+                h('div', { className: 'ot-handoff-modal-box' },
+                  h('b', null, '手作需求参数'),
+                  h('dl', null,
+                    h('div', null, h('dt', null, '品类'), h('dd', null, handoffSpec.category)),
+                    h('div', null, h('dt', null, '数量'), h('dd', null, handoffSpec.quantity + ' 件')),
+                    h('div', null, h('dt', null, '预算'), h('dd', null, '¥' + handoffSpec.budget + ' / 件')),
+                    h('div', null, h('dt', null, '期望交期'), h('dd', null, handoffSpec.deadline)),
+                    h('div', null, h('dt', null, '创作者'), h('dd', null, directProfile.name + ' · ' + directProfile.email))))),
+              h('div', { className: 'ot-handoff-modal-fit-detail' },
+                h('p', null, h('b', null, '适配理由：'), handoffFit.reasons.slice(0, 3).join('；') || '—'),
+                handoffFit.risks.length ? h('p', { className: 'ot-warn' }, h('b', null, '待确认：'), handoffFit.risks.join('；')) : null),
+              h('label', { className: 'ot-field ot-handoff-email-field' },
+                h('span', { className: 'ot-field-label' }, '回邮邮箱 *（Magic 会回复到这里）'),
+                h('input', {
+                  className: 'ot-input', type: 'email', value: handoffEmail, placeholder: '例如 name@example.com',
+                  onChange: event => { setHandoffEmail(event.target.value); setHandoffError('') },
+                })),
+              handoffError ? h('p', { className: 'ot-handoff-error', role: 'status' }, handoffError) : null,
+              h('p', { className: 'ot-handoff-modal-note' }, '点击「确认适配 · 直达 Magic 邮箱」后会打开本机邮件草稿（收件人、主题与清单已填好），请确认发送。清单发送后，等待 Magic 确认接单，本轮需求匹配即结束。')),
+            h('div', { className: 'ot-modal-actions' },
+              h(Btn, { small: true, onClick: () => setHandoffProjectId('') }, '取消'),
+              h(Btn, { small: true, icon: 'note', onClick: () => void copyChecklistCard(handoffProject) }, '复制清单'),
+              h(Btn, { small: true, tone: 'primary', icon: 'target', onClick: sendCreatorHandoff }, '确认适配 · 直达 Magic 邮箱')))) : null
+
+      const preflightProject = projects.find(project => project.id === preflightProjectId) || null
+      const preflightSpec = preflightProject ? projectMakerSpec(preflightProject) : null
+      const preflightFit = preflightProject && preflightSpec
+        ? evaluateMakerFit(directProfile, {
+          category: preflightSpec.category, usage: '', quantity: preflightSpec.quantity, budget: preflightSpec.budget,
+          deadline: preflightSpec.deadline, sample: 'yes',
+          custom: [preflightProject.goal, ...((preflightProject.requirements || []).map(item => item.name))].filter(Boolean).join('；'),
+        })
+        : null
+      const preflightDialog = preflightProject && preflightSpec && preflightFit
+        ? h('div', { className: 'ot-modal-scrim', onClick: closePreflight },
+          h('div', {
+            className: 'ot-modal ot-preflight-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '开始工作前 · 创作者接单适配',
+            onClick: event => event.stopPropagation(),
+          },
+            h('div', { className: 'ot-modal-head' },
+              h('div', null,
+                h('h3', { className: 'ot-modal-title' }, '开始工作前 · 创作者接单适配'),
+                h('p', { className: 'ot-hint' }, '先花 30 秒核对这个需求是否能被手作创作者接单，避免团队做多余的事。')),
+              h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': '关闭', onClick: closePreflight }, h(Icon, { name: 'close', size: 13 }))),
+            h('div', { className: 'ot-preflight-body' },
+              h('div', { className: 'ot-preflight-head' },
+                h('div', null,
+                  h('b', null, preflightProject.name || t('project.untitled')),
+                  h('p', null, preflightProject.goal || t('project.noGoal'))),
+                h('div', { className: 'ot-preflight-score', 'data-level': preflightFit.level },
+                  h('b', null, preflightFit.score),
+                  h('small', null, '/100 · Magic 接单适配'),
+                  h('span', null, preflightFit.level === 'strong' ? '推荐直达' : preflightFit.level === 'fair' ? '可沟通' : '暂不建议'))),
+              h('div', { className: 'ot-preflight-spec' },
+                h('span', null, '品类 ' + preflightSpec.category),
+                h('span', null, preflightSpec.quantity + ' 件'),
+                h('span', null, '¥' + preflightSpec.budget + '/件'),
+                h('span', null, '交期 ' + preflightSpec.deadline)),
+              h('div', { className: 'ot-preflight-grid' },
+                h('div', null,
+                  h('b', null, '适配理由'),
+                  h('ul', null, (preflightFit.reasons.length ? preflightFit.reasons : ['需要进一步人工确认']).slice(0, 3).map((item, index) => h('li', { key: index }, item)))),
+                h('div', null,
+                  h('b', null, '风险 / 待确认'),
+                  h('ul', null, (preflightFit.risks.length ? preflightFit.risks : ['暂无重大风险，最终以 Magic 确认报价与排期为准']).slice(0, 3).map((item, index) => h('li', { key: index }, item))))),
+              preflightFit.level !== 'strong'
+                ? h('p', { className: 'ot-preflight-warn' }, '当前需求与 Magic 的接单能力不完全匹配。建议先调整品类 / 数量 / 预算 / 交期，或完成后与创作者适配，再开始团队工作；否则可能产生不必要的设计与沟通成本。')
+                : h('p', { className: 'ot-preflight-ok' }, '接单适配通过：Magic 当前可接这个品类。可以开始团队工作，完成后用项目交付清单与创作者完成最终适配。')),
+            h('div', { className: 'ot-modal-actions' },
+              h(Btn, { small: true, icon: 'edit', onClick: () => goProjectFromPreflight(preflightProject.id) }, '先去完善需求 / 交付清单'),
+              h(Btn, {
+                small: true, tone: preflightFit.level === 'strong' ? 'primary' : undefined,
+                icon: 'target',
+                onClick: () => { closePreflight(); startProject(preflightProject) },
+              }, preflightFit.level === 'strong' ? '适配通过 · 开始工作' : '仍然开始工作')))) : null
 
       const tabs = [
         ['project', t('tab.project'), 'chart'],
@@ -8718,6 +9234,8 @@ const SEED = [
         feedbackDialog,
         employeeDialog,
         demandDialog,
+        handoffDialog,
+        preflightDialog,
       )
     }
 
@@ -10192,6 +10710,132 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 @media (max-width: 760px){.ot-direct-form-grid{grid-template-columns:1fr 1fr}.ot-direct-form-grid>.ot-direct-field:nth-child(6),.ot-direct-form-grid>.ot-direct-field:nth-child(7){grid-column:span 1}.ot-direct-fit-grid,.ot-direct-card-body,.ot-direct-record-detail-grid,.ot-maker-edit-grid{grid-template-columns:1fr}.ot-direct-stats span{height:24px}}
 .ot-maker-edit-modal .ot-modal-actions{position:sticky;bottom:-18px;z-index:2;background:var(--ot-card);padding-bottom:2px}
 .ot-direct-public-link{text-decoration:none;color:inherit}
+
+/* simplified direct creator gallery */
+.ot-direct-simple{max-width:1100px;margin:0 auto;padding-bottom:44px}
+.ot-direct-simple-head{margin:0 0 18px}
+.ot-creator-gallery{display:flex;flex-wrap:wrap;gap:16px}
+.ot-creator-tile{display:flex;align-items:center;gap:22px;width:min(540px,100%);padding:22px 24px;border:1px solid var(--ot-line);border-radius:22px;background:var(--ot-card);text-decoration:none;color:inherit;transition:border-color .18s,transform .18s,box-shadow .18s}
+.ot-creator-tile:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--ot-line));transform:translateY(-2px);box-shadow:0 14px 36px rgba(0,0,0,.12)}
+.ot-creator-avatar-wrap{position:relative;flex:none;width:132px;height:132px;border-radius:50%}
+.ot-creator-avatar{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 38%,var(--ot-line));box-shadow:0 8px 26px rgba(0,0,0,.16);background:var(--ot-card-2)}
+.ot-creator-avatar-arrow{position:absolute;right:2px;bottom:4px;width:31px;height:31px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border:2px solid var(--ot-card);font-size:15px;line-height:1}
+.ot-creator-tile-body{min-width:0;display:flex;flex-direction:column;gap:8px}
+.ot-creator-tile-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ot-creator-tile-title h3{font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em}
+.ot-creator-tile-title span{font-size:11px;color:var(--ot-muted)}
+.ot-creator-tile-directions{display:flex;flex-wrap:wrap;gap:5px}
+.ot-creator-tile-directions span{font-size:12px;line-height:25px;padding:0 10px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted)}
+.ot-creator-tile-go{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;color:var(--ot-muted);margin-top:2px}
+.ot-creator-tile:hover .ot-creator-tile-go{color:color-mix(in srgb,var(--dsw-alias-brand-primary) 78%,var(--dsw-alias-label-primary))}
+.ot-direct-simple-note{font-size:11px;line-height:1.75;color:var(--ot-faint);margin:14px 0 0}
+
+/* project delivery checklist -> creator recommendation -> handoff */
+.ot-deliver-flow{margin-top:12px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,var(--ot-line));border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 3%,var(--ot-card));padding:12px;display:flex;flex-direction:column;gap:9px}
+.ot-deliver-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.ot-deliver-kicker{font-size:9px;line-height:14px;letter-spacing:.12em;color:var(--ot-faint);text-transform:uppercase}
+.ot-deliver-title{font-size:14px;line-height:20px;font-weight:600}
+.ot-deliver-sub{font-size:10.5px;line-height:16px;color:var(--ot-muted);margin:2px 0 0}
+.ot-deliver-count{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--ot-faint)}
+.ot-deliver-count b{font-size:14px;color:var(--dsw-alias-label-primary)}
+.ot-deliver-ready{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;line-height:20px;padding:0 7px;border-radius:999px;color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 80%,var(--dsw-alias-label-primary));background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 11%,transparent)}
+.ot-deliver-items{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ot-deliver-item{position:relative;display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid var(--ot-line);border-radius:9px;background:var(--ot-card);cursor:pointer;font-size:11px;line-height:16px;min-width:0}
+.ot-deliver-item[data-done]{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 28%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 5%,var(--ot-card))}
+.ot-deliver-item input{position:absolute;opacity:0;pointer-events:none}
+.ot-deliver-box{width:16px;height:16px;flex:none;border-radius:5px;border:1px solid var(--ot-line-2);display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-bg-base)}
+.ot-deliver-item[data-done] .ot-deliver-box{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary)}
+.ot-deliver-label{min-width:0;overflow-wrap:anywhere}
+.ot-deliver-item[data-done] .ot-deliver-label{color:var(--ot-muted)}
+.ot-maker-spec{border:1px solid var(--ot-line);border-radius:10px;padding:8px 9px;background:var(--ot-card)}
+.ot-maker-spec-title{display:flex;align-items:baseline;gap:6px;font-size:10.5px;font-weight:600;margin-bottom:5px}
+.ot-maker-spec-title span{font-size:9px;font-weight:400;color:var(--ot-faint)}
+.ot-maker-spec-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.75fr) minmax(0,1fr) minmax(0,1.15fr);gap:6px}
+.ot-maker-spec-field{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ot-maker-spec-field>span{font-size:9px;line-height:13px;color:var(--ot-faint)}
+.ot-maker-spec-field .ot-input,.ot-maker-spec-field .ot-select{height:29px;font-size:11px;padding-left:6px;padding-right:4px;min-width:0}
+.ot-maker-fitline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10.5px;color:var(--ot-muted)}
+.ot-maker-fitline b{font-size:11px;font-weight:600}
+.ot-maker-fitline[data-level="strong"] b{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 82%,var(--dsw-alias-label-primary))}
+.ot-maker-fitline[data-level="fair"] b{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 84%,var(--dsw-alias-label-primary))}
+.ot-maker-fitline[data-level="weak"] b{color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 82%,var(--dsw-alias-label-primary))}
+.ot-maker-fitline-label{font-size:9px;line-height:18px;padding:0 6px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card);color:var(--ot-muted)}
+.ot-maker-fitline-meta{font-size:9.5px;line-height:15px;color:var(--ot-faint)}
+.ot-deliver-hint,.ot-deliver-noncraft{font-size:10px;line-height:16px;color:var(--ot-faint);margin:0}
+.ot-creator-reco{border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 32%,var(--ot-line));border-radius:12px;background:var(--ot-card);padding:10px;display:flex;flex-direction:column;gap:7px}
+.ot-creator-reco-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ot-creator-reco-avatar{width:50px;height:50px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--ot-line-2)}
+.ot-creator-reco-main{flex:1;min-width:190px;display:flex;flex-direction:column;gap:3px}
+.ot-creator-reco-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ot-creator-reco-title b{font-size:14px}
+.ot-creator-reco-fit{font-size:9.5px;line-height:18px;padding:0 7px;border-radius:999px;border:1px solid var(--ot-line);color:var(--ot-muted);background:var(--ot-card-2)}
+.ot-creator-reco-fit[data-level="strong"]{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 80%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 28%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent)}
+.ot-creator-reco-shop{font-size:10px;line-height:15px;color:var(--ot-muted);margin:0}
+.ot-creator-reco-tags{display:flex;flex-wrap:wrap;gap:4px}
+.ot-creator-reco-tags span{font-size:9px;line-height:17px;padding:0 6px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted)}
+.ot-creator-reco-reason{font-size:10px;line-height:15px;color:var(--ot-muted);margin:0}
+.ot-creator-reco-risk{font-size:10px;line-height:15px;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 84%,var(--dsw-alias-label-primary));margin:0}
+.ot-creator-reco-note{font-size:9.5px;line-height:15px;color:var(--ot-faint);margin:0}
+.ot-creator-reco-empty{border-style:dashed;align-items:flex-start}
+.ot-creator-reco-empty b{font-size:12px}
+.ot-creator-reco-empty p{font-size:10px;line-height:16px;color:var(--ot-muted);margin:0}
+.ot-creator-reco-empty span{font-size:9.5px;color:var(--ot-faint)}
+.ot-handoff-sent{border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 30%,var(--ot-line));border-radius:11px;background:var(--ot-card);padding:10px;display:flex;flex-direction:column;gap:5px}
+.ot-handoff-sent-head{display:flex;align-items:center;gap:6px;font-size:11.5px}
+.ot-handoff-dot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-warn-primary);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-warn-primary) 16%,transparent)}
+.ot-handoff-meta{font-size:10px;line-height:15px;color:var(--ot-faint);margin:0}
+.ot-handoff-hint{font-size:10px;line-height:16px;color:var(--ot-muted);margin:0}
+.ot-handoff-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.ot-handoff-done{display:flex;align-items:flex-start;gap:9px;padding:11px;border-radius:12px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,var(--ot-card))}
+.ot-handoff-done-icon{width:32px;height:32px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-bg-base)}
+.ot-handoff-done b{font-size:13px}
+.ot-handoff-done p{font-size:10.5px;line-height:16px;color:var(--ot-muted);margin:2px 0}
+.ot-handoff-modal{width:min(680px,96vw);max-height:88vh}
+.ot-handoff-modal-body{display:flex;flex-direction:column;gap:9px}
+.ot-handoff-modal-project{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;padding:9px 10px;border:1px solid var(--ot-line);border-radius:11px;background:var(--ot-card-2)}
+.ot-handoff-modal-project>div:first-child{min-width:0;flex:1}
+.ot-handoff-modal-project b{display:block;font-size:13px}
+.ot-handoff-modal-project p{font-size:10px;line-height:15px;color:var(--ot-muted);margin:2px 0 0}
+.ot-handoff-modal-fit{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.ot-handoff-modal-fit b{font-size:28px;line-height:1;font-weight:650}
+.ot-handoff-modal-fit span{font-size:9.5px;color:var(--ot-faint);margin-top:2px}
+.ot-handoff-modal-cols{display:grid;grid-template-columns:1.2fr .8fr;gap:9px}
+.ot-handoff-modal-box{border:1px solid var(--ot-line);border-radius:10px;padding:8px 9px;background:var(--ot-card-2);min-width:0}
+.ot-handoff-modal-box>b{display:block;font-size:10px;margin-bottom:4px}
+.ot-handoff-modal-box ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.ot-handoff-modal-box li{font-size:10px;line-height:15px;color:var(--ot-muted)}
+.ot-handoff-modal-box dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.ot-handoff-modal-box dl>div{min-width:0}
+.ot-handoff-modal-box dt{font-size:9px;color:var(--ot-faint)}
+.ot-handoff-modal-box dd{margin:0;font-size:10px;line-height:15px;color:var(--ot-muted);overflow-wrap:anywhere}
+.ot-handoff-modal-fit-detail p{font-size:10.5px;line-height:17px;color:var(--ot-muted);margin:0 0 2px}
+.ot-handoff-email-field{margin-top:2px}
+.ot-handoff-modal-note{font-size:10px;line-height:16px;color:var(--ot-faint);margin:0}
+.ot-handoff-error{font-size:10.5px;color:var(--dsw-alias-state-error-primary);margin:0}
+.ot-preflight-modal{width:min(620px,96vw)}
+.ot-preflight-body{display:flex;flex-direction:column;gap:9px}
+.ot-preflight-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.ot-preflight-head>div:first-child{min-width:0;flex:1}
+.ot-preflight-head b{font-size:14px}
+.ot-preflight-head p{font-size:10.5px;line-height:16px;color:var(--ot-muted);margin:3px 0 0}
+.ot-preflight-score{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.ot-preflight-score b{font-size:28px;line-height:1;font-weight:650}
+.ot-preflight-score small{font-size:9px;color:var(--ot-faint)}
+.ot-preflight-score span{font-size:10px;font-weight:600;margin-top:2px}
+.ot-preflight-score[data-level="strong"] span{color:var(--dsw-alias-state-success-primary)}
+.ot-preflight-score[data-level="fair"] span{color:var(--dsw-alias-state-warn-primary)}
+.ot-preflight-score[data-level="weak"] span{color:var(--dsw-alias-state-error-primary)}
+.ot-preflight-spec{display:flex;flex-wrap:wrap;gap:5px}
+.ot-preflight-spec span{font-size:10px;line-height:20px;padding:0 8px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted)}
+.ot-preflight-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ot-preflight-grid>div{border:1px solid var(--ot-line);border-radius:10px;padding:8px 9px;background:var(--ot-card-2)}
+.ot-preflight-grid b{display:block;font-size:10px;margin-bottom:3px}
+.ot-preflight-grid ul{margin:0;padding-left:14px;display:flex;flex-direction:column;gap:2px}
+.ot-preflight-grid li{font-size:10px;line-height:15px;color:var(--ot-muted)}
+.ot-preflight-warn{font-size:10.5px;line-height:16px;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 84%,var(--dsw-alias-label-primary));margin:0}
+.ot-preflight-ok{font-size:10.5px;line-height:16px;color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 80%,var(--dsw-alias-label-primary));margin:0}
+@media (max-width: 820px){.ot-deliver-items{grid-template-columns:1fr}.ot-maker-spec-grid{grid-template-columns:1fr 1fr}.ot-handoff-modal-cols,.ot-preflight-grid{grid-template-columns:1fr}}
+@media (max-width: 600px){.ot-creator-tile{flex-direction:column;align-items:flex-start;gap:12px;padding:18px}.ot-creator-avatar-wrap{width:104px;height:104px}.ot-creator-tile-title h3{font-size:24px}}
 `
 
     /* ------------------------------------------------------------------ apply */

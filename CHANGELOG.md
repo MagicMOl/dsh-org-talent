@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.45.0 — 2026-12-21
+
+### 需求直达精简与交付清单 / 创作者适配流程
+- 需求直达 tab simplified to a creator gallery: only Magic's avatar and product directions (碗 / 杯 / 碗杯套装 / 其他陶瓷餐具); clicking the avatar/card opens the public demand page. Embedded demand form/ledger removed from the plugin tab (kept on public page).
+- Project delivery checklist in project guide expanded detail and workspace project cards: 5 persisted items, per-item toggles + "全部完成".
+- After all checklist items are done: auto-recommend a creator by project category; show Magic fit score, reasons, risks; empty state for unsupported categories.
+- Editable maker spec (category, quantity, budget/piece, expected deadline) inferred from project title/goal (parses "30 件", budget and lead-time phrases) with safe defaults.
+- "与创作者适配" modal: checklist + spec + fit; reply email required; "确认适配 · 直达 Magic 邮箱" opens prefilled mailto and copies checklist; handoff status sent; "再次打开邮件", "复制清单".
+- "创作者确认接单（实验）" marks the handoff confirmed; shows 需求匹配已完成 and ends the flow (animated/confirmed state; no further actions).
+- Pre-work creator acceptance gate: clicking 开始工作 on craft/文创 projects opens 开前接单适配 (score, reasons, risks, spec) before tasks are created; strong = 适配通过 · 开始工作; fair/weak = warn and offer 先去完善需求 / 交付清单 or 仍然开始工作; non-craft projects start directly.
+- Unsupported categories are capped to 45 (暂不建议) in plugin and public page fit calculation to prevent irrelevant work.
+- README, workflow screenshots and project page updated.
+
 ## 1.44.0 — 2026-12-21
 
 ### 需求直达 · Direct commission (实验 01 · Magic 的手作碗具)

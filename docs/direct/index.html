@@ -335,10 +335,10 @@
       return errors
     }
     function fit(data) {
-      let score = 0; const reasons = []; const risks = []
+      let score = 0; let categoryMismatch = false; const reasons = []; const risks = []
       if (PROFILE.categories.includes(data.category)) { score += 40; reasons.push('品类匹配：擅长 ' + PROFILE.categories.join(' / ')) }
       else if (/陶瓷|碗|杯|盘|餐具/.test(data.category)) { score += 28; reasons.push('陶瓷餐具方向可沟通：' + data.category) }
-      else { score += 6; risks.push('品类「' + data.category + '」不在当前陶瓷碗具能力范围，建议先确认') }
+      else { score += 6; categoryMismatch = true; risks.push('品类「' + data.category + '」不在当前陶瓷碗具能力范围，建议先确认') }
       if (data.quantity >= PROFILE.minQuantity && data.quantity <= PROFILE.maxQuantity) { score += 15; reasons.push('数量 ' + data.quantity + ' 件在 ' + PROFILE.minQuantity + '–' + PROFILE.maxQuantity + ' 件小批量范围') }
       else if (data.quantity > 0 && data.quantity < PROFILE.minQuantity) { score += 8; risks.push('数量低于常规起订量 ' + PROFILE.minQuantity + ' 件，可先沟通单件/打样') }
       else if (data.quantity > PROFILE.maxQuantity) { score += 8; risks.push('数量高于常规小批量上限 ' + PROFILE.maxQuantity + ' 件，需确认分批与产能') }
@@ -354,6 +354,7 @@
       if (/金属|木|皮|亚克力|玻璃|塑料|树脂|刺绣|3D|3d|开模|注塑/.test(data.custom)) { score += 2; risks.push('定制描述涉及非陶瓷/开模工艺，Magic 当前以手作陶瓷为主，需另行确认') }
       else if (data.custom) { score += 10; const dirs = []; if (/手绘/.test(data.custom)) dirs.push('手绘图案'); if (/釉色|颜色|色彩/.test(data.custom)) dirs.push('釉色'); if (/器型|造型|尺寸/.test(data.custom)) dirs.push('器型'); reasons.push('支持定制方向：' + (dirs.join(' / ') || '来图/文字沟通')) }
       else { score += 10; reasons.push('可先按现有器型与釉色沟通') }
+      if (categoryMismatch) score = Math.min(score, 45)
       score = Math.max(0, Math.min(100, Math.round(score)))
       return { score, level: score >= 80 ? 'strong' : score >= 60 ? 'fair' : 'weak', reasons, risks, days }
     }

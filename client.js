@@ -2281,6 +2281,22 @@ function enhanceBoardPromptLocally(draft) {
   ].join('\n')
 }
 
+function boardPromptHtml(value) {
+  let html = String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
+  html = html.replace(/(^|\n)(目标|输入|约束|输出|验收|范围|质量|风格|参考|数量|预算|交期|品类)(：)/g, '$1<strong class="ot-auto-bold">$2$3</strong>')
+  const keywords = ['飞鸟', '耳机包', '紫色棉麻', '紫色', '棉麻', '刺绣', '小嘴巴', '大圆扣', '滴胶亚克力', '滴胶', '亚克力', '挂件', '卡片', '标签卡', '全包', '不完美', '抽象', '参考图', '需求直达']
+  const marks = []
+  for (const word of keywords) {
+    if (!html.includes(word)) continue
+    const token = '\u0001' + marks.length + '\u0001'
+    html = html.split(word).join(token)
+    marks.push('<strong class="ot-auto-bold">' + word + '</strong>')
+  }
+  html = html.replace(/(\d+(?:\.\d+)?\s*(?:件|套|个|天|工作日|%|元|万|张))/g, '<strong class="ot-auto-bold">$1</strong>')
+  html = html.replace(/\u0001(\d+)\u0001/g, (_m, index) => marks[Number(index)] || '')
+  return html.replace(/\n/g, '<br>')
+}
+
 async function buildBoardArtwork(prompt, sketchDataUrl, promptOnly = false) {
   const text = String(prompt || '')
   let seed = 2166136261
@@ -4877,6 +4893,7 @@ const SEED = [
       const [canvasZoom, setCanvasZoom] = useState(1)
       const [canvasStep, setCanvasStep] = useState(1)
       const [canvasConfirmed, setCanvasConfirmed] = useState(false)
+      const [canvasAutoBold, setCanvasAutoBold] = useState(true)
       const [canvasTitle, setCanvasTitle] = useState('飞鸟耳机包 · 画板概念')
       const [canvasQuantity, setCanvasQuantity] = useState('300')
       const [canvasBudget, setCanvasBudget] = useState('180')
@@ -10585,12 +10602,13 @@ const SEED = [
                 h('div', null, h('span', null, '创作依据'), h('b', null, canvasArtworkMode || '—'))),
               h('details', { className: 'ot-canvas-prompt-details' },
                 h('summary', null, '查看优化后的提示词'),
-                h('p', null, canvasOptimized || canvasPrompt || '—')),
+                h('p', canvasAutoBold ? { dangerouslySetInnerHTML: { __html: boardPromptHtml(canvasOptimized || canvasPrompt || '—') } } : null, canvasAutoBold ? undefined : (canvasOptimized || canvasPrompt || '—'))),
               h('div', { className: 'ot-canvas-actions' },
                 h(Btn, { small: true, icon: 'target', disabled: canvasGenerating, onClick: () => void generateCanvasArt(false) }, canvasGenerating ? '生成中…' : '重新生成（草图 + 提示词）'),
                 h(Btn, { small: true, icon: 'sparkle', disabled: canvasGenerating, onClick: () => void generateCanvasArt(true) }, '仅用提示词重新生成'),
                 h(Btn, { small: true, onClick: () => setCanvasStep(2) }, '返回修改提示词'),
-                h(Btn, { small: true, icon: 'note', disabled: !canvasArtwork, onClick: downloadCanvasArtwork }, '下载 PNG')),
+                h(Btn, { small: true, icon: 'note', disabled: !canvasArtwork, onClick: downloadCanvasArtwork }, '下载 PNG'),
+                h(Btn, { small: true, icon: 'note', tone: canvasAutoBold ? 'primary' : undefined, onClick: () => setCanvasAutoBold(previous => !previous) }, canvasAutoBold ? '自动加粗重点：开' : '自动加粗重点：关')),
               h('div', { className: 'ot-canvas-confirm-row' },
                 h('p', null, '确认前不会进入人才匹配。确认后你仍可在下一步返回修改。'),
                 h(Btn, { tone: 'primary', icon: 'check', disabled: !canvasArtwork || canvasGenerating, onClick: confirmCanvasArtwork }, '确认这张成品 · 进入下一步'))) : null,
@@ -12689,6 +12707,77 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-canvas-send-chips span{font-size:8.5px;line-height:19px;padding:0 7px;border-radius:999px;border:1px solid var(--ot-line);color:var(--ot-muted);background:var(--ot-card)}
 @media (max-width: 1050px){.ot-canvas-wizard-grid{grid-template-columns:1fr}.ot-canvas-side .ot-canvas-card{position:static}.ot-wizard-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width: 620px){.ot-wizard-steps{grid-template-columns:1fr}.ot-canvas-final-meta{grid-template-columns:1fr}}
+
+/* creation board: light white + blue theme & auto-bold emphasis */
+.ot-canvas-page{
+  --ot-card:#ffffff;--ot-card-2:#f1f6ff;--ot-line:rgba(37,99,235,.15);--ot-line-2:rgba(37,99,235,.28);--ot-muted:#536b8a;--ot-faint:#7b90ac;--ot-brand:#2563eb;
+  --dsw-alias-label-primary:#0f2c52;--dsw-alias-label-primary-foreground:#ffffff;--dsw-alias-bg-base:#f5f9ff;--dsw-alias-bg-layer-1:#ffffff;--dsw-alias-bg-layer-2:#eef5ff;--dsw-alias-border-l1:rgba(37,99,235,.15);--dsw-alias-border-l2:rgba(37,99,235,.28);--dsw-alias-brand-primary:#2563eb;--dsw-alias-state-success-primary:#2563eb;--dsw-alias-state-warn-primary:#b45309;--dsw-alias-state-error-primary:#b91c1c;
+  background:linear-gradient(180deg,#f2f8ff,#ffffff 42%);border:1px solid #dbe8fb;border-radius:20px;padding:22px 24px 28px;color:#12325c;font-weight:500;box-shadow:0 12px 36px rgba(37,99,235,.06);
+}
+.ot-canvas-page .ot-page-kicker{color:#2563eb;font-weight:700}
+.ot-canvas-page .ot-page-title{color:#0d2a52;font-weight:800}
+.ot-canvas-page .ot-page-sub{color:#4d6585;font-weight:500}
+.ot-canvas-page .ot-canvas-auto-badge{background:#e8f1ff;border-color:#bfdbfe;color:#1d4ed8;font-weight:700}
+.ot-canvas-page .ot-wizard-step{background:#fff;border-color:#d9e7fb;box-shadow:0 2px 8px rgba(37,99,235,.04)}
+.ot-canvas-page .ot-wizard-step-active{background:#eff6ff;border-color:#60a5fa;box-shadow:0 4px 14px rgba(37,99,235,.1)}
+.ot-canvas-page .ot-wizard-step-copy b{font-weight:700;color:#12325c}
+.ot-canvas-page .ot-wizard-step-active .ot-wizard-step-copy b{color:#1d4ed8}
+.ot-canvas-page .ot-wizard-step-copy small{color:#6f84a0}
+.ot-canvas-page .ot-wizard-step-num{background:#f1f7ff;border-color:#bfd6f5;color:#3c5f88;font-weight:700}
+.ot-canvas-page .ot-wizard-step-active .ot-wizard-step-num{background:#2563eb;color:#fff;border-color:transparent}
+.ot-canvas-page .ot-wizard-step-done .ot-wizard-step-num{background:#dbeafe;color:#1d4ed8;border-color:transparent}
+.ot-canvas-page .ot-canvas-card{background:#fff;border-color:#dbe8fb;box-shadow:0 8px 28px rgba(37,99,235,.06)}
+.ot-canvas-page .ot-canvas-card-head b{color:#0d2a52;font-weight:800}
+.ot-canvas-page .ot-canvas-card-head span{color:#6f84a0}
+.ot-canvas-page .ot-canvas-zoom-bar{background:#f4f9ff;border-color:#d9e7fb}
+.ot-canvas-page .ot-canvas-zoom-btn,.ot-canvas-page .ot-canvas-zoom-reset{background:#fff;border-color:#bfd6f5;color:#1e4b8f;font-weight:700}
+.ot-canvas-page .ot-canvas-zoom-label{color:#1d4ed8;font-weight:800}
+.ot-canvas-page .ot-canvas-zoom-hint{color:#7c90ab}
+.ot-canvas-page .ot-canvas-viewport{background:#eaf2ff;border-color:#c9dcf5}
+.ot-canvas-page .ot-canvas-stage{background:#f5f9ff;border-radius:8px}
+.ot-canvas-page .ot-canvas-field span,.ot-canvas-page .ot-canvas-summary-list dt{color:#6f84a0;font-weight:600}
+.ot-canvas-page .ot-canvas-summary-list dd{color:#27476e;font-weight:600}
+.ot-canvas-page .ot-canvas-summary-list>div{border-bottom-color:#dbe8fb}
+.ot-canvas-page .ot-canvas-voice,.ot-canvas-page .ot-canvas-source,.ot-canvas-page .ot-canvas-hint,.ot-canvas-page .ot-canvas-art-note,.ot-canvas-page .ot-canvas-side-note{color:#5f7693}
+.ot-canvas-page .ot-link-btn{color:#2563eb;font-weight:600}
+.ot-canvas-page .ot-canvas-actions .ot-btn:not(.ot-btn-primary){background:#fff;border-color:#bfd6f5;color:#1e4b8f;font-weight:600}
+.ot-canvas-page .ot-canvas-actions .ot-btn:not(.ot-btn-primary):hover{background:#eff6ff;border-color:#60a5fa;color:#12325c}
+.ot-canvas-page .ot-btn-primary{background:#2563eb;color:#fff;border-color:#2563eb;box-shadow:0 5px 14px rgba(37,99,235,.22);font-weight:700}
+.ot-canvas-page .ot-btn-primary:hover{background:#1d4ed8;color:#fff}
+.ot-canvas-page .ot-input,.ot-canvas-page .ot-select,.ot-canvas-page .ot-textarea{background:#f8fbff;border-color:#bfd6f5;color:#12325c;box-shadow:none}
+.ot-canvas-page .ot-textarea{font-weight:600}
+.ot-canvas-page .ot-input:focus,.ot-canvas-page .ot-textarea:focus,.ot-canvas-page .ot-select:focus{border-color:#60a5fa;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.ot-canvas-page .ot-canvas-prompt{background:#f8fbff}
+.ot-canvas-page .ot-canvas-intake{background:#eff6ff;border-color:#bfdbfe}
+.ot-canvas-page .ot-canvas-intake b{color:#0d2a52}
+.ot-canvas-page .ot-canvas-intake p{color:#3c5f88}
+.ot-canvas-page .ot-canvas-progress-active{background:#eff6ff;border-color:#bfdbfe}
+.ot-canvas-page .ot-canvas-progress-dot{background:#f1f7ff;border-color:#bfd6f5;color:#3c5f88;font-weight:700}
+.ot-canvas-page .ot-canvas-progress-active .ot-canvas-progress-dot{background:#2563eb;color:#fff;border-color:transparent}
+.ot-canvas-page .ot-canvas-progress-item b{font-weight:700;color:#12325c}
+.ot-canvas-page .ot-canvas-progress-item.active{background:#eff6ff;border-color:#bfdbfe}
+.ot-canvas-page .ot-canvas-progress-item.active b{color:#1d4ed8}
+.ot-canvas-page .ot-canvas-mini-art,.ot-canvas-page .ot-canvas-final-meta>div,.ot-canvas-page .ot-canvas-send-summary,.ot-canvas-page .ot-canvas-prompt-details{background:#f1f7ff;border-color:#d3e3fa}
+.ot-canvas-page .ot-canvas-mini-art span,.ot-canvas-page .ot-canvas-send-summary p{color:#3c5f88}
+.ot-canvas-page .ot-canvas-send-summary b{color:#0d2a52;font-weight:800}
+.ot-canvas-page .ot-canvas-send-chips span{background:#e8f1ff;border-color:#c9dcf5;color:#1d4ed8;font-weight:600}
+.ot-canvas-page .ot-canvas-final-art{background:#f5f9ff;border-color:#c9dcf5;box-shadow:0 12px 30px rgba(37,99,235,.12)}
+.ot-canvas-page .ot-canvas-art-empty{background:#f1f7ff;border-color:#bfd6f5;color:#6f84a0}
+.ot-canvas-page .ot-canvas-confirm-row{background:#eff6ff;border-color:#bfdbfe}
+.ot-canvas-page .ot-canvas-confirm-row p{color:#3c5f88;font-weight:600}
+.ot-canvas-page .ot-canvas-mode{background:#e8f1ff;border-color:#bfdbfe;color:#1d4ed8;font-weight:700}
+.ot-canvas-page .ot-canvas-notice{background:#f8fbff;border-color:#d3e3fa;color:#31577f}
+.ot-canvas-page .ot-canvas-final-meta span{color:#6f84a0;font-weight:600}
+.ot-canvas-page .ot-canvas-final-meta b{color:#27476e;font-weight:600}
+.ot-canvas-page .ot-canvas-prompt-details summary{color:#1d4ed8;font-weight:700}
+.ot-canvas-page .ot-canvas-prompt-details p{color:#31577f;font-weight:500}
+.ot-canvas-page .ot-canvas-steps li{background:#f1f7ff;border-color:#d3e3fa;color:#31577f;font-weight:600}
+.ot-canvas-page .ot-auto-bold,.ot-canvas-page .ot-auto-bold strong,.ot-canvas-prompt-details .ot-auto-bold{font-weight:800;color:#0b3f94;background:linear-gradient(transparent 64%,#dbeafe 64%);padding:0 1px;border-radius:2px}
+.ot-canvas-page .ot-canvas-tools .ot-btn{background:#fff;border-color:#bfd6f5;color:#1e4b8f}
+.ot-canvas-page .ot-canvas-tools .ot-btn-primary{background:#2563eb;color:#fff;border-color:#2563eb}
+.ot-canvas-page .ot-canvas-swatch{box-shadow:inset 0 0 0 1px #bfd6f5}
+.ot-canvas-page .ot-canvas-swatch-active{border-color:#1d4ed8;box-shadow:0 0 0 2px rgba(37,99,235,.2)}
+@media (max-width:760px){.ot-canvas-page{padding:16px 14px 22px;border-radius:14px}}
 `
 
     /* ------------------------------------------------------------------ apply */

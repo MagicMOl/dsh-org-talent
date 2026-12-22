@@ -3,6 +3,22 @@
   'use strict'
   const $ = id => document.getElementById(id)
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+  const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
+  function highlightHtml(value) {
+    let html = escapeHtml(String(value || '—'))
+    html = html.replace(/(^|\n)(目标|输入|约束|输出|验收|范围|质量|风格|参考|数量|预算|交期|品类)(：)/g, '$1<strong class="auto-bold">$2$3</strong>')
+    const keywords = ['飞鸟', '耳机包', '紫色棉麻', '紫色', '棉麻', '刺绣', '小嘴巴', '大圆扣', '滴胶亚克力', '滴胶', '亚克力', '挂件', '卡片', '标签卡', '全包', '不完美', '抽象', '参考图', '需求直达']
+    const marks = []
+    for (const word of keywords) {
+      if (!html.includes(word)) continue
+      const token = '\u0001' + marks.length + '\u0001'
+      html = html.split(word).join(token)
+      marks.push('<strong class="auto-bold">' + word + '</strong>')
+    }
+    html = html.replace(/(\d+(?:\.\d+)?\s*(?:件|套|个|天|工作日|%|元|万|张))/g, '<strong class="auto-bold">$1</strong>')
+    html = html.replace(/\u0001(\d+)\u0001/g, (_m, index) => marks[Number(index)] || '')
+    return html.replace(/\n/g, '<br>')
+  }
   const bridge = window.desktopBridge || {
     minimize() {}, close() {}, togglePin: async () => false, windowState: async () => ({ alwaysOnTop: false }),
     bridgeStatus: async () => ({ ok: false, pending: 0 }), sendIntake: async () => ({ ok: false, error: 'bridge unavailable' }),
@@ -14,6 +30,7 @@
     hasDrawing: false, art: '', mode: '', confirmed: false, notice: '', voice: '', listening: false,
     color: '#7c5cbf', brush: 10, eraser: false, generating: false, sending: false,
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
+    autoBold: true,
   }
   const colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
   const steps = [
@@ -257,11 +274,15 @@
     $('metaSpec').textContent = (state.qty || '—') + ' 件 · ¥' + (state.budget || '—') + '/件'
     $('metaSource').textContent = sourceLabel()
     $('metaMode').textContent = state.mode || '—'
-    $('metaPrompt').textContent = state.optimized || state.prompt || '—'
+    $('metaPrompt').innerHTML = state.autoBold ? highlightHtml(state.optimized || state.prompt || '—') : escapeHtml(state.optimized || state.prompt || '—')
+    if ($('autoBoldBtn')) {
+      $('autoBoldBtn').textContent = state.autoBold ? '自动加粗重点：开' : '自动加粗重点：关'
+      $('autoBoldBtn').classList.toggle('primary', state.autoBold)
+    }
     // step 4
     $('sendArtWrap').innerHTML = state.art ? '<img class="final-art sm" src="' + state.art + '" alt="已确认的最终成品">' : ''
     $('sendTitle').textContent = state.title || '画板创作需求'
-    $('sendPrompt').textContent = state.optimized || state.prompt || '—'
+    $('sendPrompt').innerHTML = state.autoBold ? highlightHtml(state.optimized || state.prompt || '—') : escapeHtml(state.optimized || state.prompt || '—')
     $('sendChips').innerHTML = ['数量 ' + (state.qty || '—') + ' 件', '预算 ¥' + (state.budget || '—') + '/件', '默认 8 人团队 · 一句话快反', '成品图作为需求参考图'].map(text => '<span>' + text + '</span>').join('')
     const pillHost = $('bridgePill'); if (pillHost) pillHost.outerHTML = bridgePill()
     $('notice').textContent = state.notice || ''
@@ -302,6 +323,11 @@
     if (!state.art) return
     const res = await bridge.savePng(state.art, ('概念作品-' + (state.title || '画板创作')).replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 40))
     if (res && res.ok) setNotice('概念作品已保存：' + res.path); else if (!res || !res.canceled) setNotice('保存失败')
+    render()
+  })
+  $('autoBoldBtn').addEventListener('click', () => {
+    state.autoBold = !state.autoBold
+    setNotice(state.autoBold ? '自动加粗已开启：提示词中的分段、关键词与数量会以粗体强调。' : '自动加粗已关闭：提示词使用普通字重显示。')
     render()
   })
   $('minBtn').addEventListener('click', () => bridge.minimize())

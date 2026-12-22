@@ -2271,13 +2271,12 @@ async function buildOnePageChecklistPdf(project, profile, fit) {
 function enhanceBoardPromptLocally(draft) {
   const text = String(draft || '').trim()
   if (!text) return ''
-  if (text.length > 280 && /目标|输入|输出|验收|约束/.test(text)) return text
   return [
-    '目标：' + text + '。围绕这条需求，先产出可以给团队直接开工的概念方案与交付物，不要求一次完美，允许抽象、实验性的表达。',
-    '输入：画板上的手绘笔迹 / 参考草图与上述提示词；不使用「需求直达」中任何创作者的产品图片或原图。',
-    '约束：作品必须依据画板笔迹或提示词重新创作，不直接复制、下载或拼贴外部创作者的作品图；先在小红书等公开来源仅做趋势与工艺方向参考，过程和产物需可追溯。',
-    '输出：1）一张概念作品图（允许抽象草图）；2）一段创作说明（灵感来源、色彩与形状选择）；3）给团队的下一步任务清单（调研 / 设计 / 打样 / 验收）。',
-    '验收：能看出需求关键词（如耳机包、飞鸟、紫色、刺绣等）与画板笔迹的关系；无外部创作者原图；团队成员可以直接据此分工。',
+    '请围绕下面的想法自由创作，保持开放和随机性，不要套用固定案例、风格、构图或配色：',
+    '',
+    text,
+    '',
+    '可以从不同角度、材质、叙事或视觉语言展开，给出一个具体而完整的成品方案；鼓励尝试意想不到但自洽的选择，并简单说明你的创作选择。',
   ].join('\n')
 }
 
@@ -2301,6 +2300,7 @@ async function buildBoardArtwork(prompt, sketchDataUrl, promptOnly = false) {
   const text = String(prompt || '')
   let seed = 2166136261
   for (let i = 0; i < text.length; i += 1) seed = Math.imul(seed ^ text.charCodeAt(i), 16777619) >>> 0
+  seed = (seed ^ (Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0xffffffff)) >>> 0
   const rand = () => {
     seed = (seed + 0x6D2B79F5) >>> 0
     let t = seed
@@ -2318,6 +2318,15 @@ async function buildBoardArtwork(prompt, sketchDataUrl, promptOnly = false) {
       : isMint
         ? { bg1: '#f1f7f2', bg2: '#dcebe0', ink: '#2f4a40', accent: '#5e927e', soft: '#c4ddce', warm: '#d8b78d', paper: '#fbfdfa' }
         : { bg1: '#f7f3ee', bg2: '#e9e1d7', ink: '#3d332d', accent: '#a17c6e', soft: '#e0cdbb', warm: '#cba67e', paper: '#fbf8f3' }
+  const extraPalettes = [
+    { bg1: '#eef6ff', bg2: '#dbeafe', ink: '#173b68', accent: '#3b82f6', soft: '#bfdbfe', warm: '#93c5fd', paper: '#fbfdff' },
+    { bg1: '#fff8e8', bg2: '#fde8bd', ink: '#4e3518', accent: '#d98a2b', soft: '#f6d493', warm: '#e9b464', paper: '#fffdf6' },
+    { bg1: '#eefaf3', bg2: '#cdebd8', ink: '#1f4d3c', accent: '#2f9a72', soft: '#a7d8bf', warm: '#e1c48b', paper: '#fbfffb' },
+    { bg1: '#fff3f1', bg2: '#ffe0d9', ink: '#5a2c27', accent: '#e0695a', soft: '#f5b9ac', warm: '#efcb8e', paper: '#fffbfa' },
+    { bg1: '#f5f1ff', bg2: '#e4d9ff', ink: '#36265e', accent: '#7c5cdb', soft: '#cdbaf5', warm: '#e7c392', paper: '#fdfbff' },
+  ]
+  if (Math.random() < 0.5) Object.assign(pal, extraPalettes[Math.floor(Math.random() * extraPalettes.length)])
+
   const canvas = document.createElement('canvas')
   canvas.width = 960
   canvas.height = 640
@@ -10288,14 +10297,22 @@ const SEED = [
           setCanvasNotice('提示词优化完成，自动进入下一步并生成最终成品…')
           await generateCanvasArt(false, text)
         } catch (error) {
-          const fallback = enhanceBoardPromptLocally(draft)
-          setCanvasOptimized(fallback)
-          setCanvasPrompt(fallback)
-          setCanvasOptimizeSource('内置六要素规则（未连接提示词增强接口）')
-          setCanvasConfirmed(false)
-          setCanvasNotice('未连接提示词增强接口（' + ((error && error.message) || '不可用') + '），已用内置规则补齐并自动生成最终成品。DSH 中启用「提示词增强」插件时会直接调用其 /api/prompt-enhance。')
-          await generateCanvasArt(false, fallback)
+          setCanvasOptimizeSource('提示词增强插件暂不可用')
+          setCanvasNotice('提示词增强插件暂不可用（' + ((error && error.message) || '不可用') + '）。请确认 dsh-prompt-rewriter 已启用并选中模型后重试；也可点「备用：本地开放扩写」，不会套用固定案例。')
+          setCanvasStep(2)
         } finally { setCanvasOptimizing(false) }
+      }
+      const localExpandCanvasPrompt = () => {
+        const draft = canvasPrompt.trim()
+        if (!draft) { setCanvasNotice('请先输入文字或说出指令。'); return }
+        const text = enhanceBoardPromptLocally(draft)
+        setCanvasPrompt(text)
+        setCanvasOptimized(text)
+        setCanvasOptimizeSource('本地开放扩写（备用 · 未调用提示词插件）')
+        setCanvasConfirmed(false)
+        setCanvasStep(3)
+        setCanvasNotice('已使用备用本地扩写（不限定单一风格 / 案例）。正式创作建议优先调用提示词增强插件，获得更多随机与多样性。')
+        void generateCanvasArt(false, text)
       }
       const generateCanvasArt = async (promptOnly, sourceOverride) => {
         const source = String(sourceOverride || canvasOptimized || canvasPrompt || '').trim()
@@ -10493,6 +10510,24 @@ const SEED = [
             const items = payload && Array.isArray(payload.items) ? payload.items : []
             if (!items.length) return
             for (const item of items) {
+              if (item && item.kind === 'enhance') {
+                // Desktop board asks DSH to run the real prompt-rewriter plugin for it.
+                try {
+                  const enhanceResponse = await fetch('/api/prompt-enhance', {
+                    method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ sessionId: '', draft: String(item.draft || ''), images: [], files: [], clientFilesSkipped: 0 }),
+                  })
+                  const enhancePayload = await enhanceResponse.json().catch(() => ({}))
+                  const ok = enhanceResponse.ok && enhancePayload && enhancePayload.ok === true && Boolean(String(enhancePayload.text || '').trim())
+                  await fetch(endpoint + '/ack', {
+                    method: 'POST', headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ id: item.id, ok, kind: 'enhance', text: ok ? String(enhancePayload.text) : '', ruleSet: (enhancePayload && enhancePayload.ruleSet) || '', error: ok ? '' : ((enhancePayload && enhancePayload.message) || ('HTTP ' + enhanceResponse.status)) }),
+                  }).catch(() => {})
+                } catch (error) {
+                  await fetch(endpoint + '/ack', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: item.id, ok: false, kind: 'enhance', error: (error && error.message) || 'enhance failed' }) }).catch(() => {})
+                }
+                continue
+              }
               const ok = await applyCanvasIntake(item, { fromBridge: true })
               await fetch(endpoint + '/ack', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: item.id, ok: Boolean(ok) }) }).catch(() => {})
             }
@@ -10585,9 +10620,10 @@ const SEED = [
               h('div', { className: 'ot-canvas-actions' },
                 h(Btn, { tone: 'primary', icon: 'sparkle', disabled: canvasOptimizing || !canvasPrompt.trim(), onClick: () => void optimizeCanvasPrompt() }, canvasOptimizing ? '提示词插件优化中…' : '调用提示词插件优化'),
                 h(Btn, { small: true, onClick: () => setCanvasStep(1) }, '返回画板'),
+                h(Btn, { small: true, disabled: canvasOptimizing || !canvasPrompt.trim(), onClick: localExpandCanvasPrompt }, '备用：本地开放扩写'),
                 h('span', { className: 'ot-canvas-source' }, canvasOptimizeSource || '尚未优化 · 也可继续编辑提示词')),
               canvasSettingsRow,
-              h('p', { className: 'ot-canvas-art-note' }, '优化完成 → 自动生成概念作品并跳到「成品确认」。接口不可用时会明确标注并回退内置规则。')) : null,
+              h('p', { className: 'ot-canvas-art-note' }, '主路径直接调用 dsh-prompt-rewriter（不追加固定案例 / 风格 / 限制），优化完成后自动生成概念作品并跳到「成品确认」。接口不可用时不会自动替换原稿；可重试，或点备用本地开放扩写。')) : null,
             canvasStep === 3 ? h('section', { className: 'ot-canvas-card ot-canvas-final-card' },
               h('div', { className: 'ot-canvas-card-head' },
                 h('div', null, h('b', null, '03 · 最终成品确认'), h('span', null, '请确认这张成品后，才可进入人才匹配')),

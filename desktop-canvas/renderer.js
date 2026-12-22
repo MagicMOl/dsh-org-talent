@@ -26,7 +26,7 @@
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
-    step: 1, zoom: 1, prompt: '', optimized: '', source: '', title: '飞鸟耳机包 · 画板概念', qty: 300, budget: 180,
+    step: 1, zoom: 1, prompt: '', optimized: '', source: '', title: '', qty: '', budget: '',
     hasDrawing: false, art: '', mode: '', confirmed: false, notice: '', voice: '', listening: false,
     color: '#7c5cbf', brush: 10, eraser: false, generating: false, sending: false,
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
@@ -77,13 +77,12 @@
   function enhanceLocally(draft) {
     const text = String(draft || '').trim()
     if (!text) return ''
-    if (text.length > 280 && /目标|输入|输出|验收|约束/.test(text)) return text
     return [
-      '目标：' + text + '。围绕这条需求，先产出可以给团队直接开工的概念方案与交付物，不要求一次完美，允许抽象、实验性的表达。',
-      '输入：画板上的手绘笔迹 / 参考草图与上述提示词；不使用「需求直达」中任何创作者的产品图片或原图。',
-      '约束：作品必须依据画板笔迹或提示词重新创作，不直接复制、下载或拼贴外部创作者的作品图；过程和产物需可追溯。',
-      '输出：1）一张概念作品图（允许抽象草图）；2）一段创作说明（灵感来源、色彩与形状选择）；3）给团队的下一步任务清单（调研 / 设计 / 打样 / 验收）。',
-      '验收：能看出需求关键词（如耳机包、飞鸟、紫色、刺绣等）与画板笔迹的关系；无外部创作者原图；团队成员可以直接据此分工。',
+      '请围绕下面的想法自由创作，保持开放和随机性，不要套用固定案例、风格、构图或配色：',
+      '',
+      text,
+      '',
+      '可以从不同角度、材质、叙事或视觉语言展开，给出一个具体而完整的成品方案；鼓励尝试意想不到但自洽的选择，并简单说明你的创作选择。',
     ].join('\n')
   }
 
@@ -91,6 +90,7 @@
     const text = String(prompt || '')
     let seed = 2166136261
     for (let i = 0; i < text.length; i += 1) seed = Math.imul(seed ^ text.charCodeAt(i), 16777619) >>> 0
+    seed = (seed ^ (Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0xffffffff)) >>> 0
     const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
     const isPurple = /紫|飞鸟|耳机|鸟|挂件|刺绣/.test(text)
     const isRose = /碗|陶瓷|粉|杯|餐具/.test(text)
@@ -99,6 +99,14 @@
       : isRose ? { bg1: '#fbf3ec', bg2: '#f1dfd2', ink: '#52382f', accent: '#c58d7f', soft: '#f0d2c3', warm: '#d7b07a', paper: '#fdfaf6' }
       : isMint ? { bg1: '#f1f7f2', bg2: '#dcebe0', ink: '#2f4a40', accent: '#5e927e', soft: '#c4ddce', warm: '#d8b78d', paper: '#fbfdfa' }
       : { bg1: '#f7f3ee', bg2: '#e9e1d7', ink: '#3d332d', accent: '#a17c6e', soft: '#e0cdbb', warm: '#cba67e', paper: '#fbf8f3' }
+    const extraPalettes = [
+      { bg1: '#eef6ff', bg2: '#dbeafe', ink: '#173b68', accent: '#3b82f6', soft: '#bfdbfe', warm: '#93c5fd', paper: '#fbfdff' },
+      { bg1: '#fff8e8', bg2: '#fde8bd', ink: '#4e3518', accent: '#d98a2b', soft: '#f6d493', warm: '#e9b464', paper: '#fffdf6' },
+      { bg1: '#eefaf3', bg2: '#cdebd8', ink: '#1f4d3c', accent: '#2f9a72', soft: '#a7d8bf', warm: '#e1c48b', paper: '#fbfffb' },
+      { bg1: '#fff3f1', bg2: '#ffe0d9', ink: '#5a2c27', accent: '#e0695a', soft: '#f5b9ac', warm: '#efcb8e', paper: '#fffbfa' },
+      { bg1: '#f5f1ff', bg2: '#e4d9ff', ink: '#36265e', accent: '#7c5cdb', soft: '#cdbaf5', warm: '#e7c392', paper: '#fdfbff' },
+    ]
+    if (Math.random() < 0.5) Object.assign(pal, extraPalettes[Math.floor(Math.random() * extraPalettes.length)])
     const canvas = document.createElement('canvas')
     canvas.width = 960; canvas.height = 640
     const c = canvas.getContext('2d')
@@ -150,7 +158,8 @@
     c.save()
     for (let i = 0; i < 16; i += 1) { const x = 70 + rand() * 820; const y = 90 + rand() * 460; c.globalAlpha = 0.45; c.strokeStyle = i % 2 ? pal.accent : pal.warm; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10, y - 7); c.stroke() }
     c.restore()
-    c.fillStyle = pal.ink; c.globalAlpha = 0.86; c.fillRect(42, 36, 876, 54); c.globalAlpha = 1
+    for (let i = 0; i < 7; i += 1) { c.strokeStyle = [pal.accent, pal.warm, pal.ink][i % 3]; c.globalAlpha = 0.16 + rand() * 0.2; c.lineWidth = 2 + rand() * 7; c.beginPath(); c.arc(100 + rand() * 760, 120 + rand() * 400, 24 + rand() * 120, rand() * 6.28, rand() * 6.28 + 1.2 + rand() * 2); c.stroke() }
+    c.globalAlpha = 1; c.fillStyle = pal.ink; c.globalAlpha = 0.86; c.fillRect(42, 36, 876, 54); c.globalAlpha = 1
     c.fillStyle = pal.paper; c.font = '600 18px "Microsoft YaHei","PingFang SC",sans-serif'; c.fillText('概念创作 · ' + (promptOnly ? '仅依据提示词' : sketchDataUrl ? '画板笔迹 + 提示词' : '仅依据提示词') + ' · 允许不完美 / 抽象', 62, 70)
     c.fillStyle = pal.ink; c.font = '500 14px "Microsoft YaHei","PingFang SC",sans-serif'
     const summary = text.replace(/\s+/g, ' ').slice(0, 46)
@@ -181,18 +190,49 @@
   async function optimize() {
     const draft = $('prompt2').value.trim() || state.prompt.trim()
     if (!draft) { setNotice('请先输入指令。'); return false }
-    state.prompt = draft
-    $('sourceStep2').textContent = '正在优化…'
-    state.source = '正在优化…'
+    state.prompt = draft; state.draft = draft; state.optimized = ''; state.confirmed = false; state.step = 2
+    state.source = '正在调用 DSH 提示词增强插件…'
+    $('sourceStep2').textContent = state.source
+    setNotice('已把草稿通过本机桥接发给 DSH 的提示词增强插件（dsh-prompt-rewriter）；等待插件模型返回…')
+    render()
+    try {
+      const sent = await bridge.sendIntake({ kind: 'enhance', draft })
+      if (!sent || !sent.ok) throw new Error((sent && sent.error) || '桥接发送失败')
+      const started = Date.now()
+      let ack = null
+      while (Date.now() - started < 45000) {
+        await new Promise(resolve => setTimeout(resolve, 450))
+        const st = await bridge.bridgeStatus()
+        if (st && st.lastAck && st.lastAck.id === sent.id) { ack = st.lastAck; break }
+      }
+      if (!ack) throw new Error('等待超时：请确认 DSH 已加载 1.50.1+，并打开「组织人才匹配 → 桌面画板」面板')
+      if (!ack.ok || !String(ack.text || '').trim()) throw new Error(ack.error || '提示词增强未返回结果')
+      const text = String(ack.text).trim()
+      state.optimized = text; state.prompt = text
+      state.source = 'DSH 提示词增强插件' + (ack.ruleSet ? ' · ' + ack.ruleSet : '')
+      state.confirmed = false; state.step = 3
+      $('prompt1').value = text; $('prompt2').value = text
+      setNotice('提示词增强插件已完成优化（不套用固定案例 / 不追加限制），自动进入下一步并生成最终成品…')
+      render()
+      await generate(false, text)
+      return true
+    } catch (error) {
+      state.source = '提示词增强插件暂不可用'; state.step = 2
+      $('sourceStep2').textContent = state.source
+      setNotice('未能调用 DSH 提示词增强插件：' + (error && error.message || '不可用') + '。请打开 DSH 的「组织人才匹配」面板（需 1.50.1+）后重试；也可点「备用：本地开放扩写」。')
+      render()
+      return false
+    }
+  }
+  async function localExpand() {
+    const draft = $('prompt2').value.trim() || state.prompt.trim()
+    if (!draft) { setNotice('请先输入指令。'); return }
     const text = enhanceLocally(draft)
-    await new Promise(resolve => setTimeout(resolve, 260))
-    state.optimized = text; state.prompt = text; state.source = '桌面独立版 · 六要素规则（同 DSH 插件回退规则）'; state.confirmed = false
+    state.prompt = draft; state.optimized = text; state.source = '本地开放扩写（备用 · 未调用提示词插件）'; state.confirmed = false; state.step = 3
     $('prompt1').value = text; $('prompt2').value = text
-    state.step = 3
-    setNotice('提示词优化完成，自动进入下一步并生成最终成品…')
+    setNotice('已使用备用本地开放扩写（不限定单一风格 / 案例）。正式创作建议优先调用提示词增强插件，获得更多随机与多样性。')
     render()
     await generate(false, text)
-    return true
   }
 
   async function generate(promptOnly, overrideText) {
@@ -228,7 +268,9 @@
     if (!state.confirmed || !state.art) { setNotice('请先确认最终成品，确认后才可送入 DSH。'); state.step = 3; render(); return }
     state.sending = true; setNotice('正在写入本机桥接队列并打开 DSH…'); render()
     try {
-      const result = await bridge.sendIntake({ title: state.title, brief: state.optimized, quantity: Number(state.qty) || 300, budget: Number(state.budget) || 180, artwork: state.art })
+      const autoTitle = String(state.draft || state.optimized || state.prompt || '').slice(0, 48).replace(/\s+/g, ' ').trim() || '画板创作需求'
+      const title = String(state.title || '').trim() || autoTitle.slice(0, 28)
+      const result = await bridge.sendIntake({ title, brief: state.optimized, quantity: Number(state.qty) || 300, budget: Number(state.budget) || 180, artwork: state.art })
       if (!result || !result.ok) throw new Error((result && result.error) || '桥接发送失败')
       state.sentId = result.id
       setNotice('已写入桥接队列（' + result.id + '），正在打开 DSH。若 DSH 的「人才匹配」面板已打开，会自动匹配并开工；否则请打开 DSH → 组织人才匹配。')
@@ -307,9 +349,10 @@
   $('prompt1').addEventListener('input', event => { readFields(); syncPrompt(event.target.value); render() })
   $('prompt2').addEventListener('input', event => { syncPrompt(event.target.value); render() })
   for (const id of ['titleInput', 'qtyInput', 'budgetInput']) $(id).addEventListener('input', () => { readFields(); state.confirmed = false; render() })
-  $('exampleBtn').addEventListener('click', () => { const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'; $('prompt1').value = demo; $('prompt2').value = demo; syncPrompt(demo); state.step = 1; setNotice('已填入示例，可继续修改后点「下一步 · 优化提示词」。'); render() })
+  $('exampleBtn').addEventListener('click', () => { const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'; $('prompt1').value = demo; $('prompt2').value = demo; $('titleInput').value = '飞鸟耳机包 · 画板概念'; $('qtyInput').value = '300'; $('budgetInput').value = '180'; syncPrompt(demo); readFields(); state.step = 1; setNotice('已填入一只示例，仅作可编辑草稿；也可以清空后写任何创作想法。'); render() })
   $('nextBtn').addEventListener('click', () => { readFields(); const text = $('prompt1').value.trim(); if (!text) { setNotice('请先输入或说出指令。'); render(); return } state.prompt = text; state.step = 2; $('prompt2').value = text; setNotice('进入提示词优化：点击「调用提示词增强优化」，完成后自动生成最终成品。'); render(); setTimeout(() => { void optimize() }, 120) })
   $('optimizeBtn').addEventListener('click', () => { void optimize() })
+  $('localExpandBtn').addEventListener('click', () => { void localExpand() })
   $('backToBoard').addEventListener('click', () => goStep(1))
   $('regenSketch').addEventListener('click', () => { void generate(false) })
   $('regenPrompt').addEventListener('click', () => { void generate(true) })
@@ -392,8 +435,9 @@
     const send = (type, x, y) => board.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', buttons: 1 }))
     send('pointerdown', rect.left + 80, rect.top + 80); send('pointermove', rect.left + 200, rect.top + 180); send('pointerup', rect.left + 200, rect.top + 180)
     state.hasDrawing = true
-    $('nextBtn').click()
-    await wait(3200)
+    state.step = 2; $('prompt2').value = demo; render()
+    $('localExpandBtn').click()
+    await wait(2200)
     result.afterOptimize = { step: state.step, optimized: state.optimized.length, art: Boolean(state.art), mode: state.mode, confirmed: state.confirmed, panels: [1, 2, 3, 4].filter(i => !$('panel' + i).hidden) }
     goStep(4); result.blockedBeforeConfirm = { step: state.step, notice: state.notice }
     $('confirmBtn').click(); await wait(200)

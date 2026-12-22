@@ -59,7 +59,11 @@ function startBridge() {
         try {
           const data = JSON.parse(body || '{}')
           queue = queue.filter(item => item.id !== data.id)
-          lastAck = { id: data.id, ok: Boolean(data.ok), at: Date.now() }
+          lastAck = {
+            id: data.id, ok: Boolean(data.ok), at: Date.now(),
+            kind: String(data.kind || ''), text: typeof data.text === 'string' ? data.text.slice(0, 40000) : '',
+            ruleSet: String(data.ruleSet || ''), error: String(data.error || '').slice(0, 500),
+          }
           persistQueue(); broadcastBridge()
           res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, pending: queue.length }))
         } catch (error) { res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'bad json' })) }
@@ -126,6 +130,15 @@ ipcMain.handle('win:toggle-pin', () => {
 ipcMain.handle('win:state', () => ({ alwaysOnTop: mainWindow ? mainWindow.isAlwaysOnTop() : false }))
 ipcMain.handle('bridge:status', () => bridgeStatus())
 ipcMain.handle('bridge:send', (event, payload) => {
+  if (payload && payload.kind === 'enhance') {
+    const item = {
+      id: 'enh-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+      kind: 'enhance', draft: String(payload.draft || '').slice(0, 20000),
+      source: 'desktop-canvas', createdAt: new Date().toISOString(),
+    }
+    queue.push(item); persistQueue(); broadcastBridge()
+    return { ok: true, id: item.id, pending: queue.length }
+  }
   if (!payload || !payload.brief || !payload.artwork) return { ok: false, error: '缺少提示词或最终成品' }
   const item = {
     id: 'desk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),

@@ -54,30 +54,31 @@
               <button class="mini-btn" id="voiceBtn">语音指令</button>
               <span class="voice-text" id="voiceText">点击语音说出指令，或直接输入文字；独立桌面版也支持在输入框按 Win+H 系统听写。</span>
             </div>
-            <textarea class="textarea" id="prompt1" rows="4" placeholder="例如：我想要一个飞鸟造型的耳机包，紫色棉麻、图案刺绣、小嘴巴、紫色大圆扣，300 套起，全包。"></textarea>
+            <textarea class="textarea" id="prompt1" rows="4" placeholder="说出或写下任何你想做的东西：可以抽象、可以不完美，不限定风格、品类、配色或构图。"></textarea>
             <div class="row">
               <button class="btn primary" id="nextBtn">下一步 · 优化提示词</button>
               <button class="link-btn" id="exampleBtn">填入示例</button>
               <span class="source">完成一项自动进入下一项：优化提示词 → 生成成品 → 由你确认 → 送入 DSH</span>
             </div>
             <div class="fields">
-              <label class="field"><span>需求标题</span><input class="input" id="titleInput" value="飞鸟耳机包 · 画板概念"></label>
-              <label class="field"><span>数量（件）</span><input class="input" id="qtyInput" type="number" min="1" value="300"></label>
-              <label class="field"><span>预算（元/件）</span><input class="input" id="budgetInput" type="number" min="1" value="180"></label>
+              <label class="field"><span>需求标题（可留空）</span><input class="input" id="titleInput" value="" placeholder="如：飞鸟耳机包 / 青花书签"></label>
+              <label class="field"><span>数量（件，可留空）</span><input class="input" id="qtyInput" type="number" min="1" value="" placeholder="如 300"></label>
+              <label class="field"><span>预算（元/件，可留空）</span><input class="input" id="budgetInput" type="number" min="1" value="" placeholder="如 180"></label>
             </div>
           </section>
         </section>
 
         <section class="panel" id="panel2" hidden>
           <section class="card">
-            <div class="card-head"><div><b>02 · 提示词优化</b><span>桌面独立版使用与 DSH 插件一致的六要素增强规则；完成后自动进入成品确认</span></div></div>
+            <div class="card-head"><div><b>02 · 提示词优化</b><span>通过本机桥接调用 DSH 的提示词增强插件；不追加固定案例 / 风格 / 限制</span></div></div>
             <textarea class="textarea" id="prompt2" rows="6"></textarea>
             <div class="row">
-              <button class="btn primary" id="optimizeBtn">调用提示词增强优化</button>
+              <button class="btn primary" id="optimizeBtn">调用提示词插件优化</button>
               <button class="btn small" id="backToBoard">返回画板</button>
+              <button class="btn small" id="localExpandBtn">备用：本地开放扩写</button>
               <span class="source" id="sourceStep2">尚未优化</span>
             </div>
-            <p class="hint">独立桌面小窗无法读取 DSH 提示词插件需要登录态的模型接口，因此使用同一套六要素规则在本地优化；在 DSH 内的「桌面画板」标签页会直接调用 dsh-prompt-rewriter 的 /api/prompt-enhance。</p>
+            <p class="hint">优化请求由桌面小窗通过桥接队列交给 DSH 的「桌面画板」标签页，再调用已安装的 dsh-prompt-rewriter（/api/prompt-enhance）；请保持 DSH 的「组织人才匹配 → 桌面画板 / 人才匹配」面板打开。提示词完全由插件模型生成，不套用固定案例；接口不可用时只提示重试，不会自动替换你的原稿。</p>
           </section>
         </section>
 

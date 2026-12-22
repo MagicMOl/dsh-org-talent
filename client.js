@@ -10780,7 +10780,6 @@ const canvasSettingsRow = h('div', { className: 'ot-canvas-settings' },
         ['org', t('tab.org'), 'org'],
         ['match', t('tab.match'), 'target'],
         ['direct', t('tab.direct'), 'sparkle'],
-        ['canvas', '桌面画板', 'edit'],
       ]
 
       const memoUpdatedAt = data.memos && data.memos[memoProjectId] ? data.memos[memoProjectId].updatedAt : ''
@@ -11055,7 +11054,7 @@ const canvasSettingsRow = h('div', { className: 'ot-canvas-settings' },
           id: 'ot-panel-' + tab,
           'aria-labelledby': 'ot-tab-' + tab,
         },
-          tab === 'project' ? projectView : tab === 'pool' ? poolView : tab === 'workspace' ? workspaceView : tab === 'talent' ? talentView : tab === 'org' ? orgView : tab === 'direct' ? directView : tab === 'canvas' ? canvasView : matchView),
+          tab === 'project' ? projectView : tab === 'pool' ? poolView : tab === 'workspace' ? workspaceView : tab === 'talent' ? talentView : tab === 'org' ? orgView : tab === 'direct' ? directView : matchView),
         note && tab !== 'talent' ? h('div', { className: 'ot-toast', role: 'status' }, note) : null,
         skillSearchDialog,
         memoPanel,

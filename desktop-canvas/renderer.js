@@ -219,7 +219,7 @@
         const st = await bridge.bridgeStatus()
         if (st && st.lastAck && st.lastAck.id === sent.id) { ack = st.lastAck; break }
       }
-      if (!ack) throw new Error('等待超时：请确认 DSH 已加载 1.50.1+，并打开「组织人才匹配 → 桌面画板」面板')
+      if (!ack) throw new Error('等待超时：请确认 DSH 已加载 1.54.0+，并打开过「组织人才匹配」面板（画板只在桌面显示，插件内不再有画板标签）')
       if (!ack.ok || !String(ack.text || '').trim()) throw new Error(ack.error || '提示词增强未返回结果')
       const text = String(ack.text).trim()
       state.optimized = text; state.prompt = text
@@ -233,7 +233,7 @@
     } catch (error) {
       state.source = '提示词增强插件暂不可用'; state.step = 2
       $('sourceStep2').textContent = state.source
-      setNotice('未能调用 DSH 提示词增强插件：' + (error && error.message || '不可用') + '。请打开 DSH 的「组织人才匹配」面板（需 1.50.1+）后重试；也可点「备用：本地开放扩写」。')
+      setNotice('未能调用 DSH 提示词增强插件：' + (error && error.message || '不可用') + '。请打开 DSH 的「组织人才匹配」面板（需 1.54.0+）后重试；也可点「备用：本地开放扩写」。')
       render()
       return false
     }
@@ -288,7 +288,7 @@
       const result = await bridge.sendIntake({ title, brief: state.optimized, mode: state.purpose, quantity: batch ? (Number(state.qty) || 300) : 0, budget: batch ? (Number(state.budget) || 180) : 0, artwork: state.art })
       if (!result || !result.ok) throw new Error((result && result.error) || '桥接发送失败')
       state.sentId = result.id
-      setNotice('已写入桥接队列（' + result.id + '），正在打开 DSH。若 DSH 的「人才匹配」面板已打开，会自动匹配并开工；否则请打开 DSH → 组织人才匹配。')
+      setNotice('已写入桥接队列（' + result.id + '），正在打开 DSH 的「组织人才匹配」。若该面板已打开过，会自动匹配并开工；否则请到 DSH 左侧点「组织人才匹配」。')
       await bridge.openDSH().catch(() => {})
     } catch (error) { setNotice('送入 DSH 失败：' + (error && error.message || '未知错误')) } finally { state.sending = false; render() }
   }
@@ -296,7 +296,7 @@
   function bridgeLabel() {
     if (!state.sentId) return { text: state.bridge.ok ? '桥接已就绪 · 127.0.0.1:' + (state.bridge.port || 17890) : '桥接等待中', cls: '' }
     if (state.bridge.lastAck && state.bridge.lastAck.id === state.sentId) return { text: state.bridge.lastAck.ok ? 'DSH 已接收 · 正在/已完成匹配与开工 ✓' : 'DSH 已接收，但处理未完成，请查看 DSH 提示', cls: state.bridge.lastAck.ok ? 'ok' : 'wait' }
-    if (state.bridge.pending > 0) return { text: '等待 DSH 人才匹配面板读取（请切到 DSH → 组织人才匹配）', cls: 'wait' }
+    if (state.bridge.pending > 0) return { text: '等待 DSH「组织人才匹配」后台桥接读取（请确认 DSH 中已打开该面板）', cls: 'wait' }
     return { text: '已送出 · 等待 DSH 接收', cls: 'wait' }
   }
   function bridgePill() { const info = bridgeLabel(); return '<span class="bridge-pill ' + info.cls + '">' + info.text + '</span>' }

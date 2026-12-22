@@ -87,7 +87,7 @@
               <button class="btn small" id="localExpandBtn">备用：本地开放扩写</button>
               <span class="source" id="sourceStep2">尚未优化</span>
             </div>
-            <p class="hint">优化请求由桌面小窗通过桥接队列交给 DSH 的「桌面画板」标签页，再调用已安装的 dsh-prompt-rewriter（/api/prompt-enhance）；请保持 DSH 的「组织人才匹配 → 桌面画板 / 人才匹配」面板打开。提示词完全由插件模型生成，不套用固定案例；接口不可用时只提示重试，不会自动替换你的原稿。</p>
+            <p class="hint">优化请求由桌面小窗通过 SSE 桥接交给 DSH「组织人才匹配」插件的后台桥接，再调用已安装的 dsh-prompt-rewriter（/api/prompt-enhance）；请在 DSH 左侧打开「组织人才匹配」面板（保持后台运行即可，画板本身只显示在本桌面小窗）。提示词完全由插件模型生成，不套用固定案例；接口不可用时只提示重试，不会自动替换你的原稿。</p>
           </section>
         </section>
 
@@ -122,7 +122,7 @@
             <div id="sendArtWrap"></div>
             <div class="send-summary"><b id="sendTitle">—</b><p id="sendPrompt">—</p><div class="chips" id="sendChips"></div></div>
             <div class="confirm-bar">
-              <p>将写入本机桥接队列，由 DSH 的「组织人才匹配 · 桌面画板」读取并自动匹配、立项、开工；只在 DSH 已打开人才匹配面板时自动读取。</p>
+            <p>将写入本机桥接队列，由 DSH 的「组织人才匹配」后台桥接读取并自动匹配、立项、开工；只需在 DSH 打开过「组织人才匹配」面板，可保持在后台。</p>
               <button class="btn primary" id="sendBtn">确认无误 · 送入 DSH 人才匹配并开工</button>
             </div>
             <div class="row">
@@ -130,7 +130,7 @@
               <button class="btn small" id="openDsh2">打开 DSH</button>
               <span class="bridge-pill" id="bridgePill">等待发送</span>
             </div>
-            <p class="hint">若 DSH 尚未加载 1.49.0 的画板桥接，或人才匹配面板没有打开，需求会留在队列中；切到 DSH 的「组织人才匹配 → 桌面画板/人才匹配」后会自动读取。也可以稍后重新点击发送。</p>
+            <p class="hint">若 DSH 尚未加载 1.54.0+ 的 SSE 桥接，或「组织人才匹配」面板从未打开，需求会留在队列中；打开 DSH 左侧「组织人才匹配」后会自动读取。也可以稍后重新点击发送。</p>
           </section>
         </section>
       </div>

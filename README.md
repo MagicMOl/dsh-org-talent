@@ -74,6 +74,11 @@ A DeepSeek Harness plugin that puts organization-wide employee matching in the l
 | ![JiEDOU 创作者卡片：飞鸟 IP 耳机包 / 滴胶亚克力挂件 / 卡片标签卡，300 / 500 起，打样 10–15 / 大货 25–30 个工作日，全包模式](docs/screenshots/public-creators.png) | ![开始工作前弹出创作者接单适配：最佳匹配创作者 100/100 推荐直达，可先去完善或适配通过后开始工作](docs/screenshots/preflight.png) |
 | JiEDOU 的头像、作品、制作要求、数量、货期与全包模式整合自用户提供的小红书笔记截图。 | 点击开始工作前先评估最佳匹配创作者是否能接；不匹配时提醒先调整，避免团队做多余的事。 |
 
+| 需求审核 + 参考图 · Requirement review | 一页 PDF 交付清单 · One-page checklist |
+| :---: | :---: |
+| ![参考图上传与需求审核 6/6，通过后才可一键适配并送达](docs/screenshots/review-reference.png) | ![A4 单页 PDF：项目、创作者、100分、参数、参考图、5 项清单与交付文件](docs/screenshots/one-page-checklist.jpg) |
+| 参考图为必填审核项；审核未通过时不能一键送达，前期就能发现不清晰之处。 | 一页 PDF 同时是交付清单与提交凭证，自动随 ZIP 送达。 |
+
 | 公开页 · 创作者交付确认 | 需求匹配完成 · Delivered |
 | :---: | :---: |
 | ![公开页创作者确认：显示项目、清单、交付文件与接受 / 婉拒按钮，无需填写任何需求](docs/screenshots/public-delivery.png) | ![创作者接受后，项目显示需求匹配已完成 · 交付文件已送达，流程结束](docs/screenshots/creator-matched.png) |
@@ -242,11 +247,19 @@ Training plans for all employees (human and digital) now share the same actions:
 >
 > 插件入口：人才匹配 → **需求直达**。无需注册、无需绑定。
 
-> **v1.46.1 流程变化**：
+> **v1.47.0 流程变化**：
 > 1. 插件「需求直达」只展示两位创作者的头像与产品方向；点击头像或卡片打开公开页；
 > 2. 公开页**不再有需求表单**，需求方不需要填写任何东西；公开页 = 两位创作者展示 + 交付确认（创作者接受 / 婉拒）；
 > 3. 需求方在 DSH 项目中完成制作、交付清单并上传项目交付文件后，点击 **一键适配创作者**；
 > 4. 创作者在公开确认页接受后，项目交付文件自动打包为 ZIP 下载（送达创作者），需求方项目同步「需求匹配已完成」，流程结束。
+
+### v1.47.0 起：一键闭环 + 需求审核 + 一页 PDF（当前行为）
+
+- **一键适配并送达**：项目完成清单、通过需求审核后，点击一次即可：自动生成一页 PDF 交付清单 → 推荐直达（≥80 分）视为创作者自动接单 → 自动打包并下载 ZIP（含交付文件 / 参考图 / 一页 PDF）→ 项目显示「需求匹配已完成 · 交付文件已送达」。不弹新窗口、不填邮箱、不需要二次确认；不再显示「浏览器拦截新窗口」。
+- **需求审核前置**：清单区新增「参考图（必填，最多 3 张）」与 6 项审核（品类 / 数量 / 预算 / 交期 / 参考图 / 交付文件）。审核未通过时，开始工作前弹窗会显示审核 4/6 等缺项并引导先补齐；一键送达按钮也会阻断并列出缺失项。
+- **参考图贯穿交付**：参考图显示为缩略图，写入 参考图/ 目录与交付说明；公开确认页展示参考图；一页 PDF 内嵌参考图。
+- **一页 PDF 交付清单**：点击「下载一页 PDF 预览」或一键送达时自动生成 **交付清单-一页版.pdf**（A4 单页：项目 / 创作者 / 100 分 / 需求参数 / 需求摘要 / 参考图 / 5 项清单 / 交付文件 / 确认）。无外部依赖、无后端，内容来自当前项目。
+- 公开确认链接仍可从已完成状态点「复制公开确认链接」发给创作者查看；主流程不再依赖它。
 
 ### 创作者一 · Magic（手作陶瓷碗具）
 - 头像 / 主页数据 / 3 张作品图来自用户提供的小红书主页截图；店铺资料为实验配置。
@@ -301,7 +314,7 @@ Training plans for all employees (human and digital) now share the same actions:
   - JiEDOU 的邮箱与 Magic 相同（2803613915@qq.com）；其制作要求、数量 / 货期来自小红书笔记截图，价格与最终工艺以创作者确认为准；
   - 没有账号登录与创作者身份校验；实验验证的是交付清单 → 适配 → 接受 → 文件送达的完整交互链路，不验证真实履约率与支付。
 
-## 项目交付清单 → 创作者适配（v1.46.1）
+## 项目交付清单 → 创作者适配（v1.47.0）
 
 在**项目导览**展开项目、或**工作区**的项目卡里，新增「项目交付清单」与「一键适配创作者」流程。清单、适配状态与交付文件只保存在本机项目中。
 
@@ -347,11 +360,25 @@ Training plans for all employees (human and digital) now share the same actions:
 - 项目展开后的交付清单区显示两位创作者的开前适配分（如「Magic 100 · 推荐直达」「JiEDOU 58 · 暂不建议」）；
 - 创作者能力仍为实验配置：JiEDOU 简单款 300 / 复杂款 500 起，打样 10–15 个工作日 / 大货 25–30 个工作日，全包模式；Magic 为 4–200 件、¥120–480/件、21–35 天、约 7 天打样。
 
+### v1.47.0：工作流简化与闭环修复
+- **需求审核**：项目新增 referenceImages（最多 3 张）与 6 项审核：品类、数量、预算、交期、参考图、交付文件；审核卡显示 ✓ / ! 与缺失说明；预检弹窗与一键送达都以审核通过为前提。
+- **一页 PDF**：项目清单区可「下载一页 PDF 预览」；点击一键送达时自动生成并附带。PDF 为 A4 单页，包含项目、创作者、适配度、参数、需求摘要、参考图、5 项清单、交付文件与确认。
+- **一键闭环**：一键适配并送达 = 生成 PDF + 推荐直达自动接单 + 自动 ZIP 下载 + 标记送达；没有 window.open、没有 postMessage 依赖，也没有等待人工确认的中间态。公开确认页仅作为可选的人工链接（已完成状态可复制）。
+- **参考图进入交付包**：ZIP 增加 参考图/ 目录与交付说明中的参考图列表；公开确认页展示参考图。
+- 参考图缺失 / 交付文件缺失时，预检弹窗显示「需求审核 · 4/6」，主按钮变为「先去补齐参考图 / 需求」；一键按钮禁用并列出缺项。
+
 > 旧版 1.45 的「需求直达」复杂表单、实验台账与邮件适配输入已从当前流程移除；公开页旧版需求表单也已替换为「创作者展示 + 交付确认」。历史需求记录不会迁移到 1.46 流程。
 
 ## Project team · 项目团队
 
 After matching, the **项目团队** module shows the recommended team, goal, covered requirements, current stage, task completion and capacity. **立项并跟踪** saves the team as a local project; **开始工作** creates the workspace project and assigns tasks to members; **记录反馈** opens one paste box whose text is parsed into **成果 / 卡点 / 难点 / 变更点**, with a dated feedback history that also feeds the project alert bar and project outcomes. Feedback and workspace tasks stay in this browser and are kept separately for each distinct goal + member combination.
+
+### v1.47.0：按实际需求匹配 + 自动补齐人才
+- **不再锁死基础团队**：旧 baseTeamIds 默认被忽略（仅显式锁定 plan.lockBaseTeam 时才作为硬约束），每次匹配从全人才库按当前需求筛选。
+- **相邻能力匹配**：同名技能优先；相邻 / 可迁移能力按比例折算（如 需求分析↔产品规划↔商品企划、文创设计↔视觉设计↔包装设计、供应链对接↔项目管理↔工厂打样），让候选人不再因技能名不同被硬性排除。
+- **自动应用需求识别**：点击开始匹配时，自动把需求识别出的缺失 / 偏低技能要求并入匹配清单（例如自动补齐「需求分析 Lv.3」），无需手动点「补齐技能并重新匹配」。
+- **自动培养 / 创建**：最佳团队仍存在能力缺口时，自动优先培养有相邻能力的现有员工（提升至最低要求，并写入培养记录与目标）；无合适人选时自动创建对应的数字员工；若仍缺人，在团队人数上限（默认 4，最高 8）内自动扩充团队后重算。提示会说明培养 / 创建了谁与最终团队分数。
+- 匹配 UI 隐藏了历史「基础团队」面板，避免误以为必须沿用旧团队。
 
 ## How matching works · 匹配方式
 
@@ -391,7 +418,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.46.1](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.46.1), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.47.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.47.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

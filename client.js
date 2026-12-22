@@ -1894,6 +1894,25 @@ function projectChecklist(project) {
   }))
 }
 
+function projectRequirementReview(project) {
+  const spec = projectMakerSpec(project)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const deadlineValid = Boolean(spec.deadline) && new Date(spec.deadline + 'T23:59:59').getTime() >= today.getTime()
+  const files = Array.isArray(project && project.deliverables) ? project.deliverables : []
+  const references = Array.isArray(project && project.referenceImages) ? project.referenceImages : []
+  const userFiles = files.filter(file => file && file.kind !== 'generated-pdf')
+  const checks = [
+    { key: 'category', ok: Boolean(spec.relevant && spec.category && spec.category !== '其他品类'), label: '品类明确', hint: spec.relevant ? spec.category : '尚未识别为手作 / 文创项目' },
+    { key: 'quantity', ok: Number(spec.quantity) > 0, label: '数量明确', hint: spec.quantity + ' 件' },
+    { key: 'budget', ok: Number(spec.budget) > 0, label: '预算明确', hint: '¥' + spec.budget + ' / 件' },
+    { key: 'deadline', ok: deadlineValid, label: '交期明确', hint: spec.deadline || '未设置交期' },
+    { key: 'reference', ok: references.length > 0, label: '已提供参考图', hint: references.length ? references.length + ' 张参考图' : '请上传参考图（如飞鸟耳机包造型 / 配色）' },
+    { key: 'deliverable', ok: userFiles.length > 0, label: '已准备交付文件', hint: userFiles.length ? userFiles.length + ' 个交付文件' : '请上传方案 / 规格 / 参考稿等交付文件' },
+  ]
+  return { checks, ok: checks.every(item => item.ok), done: checks.filter(item => item.ok).length, total: checks.length, missing: checks.filter(item => !item.ok) }
+}
+
 function normalizeCreatorHandoff(raw) {
   if (!raw || typeof raw !== 'object') return null
   const legacy = { sent: 'pending', confirmed: 'accepted' }
@@ -1901,6 +1920,7 @@ function normalizeCreatorHandoff(raw) {
   if (!status) return null
   return {
     status,
+    autoAccepted: Boolean(raw.autoAccepted),
     packageId: String(raw.packageId || ('pkg-' + Date.now().toString(36))),
     sentAt: String(raw.sentAt || ''),
     acceptedAt: String(raw.acceptedAt || ''),
@@ -2038,7 +2058,8 @@ function buildDeliveryPackage(project, profile, fit, packageId) {
     makerSpec: projectMakerSpec(project),
     fit: { score: fit.score, level: fit.level, reasons: fit.reasons || [], risks: fit.risks || [] },
     creator: { id: profile.id, name: profile.name, shopName: profile.shopName, email: profile.email },
-    deliverables: Array.isArray(project.deliverables) ? project.deliverables.map(file => ({ name: file.name, type: file.type, size: file.size, dataUrl: file.dataUrl })) : [],
+    deliverables: Array.isArray(project.deliverables) ? project.deliverables.map(file => ({ name: file.name, type: file.type, size: file.size, dataUrl: file.dataUrl, kind: file.kind || '' })) : [],
+    referenceImages: Array.isArray(project.referenceImages) ? project.referenceImages.map(file => ({ name: file.name, type: file.type, size: file.size, dataUrl: file.dataUrl })) : [],
   }
 }
 
@@ -2057,6 +2078,7 @@ function buildDeliveryZip(project, handoff) {
     '- 适配度：' + (handoff ? handoff.fitScore : '—') + '/100', '- 确认时间：' + new Date().toISOString(), '',
     '## 项目交付清单', ...checklist.map((item, index) => (index + 1) + '. ' + (item.done ? '[x]' : '[ ]') + ' ' + item.label), '',
     '## 交付文件', ...(project.deliverables || []).map((file, index) => (index + 1) + '. ' + file.name + '（' + Math.max(1, Math.round((file.size || 0) / 1024)) + ' KB）'), '',
+    '## 参考图', ...((project.referenceImages || []).length ? project.referenceImages.map((file, index) => (index + 1) + '. ' + file.name) : ['（未提供参考图）']), '',
     '本交付包由组织人才匹配「项目交付清单 → 一键适配创作者」生成。',
   ]
   const entries = [{ name: '00-交付说明.md', data: new TextEncoder().encode(lines.join('\n')) }]
@@ -2065,7 +2087,183 @@ function buildDeliveryZip(project, handoff) {
     try { data = base64ToBytes(file.dataUrl) } catch (error) { continue }
     entries.push({ name: '交付文件/' + String(file.name || 'deliverable').replace(/[\\/:*?"<>|]+/g, '-'), data })
   }
+  for (const file of project.referenceImages || []) {
+    let data
+    try { data = base64ToBytes(file.dataUrl) } catch (error) { continue }
+    entries.push({ name: '参考图/' + String(file.name || 'reference').replace(/[\\/:*?"<>|]+/g, '-'), data })
+  }
   return buildZipBlob(entries)
+}
+
+function buildImagePdfBlob(jpegBytes, width, height) {
+  const encoder = new TextEncoder()
+  const chunks = []
+  const offsets = []
+  let pos = 0
+  const put = part => {
+    const bytes = typeof part === 'string' ? encoder.encode(part) : part
+    chunks.push(bytes)
+    pos += bytes.length
+  }
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')
+  offsets[1] = pos; put('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n')
+  offsets[2] = pos; put('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n')
+  offsets[3] = pos; put('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n')
+  offsets[4] = pos
+  put('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + width + ' /Height ' + height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpegBytes.length + ' >>\nstream\n')
+  put(jpegBytes)
+  put('\nendstream\nendobj\n')
+  const content = 'q 595 0 0 842 0 0 cm /Im0 Do Q'
+  offsets[5] = pos
+  put('5 0 obj\n<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream\nendobj\n')
+  const xref = pos
+  put('xref\n0 6\n0000000000 65535 f \n')
+  for (let i = 1; i <= 5; i += 1) put(String(offsets[i]).padStart(10, '0') + ' 00000 n \n')
+  put('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n')
+  return new Blob(chunks, { type: 'application/pdf' })
+}
+
+async function buildOnePageChecklistPdf(project, profile, fit) {
+  const width = 900
+  const height = 1273
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas unavailable')
+  const font = (size, weight = 400) => weight + ' ' + size + 'px "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif'
+  const wrap = (text, maxWidth, maxLines) => {
+    const lines = []
+    let current = ''
+    for (const ch of String(text || '')) {
+      if (ctx.measureText(current + ch).width > maxWidth && current) {
+        lines.push(current)
+        current = ch
+        if (lines.length >= maxLines) break
+      } else current += ch
+    }
+    if (current && lines.length < maxLines) lines.push(current)
+    if (lines.join('').length < String(text || '').length && lines.length) lines[lines.length - 1] = lines[lines.length - 1].slice(0, -1) + '…'
+    return lines
+  }
+  const drawLines = (lines, x, y, lineHeight) => {
+    let top = y
+    for (const line of lines) { ctx.fillText(line, x, top); top += lineHeight }
+    return top
+  }
+  ctx.fillStyle = '#fbf8f2'
+  ctx.fillRect(0, 0, width, height)
+  ctx.fillStyle = '#a6756c'
+  ctx.fillRect(0, 0, width, 14)
+  ctx.fillStyle = '#8c7564'
+  ctx.font = font(15, 600)
+  ctx.fillText('项目交付清单  ·  ONE-PAGE DELIVERY CHECKLIST', 56, 66)
+  ctx.fillStyle = '#231d18'
+  ctx.font = font(36, 700)
+  const titleLines = wrap(project.name || '手作定制项目', 560, 2)
+  let y = drawLines(titleLines, 56, 122, 44)
+  const spec = projectMakerSpec(project)
+  const checklist = projectChecklist(project)
+  const files = (project.deliverables || []).filter(file => file.kind !== 'generated-pdf')
+  const refs = project.referenceImages || []
+  ctx.fillStyle = '#78695d'
+  ctx.font = font(17, 500)
+  ctx.fillText('承接创作者  ' + (profile.name || '') + '  ·  ' + (profile.shopName || '') + '  ·  推荐直达', 56, Math.max(y + 4, 182))
+
+  ctx.fillStyle = '#2b2520'
+  ctx.fillRect(638, 58, 206, 94)
+  ctx.fillStyle = '#fbf8f2'
+  ctx.font = font(40, 700)
+  ctx.fillText(String(fit.score || 0) + ' / 100', 658, 108)
+  ctx.font = font(15, 500)
+  ctx.fillStyle = '#e8d9c8'
+  ctx.fillText('适配度 · 推荐直达', 658, 136)
+
+  ctx.strokeStyle = '#d8cabe'
+  ctx.lineWidth = 1.5
+  ctx.beginPath(); ctx.moveTo(56, 214); ctx.lineTo(width - 56, 214); ctx.stroke()
+  const specs = [
+    ['品类', spec.category || '—'],
+    ['数量', spec.quantity + ' 件'],
+    ['预算', '¥' + spec.budget + ' / 件'],
+    ['期望交期', spec.deadline || '—'],
+  ]
+  specs.forEach((pair, index) => {
+    const x = 56 + index * 198
+    ctx.fillStyle = '#978576'; ctx.font = font(14, 500); ctx.fillText(pair[0], x, 254)
+    ctx.fillStyle = '#2b2520'; ctx.font = font(19, 600); ctx.fillText(String(pair[1]).slice(0, 16), x, 282)
+  })
+
+  ctx.fillStyle = '#8c7564'; ctx.font = font(15, 700); ctx.fillText('01  需求摘要', 56, 336)
+  ctx.fillStyle = '#3e342c'; ctx.font = font(18, 400)
+  const goalLines = wrap(project.goal || '—', 560, 4)
+  drawLines(goalLines, 56, 370, 30)
+  // Reference image (required by the pre-delivery review)
+  const refBox = { x: 650, y: 314, w: 194, h: 158 }
+  ctx.fillStyle = '#f0e8de'
+  ctx.fillRect(refBox.x, refBox.y, refBox.w, refBox.h)
+  ctx.strokeStyle = '#d2c1b3'; ctx.strokeRect(refBox.x, refBox.y, refBox.w, refBox.h)
+  if (refs[0] && refs[0].dataUrl) {
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => resolve(img)
+        img.onerror = reject
+        img.src = refs[0].dataUrl
+      })
+      const scale = Math.min(refBox.w / image.width, refBox.h / image.height)
+      const dw = image.width * scale
+      const dh = image.height * scale
+      ctx.drawImage(image, refBox.x + (refBox.w - dw) / 2, refBox.y + (refBox.h - dh) / 2, dw, dh)
+    } catch (error) { /* keep placeholder */ }
+  } else {
+    ctx.fillStyle = '#978576'; ctx.font = font(15, 500); ctx.fillText('参考图待补充', 696, 398)
+  }
+  ctx.fillStyle = '#8c7564'; ctx.font = font(13, 500)
+  ctx.fillText('参考图 · ' + (refs[0] ? refs[0].name.slice(0, 22) : '未提供'), refBox.x, refBox.y + refBox.h + 22)
+
+  ctx.strokeStyle = '#e3d8cc'; ctx.beginPath(); ctx.moveTo(56, 530); ctx.lineTo(width - 56, 530); ctx.stroke()
+  ctx.fillStyle = '#8c7564'; ctx.font = font(15, 700)
+  ctx.fillText('02  交付清单（' + checklist.filter(item => item.done).length + '/' + checklist.length + ' 已完成）', 56, 572)
+  let rowY = 612
+  for (const item of checklist) {
+    ctx.fillStyle = item.done ? '#5e7b63' : '#c3b5a8'
+    ctx.beginPath(); ctx.arc(68, rowY - 6, 10, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#fbf8f2'; ctx.font = font(14, 700); ctx.fillText('✓', 61.5, rowY - 1)
+    ctx.fillStyle = '#3e342c'; ctx.font = font(18, 500)
+    ctx.fillText(wrap(item.label, 720, 1)[0], 92, rowY)
+    rowY += 40
+  }
+  ctx.strokeStyle = '#e3d8cc'; ctx.beginPath(); ctx.moveTo(56, rowY - 4); ctx.lineTo(width - 56, rowY - 4); ctx.stroke()
+  ctx.fillStyle = '#8c7564'; ctx.font = font(15, 700)
+  ctx.fillText('03  交付文件（' + (files.length + 1) + ' 个，含本页 PDF）', 56, rowY + 37)
+  ctx.fillStyle = '#3e342c'; ctx.font = font(18, 500)
+  const fileNames = [...files.map(file => file.name), '交付清单-一页版.pdf（本页）']
+  let fileY = rowY + 72
+  for (const name of fileNames.slice(0, 4)) { ctx.fillText('·  ' + wrap(name, 720, 1)[0], 70, fileY); fileY += 31 }
+  if (fileNames.length > 4) { ctx.fillStyle = '#978576'; ctx.font = font(15, 500); ctx.fillText('… 另有 ' + (fileNames.length - 4) + ' 个文件', 70, fileY) }
+
+  const confirmY = Math.max(fileY + 22, 1098)
+  ctx.fillStyle = '#f0e8de'
+  ctx.fillRect(56, confirmY, width - 112, 92)
+  ctx.fillStyle = '#2b2520'; ctx.font = font(20, 700)
+  ctx.fillText('创作者确认', 78, confirmY + 36)
+  ctx.fillStyle = '#5e7b63'; ctx.font = font(17, 600)
+  ctx.fillText('✓  ' + profile.name + ' · 推荐直达自动接单 · 交付文件已打包送达', 78, confirmY + 68)
+  ctx.fillStyle = '#978576'; ctx.font = font(13, 400)
+  ctx.fillText('生成时间 ' + new Date().toLocaleString('zh-CN') + '  ·  包 ID ' + (project && project.creatorHandoff ? project.creatorHandoff.packageId : '生成时分配'), 56, 1230)
+  ctx.fillText('本页由组织人才匹配「项目交付清单 → 一键适配创作者」自动生成，随交付包一并送达。', 56, 1253)
+
+  const jpegBlob = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('pdf image failed')), 'image/jpeg', 0.82))
+  const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer())
+  const pdfBlob = buildImagePdfBlob(jpegBytes, width, height)
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('pdf read failed'))
+    reader.readAsDataURL(pdfBlob)
+  })
+  return { blob: pdfBlob, dataUrl, size: pdfBlob.size, name: '交付清单-一页版.pdf' }
 }
 
 function triggerBlobDownload(blob, filename) {
@@ -2388,6 +2586,13 @@ const SEED = [
           size: clamp(Number(item.size) || 0, 0, 20000000),
           dataUrl: String(item.dataUrl || ''),
         })).filter(item => item.dataUrl) : [],
+        referenceImages: Array.isArray(raw.referenceImages) ? raw.referenceImages.filter(item => item && typeof item === 'object').slice(0, 3).map((item, index) => ({
+          id: String(item.id || ('ref-' + (index + 1))),
+          name: String(item.name || ('参考图-' + (index + 1))).slice(0, 160),
+          type: String(item.type || 'image/jpeg').slice(0, 100),
+          size: clamp(Number(item.size) || 0, 0, 10000000),
+          dataUrl: String(item.dataUrl || ''),
+        })).filter(item => item.dataUrl.startsWith('data:image/')) : [],
       }
     }
 
@@ -2734,6 +2939,55 @@ const SEED = [
     function employeeLevel(employee, name) {
       const found = employee.skills.find(skill => skill.name === name)
       return found ? found.level : 0
+    }
+
+    const SKILL_RELATION_GROUPS = [
+      ['需求分析', '产品规划', '产品管理', '商品企划', '用户研究', '项目管理', '解决方案'],
+      ['文创设计', '视觉设计', '品牌设计', '包装设计', '设计系统', '插画', '原型', 'IP设计'],
+      ['供应链对接', '工厂打样', '采购', '供应商管理', '生产管理', '品质管理', '商品企划'],
+      ['数据分析', '需求分析', '产品规划', '运营'],
+      ['项目管理', '需求分析', '供应链对接', '商品企划'],
+    ]
+
+    // Flexible demand-driven matching: exact skills first, then adjacent/transferable skills.
+    function skillAffinity(requirementName, employeeSkillName) {
+      const req = String(requirementName || '').trim()
+      const own = String(employeeSkillName || '').trim()
+      if (!req || !own) return 0
+      if (req === own) return 1
+      if (req.includes(own) || own.includes(req)) return Math.min(req.length, own.length) >= 2 ? 0.82 : 0
+      const group = SKILL_RELATION_GROUPS.find(items => items.includes(req))
+      if (group && group.includes(own)) return 0.66
+      const left = new Set(req.replace(/[A-Za-z0-9]+/g, '').split(''))
+      const right = new Set(own.replace(/[A-Za-z0-9]+/g, '').split(''))
+      let shared = 0
+      for (const ch of left) if (right.has(ch)) shared += 1
+      if (shared >= 2) return Math.min(0.52, 0.28 + shared * 0.08)
+      return 0
+    }
+
+    function effectiveEmployeeLevel(employee, name) {
+      const exact = employeeLevel(employee, name)
+      let best = exact
+      for (const skill of employee.skills || []) {
+        const factor = skillAffinity(name, skill.name)
+        if (factor < 0.45 || factor >= 1) continue
+        best = Math.max(best, Number((skill.level * factor).toFixed(2)))
+      }
+      return best
+    }
+
+    function buildMatchingLevelMaps(employees, requirements) {
+      return new Map((employees || []).map(employee => {
+        const map = new Map((employee.skills || []).map(skill => [skill.name, skill.level]))
+        for (const requirement of requirements || []) {
+          if (!map.has(requirement.name)) {
+            const effective = effectiveEmployeeLevel(employee, requirement.name)
+            if (effective > 0) map.set(requirement.name, effective)
+          }
+        }
+        return [employee.id, map]
+      }))
     }
 
     function isReserveEmployee(employee) {
@@ -3269,7 +3523,7 @@ const SEED = [
       const covered = []
       for (const item of (analysis && analysis.inferred) || []) {
         const current = existing.get(item.name)
-        const talentCount = (employees || []).filter(employee => employeeLevel(employee, item.name) >= item.min).length
+        const talentCount = (employees || []).filter(employee => !isReserveEmployee(employee) && effectiveEmployeeLevel(employee, item.name) >= item.min).length
         const row = { ...item, talentCount, currentMin: current ? current.min : 0, currentWeight: current ? current.weight : 0 }
         if (!current) missing.push(row)
         else if (Number(current.min) < Number(item.min)) low.push(row)
@@ -3335,7 +3589,7 @@ const SEED = [
     function utility(employee, requirements) {
       let total = 0
       for (const requirement of requirements) {
-        const level = employeeLevel(employee, requirement.name)
+        const level = effectiveEmployeeLevel(employee, requirement.name)
         const weight = Math.max(1, requirement.weight)
         if (level >= requirement.min) total += weight * (1 + 0.25 * (level - requirement.min))
         else total += weight * (level / Math.max(1, requirement.min)) * 0.5
@@ -3417,12 +3671,13 @@ const SEED = [
       const started = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()
       const size = clamp(Math.round(plan.size) || 4, 2, 8)
       const maxPerTeam = clamp(Math.round(plan.maxPerTeam) || 2, 1, 4)
-      const levelMaps = new Map(employees.map(employee => [
-        employee.id,
-        new Map(employee.skills.map(skill => [skill.name, skill.level])),
-      ]))
+      const levelMaps = buildMatchingLevelMaps(employees, requirements)
       const baseIds = new Set(baseTeamIds || [])
-      const baseTeam = employees.filter(employee => baseIds.has(employee.id)).slice(0, 8)
+      // Screen the whole talent pool against the actual demand. A fixed base team is only a
+      // hard constraint when explicitly locked on the plan (legacy baseTeamIds are ignored).
+      const baseTeam = plan && plan.lockBaseTeam === true
+        ? employees.filter(employee => baseIds.has(employee.id)).slice(0, 8)
+        : []
       const elapsed = () => {
         const ended = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()
         return Math.max(1, Math.round(ended - started))
@@ -4909,29 +5164,139 @@ const SEED = [
         })
       }
 
+      const autoCompleteTalentGaps = (gaps, workingPlan) => {
+        const nextEmployees = employees.map(employee => ({ ...employee, skills: employee.skills.map(skill => ({ ...skill })) }))
+        const trainingAdditions = {}
+        const goalAdditions = {}
+        const actions = []
+        const used = new Set()
+        for (const gap of gaps || []) {
+          const skill = gap.name
+          const min = clamp(Number(gap.min) || 3, 1, 5)
+          if (!skill) continue
+          const candidates = nextEmployees
+            .filter(employee => !isReserveEmployee(employee) && !employee.solution && !used.has(employee.id))
+            .map(employee => {
+              let factor = 0
+              for (const own of employee.skills || []) {
+                const affinity = skillAffinity(skill, own.name)
+                if (affinity >= 0.45) factor = Math.max(factor, affinity)
+              }
+              return { employee, factor, level: effectiveEmployeeLevel(employee, skill), available: Number(employee.available) || 0 }
+            })
+            .filter(row => row.factor >= 0.45 && row.level < min)
+            .sort((a, b) => b.level - a.level || b.factor - a.factor || b.available - a.available)
+            .slice(0, 2)
+          if (candidates.length) {
+            for (const row of candidates) {
+              used.add(row.employee.id)
+              const target = nextEmployees.find(employee => employee.id === row.employee.id)
+              const found = target.skills.find(item => item.name === skill)
+              if (found) found.level = Math.max(found.level, min)
+              else target.skills.push({ name: skill, level: min })
+              target.updated = currentMonth()
+              trainingAdditions[target.id] = [...new Set([...(trainingAdditions[target.id] || data.training?.[target.id] || []), skill])]
+              goalAdditions[target.id] = { skill, target: 5, weeks: 4, source: 'auto-gap' }
+              actions.push({ type: 'trained', name: target.name, skill })
+            }
+          } else {
+            if (nextEmployees.some(employee => !isReserveEmployee(employee) && effectiveEmployeeLevel(employee, skill) >= min)) continue
+            const digital = makeDigitalEmployee(skill, min, locale)
+            digital.reserve = false
+            nextEmployees.push(digital)
+            trainingAdditions[digital.id] = [skill]
+            goalAdditions[digital.id] = { skill, target: 5, weeks: 4, source: 'auto-gap' }
+            actions.push({ type: 'created', name: digital.name, skill })
+          }
+        }
+        return {
+          nextEmployees,
+          trainingAdditions,
+          goalAdditions,
+          actions,
+          trained: actions.filter(action => action.type === 'trained').length,
+          created: actions.filter(action => action.type === 'created').length,
+        }
+      }
+
       const run = (record) => {
-        const requirements = requirementList(plan)
+        let workingPlan = plan
+        const inferred = [...(planRequirementGaps.missing || []), ...(planRequirementGaps.low || [])]
+        if (inferred.length) {
+          const byName = new Map((plan.skills || []).map(skill => [skill.name, { ...skill }]))
+          for (const item of inferred) {
+            const previous = byName.get(item.name)
+            byName.set(item.name, {
+              name: item.name,
+              min: Math.max(Number(previous && previous.min) || 1, clamp(Number(item.min) || 3, 1, 5)),
+              weight: Math.max(Number(previous && previous.weight) || 1, clamp(Number(item.weight) || 2, 1, 3)),
+            })
+          }
+          workingPlan = { ...plan, skills: [...byName.values()].slice(0, 12) }
+          setPlan(workingPlan)
+        }
+        const requirements = requirementList(workingPlan)
         if (!requirements.length) {
           setNote(t('match.reqEmpty'))
           return
         }
-        const computed = runMatching(employees, plan, data.baseTeamIds || [], resolvedStage)
+        let computed = runMatching(employees, workingPlan, [], resolvedStage)
         if (!computed) {
           setNote(t('match.noCombo'))
           return
         }
+        let tuned = 0
+        let autoTalent = null
+        let nextEmployees = employees
+        let tunedPlan = workingPlan
+        if (computed.results && computed.results[0] && computed.results[0].gaps && computed.results[0].gaps.length) {
+          autoTalent = autoCompleteTalentGaps(computed.results[0].gaps, workingPlan)
+          if (autoTalent.actions.length) {
+            skipResultResetRef.current = true
+            nextEmployees = autoTalent.nextEmployees
+            setData(previous => ({
+              ...previous,
+              employees: autoTalent.nextEmployees,
+              training: { ...(previous.training || {}), ...autoTalent.trainingAdditions },
+              trainingGoals: { ...(previous.trainingGoals || {}), ...autoTalent.goalAdditions },
+            }))
+            const recomputed = runMatching(autoTalent.nextEmployees, workingPlan, [], resolvedStage)
+            if (recomputed) {
+              computed = recomputed
+              tuned = autoTalent.actions.length
+            }
+          }
+          // If the selected team still has a gap, widen the team within the requested limit
+          // rather than accepting a broken requirement match.
+          let grows = 0
+          while (computed.results && computed.results[0] && computed.results[0].gaps && computed.results[0].gaps.length && tunedPlan.size < 8 && grows < 4) {
+            tunedPlan = { ...tunedPlan, size: Math.min(8, (Number(tunedPlan.size) || 4) + 1) }
+            const grown = runMatching(nextEmployees, tunedPlan, [], resolvedStage)
+            if (!grown) break
+            computed = grown
+            grows += 1
+          }
+          if (tunedPlan !== workingPlan) setPlan(tunedPlan)
+        }
         setResult(computed)
         setExpanded(0)
         applyTrainingGoals(computed)
+        if (tuned && autoTalent) {
+          const trainedNames = [...new Set(autoTalent.actions.filter(action => action.type === 'trained').map(action => action.name))].join('、')
+          const createdNames = [...new Set(autoTalent.actions.filter(action => action.type === 'created').map(action => action.skill))].join('、')
+          setNote('已自动补齐技能缺口并重新匹配：' + (trainedNames ? '培养 ' + trainedNames : '') + (createdNames ? (trainedNames ? '；' : '') + '创建数字员工（' + createdNames + '）' : '') + '；最佳团队 ' + (computed.results?.[0]?.score || 0) + ' 分 / ' + (computed.size || computed.results?.[0]?.team?.length || '') + ' 人')
+        } else if (inferred.length) {
+          setNote('已按实际需求自动补齐 ' + inferred.length + ' 项技能要求并匹配')
+        }
         if (record) {
           const top = computed.results[0]
           const entry = {
             ts: Date.now(),
-            name: plan.name || t('match.untitled'),
+            name: workingPlan.name || t('match.untitled'),
             size: computed.size,
             score: top ? top.score : 0,
             memberNames: top ? top.team.map(employee => employee.name) : [],
-            plan: { ...plan, stage: resolvedStage, skills: plan.skills.map(skill => ({ ...skill })) },
+            plan: { ...workingPlan, stage: resolvedStage, skills: workingPlan.skills.map(skill => ({ ...skill })) },
           }
           setData(previous => ({ ...previous, history: [entry, ...previous.history].slice(0, 5) }))
         }
@@ -6781,7 +7146,21 @@ const SEED = [
         h('p', { className: 'ot-footnote' }, t('footer.note')),
       )
 
-      const guideTop = result && result.results && result.results.length ? result.results[0] : null
+      const guideMatchedTop = result && result.results && result.results.length ? result.results[0] : null
+      const guideActiveProject = projects.find(project => project.id === projectProgressId) || null
+      const guideFallbackTop = (() => {
+        if (guideMatchedTop || !guideActiveProject) return null
+        const members = (guideActiveProject.memberIds || []).map(id => employees.find(employee => employee.id === id)).filter(Boolean)
+        if (!members.length) return null
+        const requirements = (guideActiveProject.requirements && guideActiveProject.requirements.length
+          ? guideActiveProject.requirements
+          : plan.skills || []).map(item => ({ name: item.name, min: item.min || 3, weight: item.weight || 2 }))
+        if (!requirements.length) return null
+        const maps = buildMatchingLevelMaps(members, requirements)
+        const evaluated = evaluateTeam(members, requirements, members.length, maps, 'delivery')
+        return { ...evaluated, fallback: true }
+      })()
+      const guideTop = guideMatchedTop || guideFallbackTop
       const guideProjects = projects.slice(0, 3)
       const guideHistory = history.slice(0, 3)
       const workspaceProjects = projects
@@ -7267,6 +7646,8 @@ const SEED = [
         const handoff = normalizeCreatorHandoff(project.creatorHandoff)
         const editable = !handoff
         const deliverables = Array.isArray(project.deliverables) ? project.deliverables : []
+        const references = Array.isArray(project.referenceImages) ? project.referenceImages : []
+        const review = projectRequirementReview(project)
         const matches = projectCreatorMatches(project)
         const eligible = matches.filter(row => row.profile.categories.includes(spec.category) && row.fit.level !== 'weak')
         const preferred = eligible.find(row => row.profile.id === creatorChoice) || eligible[0] || null
@@ -7285,8 +7666,10 @@ const SEED = [
               h('span', { className: 'ot-handoff-done-icon' }, h(Icon, { name: 'check', size: 18 })),
               h('div', null,
                 h('b', null, '需求匹配已完成 · 交付文件已送达'),
-                h('p', null, handoff.creatorName + ' 已接受本次适配；项目交付文件已自动打包送达创作者，本轮流程结束。'),
-                h('span', { className: 'ot-handoff-meta' }, '确认时间 ' + fmtTime(handoff.acceptedAt || handoff.deliveredAt) + ' · 品类 ' + handoff.category + ' · ' + handoff.quantity + ' 件 · ' + handoff.deliverablesCount + ' 个交付文件 · 包 ' + handoff.packageId)))
+                h('p', null, handoff.creatorName + (handoff.autoAccepted ? ' 已按「推荐直达」自动接单' : ' 已接受本次适配') + '；交付文件与一页 PDF 清单已自动打包送达创作者，本轮流程结束。'),
+                h('span', { className: 'ot-handoff-meta' }, (handoff.autoAccepted ? '自动接单 · ' : '') + '确认时间 ' + fmtTime(handoff.acceptedAt || handoff.deliveredAt) + ' · 品类 ' + handoff.category + ' · ' + handoff.quantity + ' 件 · ' + handoff.deliverablesCount + ' 个交付文件 · 包 ' + handoff.packageId),
+                h('div', { className: 'ot-handoff-actions' },
+                  h(Btn, { small: true, icon: 'note', onClick: () => void copyDeliveryLink(project) }, '复制公开确认链接'))))
             : handoff.status === 'declined'
               ? h('div', { className: 'ot-handoff-sent' },
                 h('div', { className: 'ot-handoff-sent-head' }, h('span', { className: 'ot-handoff-dot' }), h('b', null, handoff.creatorName + ' 暂未接受本次适配')),
@@ -7308,7 +7691,7 @@ const SEED = [
             h('div', null,
               h('div', { className: 'ot-deliver-kicker' }, '交付清单 · DELIVERY CHECKLIST'),
               h('div', { className: 'ot-deliver-title' }, '项目交付清单'),
-              h('p', { className: 'ot-deliver-sub' }, '完成清单并上传交付文件后，一键适配创作者；创作者接受即自动送达文件，流程结束。')),
+              h('p', { className: 'ot-deliver-sub' }, '先过需求审核（参考图 + 数量 / 预算 / 交期 + 交付文件），完成后一键适配并送达；含一页 PDF 交付清单。')),
             h('div', { className: 'ot-deliver-count' },
               h('span', null, h('b', null, doneCount + '/' + checklist.length), ' 已完成'),
               allDone
@@ -7333,7 +7716,28 @@ const SEED = [
                   h('small', null, Math.max(1, Math.round((file.size || 0) / 1024)) + ' KB'),
                   editable ? h('button', { type: 'button', className: 'ot-deliver-file-remove', 'aria-label': '移除 ' + file.name, onClick: () => removeProjectDeliverable(project.id, file.id) }, '×') : null)))
               : h('span', { className: 'ot-deliver-files-empty' }, '尚未上传交付文件；交付清单与项目说明仍会随包发送。'),
-            h('span', { className: 'ot-deliver-files-note' }, '创作者接受后，项目交付文件会自动打包为 ZIP 并送达创作者。')),
+            h('div', { className: 'ot-deliver-pdfline' },
+              h('span', { className: 'ot-deliver-files-note' }, '交付清单会自动生成一页 PDF（含参考图、清单与确认）；随 ZIP 一并送达。'),
+              editable ? h(Btn, { small: true, icon: 'note', onClick: () => void downloadChecklistPdf(project) }, '下载一页 PDF 预览') : null)),
+          spec.relevant
+            ? h('div', { className: 'ot-ref-box' },
+              h('div', { className: 'ot-deliver-files-head' },
+                h('div', null,
+                  h('b', null, '参考图（需求审核必填）'),
+                  h('span', null, editable ? '最多 3 张 · 图片自动压缩 · 用于评审与一页 PDF 清单' : '已随交付包锁定')),
+                editable ? h('input', { type: 'file', accept: 'image/*', multiple: true, onChange: event => handleProjectReferenceImages(project.id, event) }) : null),
+              references.length
+                ? h('div', { className: 'ot-ref-list' }, references.map((file, index) => h('div', { key: file.id, className: 'ot-ref-thumb' },
+                  h('img', { src: file.dataUrl, alt: file.name }),
+                  editable ? h('button', { type: 'button', className: 'ot-deliver-file-remove', 'aria-label': '移除参考图 ' + file.name, onClick: () => removeProjectReferenceImage(project.id, file.id) }, '×') : null)))
+                : h('span', { className: 'ot-deliver-files-empty' }, '还没有参考图。请上传飞鸟耳机包参考图（造型 / 配色 / 细节），避免前期评审与打样方向不清。'),
+              h('div', { className: 'ot-review-chips' }, review.checks.map(check => h('span', {
+                key: check.key, className: 'ot-review-chip', 'data-ok': check.ok ? 'yes' : 'no', title: check.hint,
+              }, (check.ok ? '✓ ' : '! ') + check.label))),
+              review.ok
+                ? h('p', { className: 'ot-review-ok' }, '需求审核通过 ' + review.done + '/' + review.total + '：可生成一页 PDF 并一键送达。')
+                : h('p', { className: 'ot-review-warn' }, '需求审核未通过：' + review.missing.map(item => item.label + '（' + item.hint + '）').join('；')))
+            : null,
           spec.relevant
             ? h('div', { className: 'ot-maker-spec' },
               h('div', { className: 'ot-maker-spec-title' }, '手作需求参数', h('span', null, '用于接单适配，可修改；完成清单后自动推荐创作者')),
@@ -7360,12 +7764,15 @@ const SEED = [
               ? h('div', { className: 'ot-creator-pick' },
                 h('div', { className: 'ot-creator-pick-head' },
                   h('div', null,
-                    h('div', { className: 'ot-creator-pick-title' }, '一键适配创作者'),
-                    h('p', null, '清单 ' + doneCount + '/' + checklist.length + ' 与 ' + deliverables.length + ' 个交付文件已就绪。选择推荐创作者；TA 接受后自动把交付文件送达到 TA。')),
+                    h('div', { className: 'ot-creator-pick-title' }, '一键适配并送达'),
+                    h('p', null, review.ok
+                      ? '需求审核 ' + review.done + '/' + review.total + ' 通过 · 清单 ' + doneCount + '/' + checklist.length + ' · ' + deliverables.length + ' 个文件。点击一次：生成一页 PDF → 推荐直达自动接单 → 自动打包下载交付包。'
+                      : '需求审核还差 ' + review.missing.length + ' 项：' + review.missing.map(item => item.label).join('、') + '。补齐后即可一键送达。')),
                   h(Btn, {
                     tone: 'primary', icon: 'sparkle',
+                    disabled: !review.ok,
                     onClick: () => preferred && startCreatorHandoff(project, preferred.profile, preferred.fit),
-                  }, '一键适配创作者 · ' + preferred.profile.name)),
+                  }, review.ok ? '一键适配并送达 · ' + preferred.profile.name : '先补齐需求审核')),
                 h('div', { className: 'ot-creator-pick-list' },
                   matches.map(row => {
                     const selectable = eligible.some(item => item.profile.id === row.profile.id)
@@ -7386,12 +7793,12 @@ const SEED = [
                         h('div', { className: 'ot-creator-option-tags' }, row.profile.categories.slice(0, 4).map(category => h('span', { key: category }, category))),
                         h('small', null, row.fit.risks.length ? '待确认：' + row.fit.risks.join('；') : row.fit.reasons.slice(0, 2).join('；'))))
                   })),
-                h('p', { className: 'ot-creator-reco-note' }, '无需填写任何信息；点击一键适配后会生成待确认交付包并打开创作者确认页。创作者接受 → 自动打包并下载交付文件 → 需求匹配完成。'))
+                h('p', { className: 'ot-creator-reco-note' }, '真正的一键闭环：不弹新窗口、不填邮箱、不需二次确认。推荐直达（≥80）视为创作者自动接单；一页 PDF 清单 + 参考图 + 全部交付文件自动打包并下载，项目随即标记「需求匹配已完成」。'))
               : h('div', { className: 'ot-creator-reco ot-creator-reco-empty' },
                 h('b', null, '当前品类暂无匹配的手作创作者'),
                 h('p', null, 'Magic 可接碗 / 杯 / 碗杯套装 / 其他陶瓷餐具；JiEDOU 可接耳机包 / 滴胶亚克力挂件 / 卡片标签卡 / 文创周边定制，简单款 300、复杂款 500 起。请在上方调整品类、数量、预算或交期后再试。'),
                 h('span', null, '当前：' + spec.category + ' · ' + spec.quantity + ' 件')))
-            : (!handoff ? h('p', { className: 'ot-deliver-hint' }, allDone ? '请填写手作需求参数，或等待匹配结果。' : '完成以上 ' + checklist.length + ' 项交付清单并上传交付文件后，可一键适配创作者；创作者接受即自动送达文件并结束。') : null))
+            : (!handoff ? h('p', { className: 'ot-deliver-hint' }, allDone ? '请先补齐需求审核（参考图 / 交付文件），或等待匹配结果。' : '完成 ' + checklist.length + ' 项清单、上传参考图与交付文件、通过需求审核后，可一键适配并送达。') : null))
       }
 
       const renderProjectDetail = (project, progress) => {
@@ -7974,7 +8381,8 @@ const SEED = [
 
       /* --------------------------------------------------------------- match */
 
-      const baseTeamPanel = h('section', { className: 'ot-base-team ot-block' },
+      // Base-team pinning made matching rigid and stale across projects; the matcher now screens the whole pool.
+      const baseTeamPanel = false && h('section', { className: 'ot-base-team ot-block' },
         h('div', { className: 'ot-base-head' },
           h('div', null,
             h('div', { className: 'ot-h3' }, t('base.title')),
@@ -8108,7 +8516,7 @@ const SEED = [
           onApplyFast: applyFastWorkflow,
           onAutoCreate: autoCreateFromIntel,
         }),
-        baseTeamPanel,
+        h('p', { className: 'ot-hint' }, '匹配按当前需求从整个人才库筛选：同名技能优先，同时识别相邻能力（如视觉设计↔文创设计、产品规划↔需求分析、供应链↔项目管理）；仍缺人的技能会自动培养或创建数字员工后再匹配。'),
         h(Btn, { tone: 'primary', icon: 'target', block: true, onClick: () => run(true), disabled: !plan.skills.length },
           t('match.run')),
         h('div', { className: 'ot-history' },
@@ -9191,6 +9599,7 @@ const SEED = [
       const preflightBest = preflightProject ? projectBestCreator(preflightProject) : null
       const preflightCreator = preflightBest ? preflightBest.profile : directProfile
       const preflightFit = preflightBest ? preflightBest.fit : null
+      const preflightReview = preflightProject ? projectRequirementReview(preflightProject) : null
       const preflightDialog = preflightProject && preflightSpec && preflightFit
         ? h('div', { className: 'ot-modal-scrim', onClick: closePreflight },
           h('div', {
@@ -9216,6 +9625,14 @@ const SEED = [
                 h('span', null, preflightSpec.quantity + ' 件'),
                 h('span', null, '¥' + preflightSpec.budget + '/件'),
                 h('span', null, '交期 ' + preflightSpec.deadline)),
+              preflightReview ? h('div', { className: 'ot-preflight-review' },
+                h('b', null, '需求审核 · ' + preflightReview.done + '/' + preflightReview.total),
+                h('div', { className: 'ot-review-chips' }, preflightReview.checks.map(check => h('span', {
+                  key: check.key, className: 'ot-review-chip', 'data-ok': check.ok ? 'yes' : 'no', title: check.hint,
+                }, (check.ok ? '✓ ' : '! ') + check.label))),
+                preflightReview.ok
+                  ? h('p', { className: 'ot-review-ok' }, '需求审核通过：参考图、数量 / 预算 / 交期与交付物都清楚，可以开工。')
+                  : h('p', { className: 'ot-review-warn' }, '前期需求审核未通过：' + preflightReview.missing.map(item => item.label + '（' + item.hint + '）').join('；') + '。建议先补齐参考图 / 交付文件，避免团队和创作者理解偏差。')) : null,
               h('div', { className: 'ot-preflight-grid' },
                 h('div', null,
                   h('b', null, '适配理由'),
@@ -9227,12 +9644,12 @@ const SEED = [
                 ? h('p', { className: 'ot-preflight-warn' }, '当前需求与 ' + preflightCreator.name + ' 的接单能力不完全匹配。建议先调整品类 / 数量 / 预算 / 交期，或完成后与创作者适配，再开始团队工作；否则可能产生不必要的设计与沟通成本。')
                 : h('p', { className: 'ot-preflight-ok' }, '接单适配通过：' + preflightCreator.name + ' 当前可接这个品类。可以开始团队工作，完成后用项目交付清单与创作者完成一键适配，接受后自动送达文件。')),
             h('div', { className: 'ot-modal-actions' },
-              h(Btn, { small: true, icon: 'edit', onClick: () => goProjectFromPreflight(preflightProject.id) }, '先去完善需求 / 交付清单'),
+              h(Btn, { small: true, icon: 'edit', tone: preflightReview && !preflightReview.ok ? 'primary' : undefined, onClick: () => goProjectFromPreflight(preflightProject.id) }, preflightReview && !preflightReview.ok ? '先去补齐参考图 / 需求' : '先去完善需求 / 交付清单'),
               h(Btn, {
-                small: true, tone: preflightFit.level === 'strong' ? 'primary' : undefined,
+                small: true, tone: preflightReview && preflightReview.ok && preflightFit.level === 'strong' ? 'primary' : undefined,
                 icon: 'target',
                 onClick: () => { closePreflight(); startProject(preflightProject) },
-              }, preflightFit.level === 'strong' ? '适配通过 · 开始工作' : '仍然开始工作')))) : null
+              }, preflightReview && preflightReview.ok && preflightFit.level === 'strong' ? '适配通过 · 开始工作' : '仍然开始工作')))) : null
 
       const readAsDataUrl = file => new Promise((resolve, reject) => {
         const reader = new FileReader()
@@ -9294,6 +9711,76 @@ const SEED = [
         }))
         setNote('已移除交付文件')
       }
+      const handleProjectReferenceImages = async (projectId, event) => {
+        const project = projects.find(item => item.id === projectId)
+        if (!project) return
+        const existing = Array.isArray(project.referenceImages) ? project.referenceImages : []
+        const selected = Array.from(event.target.files || [])
+        event.target.value = ''
+        if (!selected.length) return
+        const added = []
+        let totalChars = existing.reduce((sum, file) => sum + String(file.dataUrl || '').length, 0)
+        const skipped = []
+        for (const file of selected) {
+          if (existing.length + added.length >= 3) { skipped.push(file.name + '（最多 3 张）'); continue }
+          if (!file.type || !file.type.startsWith('image/')) { skipped.push(file.name + '（仅支持图片）'); continue }
+          if (file.size > 8 * 1024 * 1024) { skipped.push(file.name + '（超过 8MB）'); continue }
+          try {
+            const dataUrl = await compressDirectImage(file, 900)
+            if (totalChars + dataUrl.length > 900000) { skipped.push(file.name + '（参考图总计约 0.7MB，已跳过）'); continue }
+            totalChars += dataUrl.length
+            added.push({ id: 'ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6), name: file.name || '参考图', type: 'image/jpeg', size: file.size || Math.round(dataUrl.length * 0.75), dataUrl })
+          } catch (error) { skipped.push(file.name + '（读取失败）') }
+        }
+        if (added.length) {
+          setData(previous => ({
+            ...previous,
+            projects: (previous.projects || []).map(item => item.id === projectId
+              ? { ...item, referenceImages: [...existing, ...added].slice(0, 3), updatedAt: new Date().toISOString() }
+              : item),
+          }))
+        }
+        setNote(added.length ? '已添加 ' + added.length + ' 张参考图；需求审核已更新' + (skipped.length ? '；跳过：' + skipped.join('、') : '') : ('未添加参考图：' + skipped.join('、')))
+      }
+      const removeProjectReferenceImage = (projectId, refId) => {
+        setData(previous => ({
+          ...previous,
+          projects: (previous.projects || []).map(project => project.id === projectId
+            ? { ...project, referenceImages: (project.referenceImages || []).filter(file => file.id !== refId), updatedAt: new Date().toISOString() }
+            : project),
+        }))
+        setNote('已移除参考图')
+      }
+      const withChecklistPdf = async (project, profile, fit) => {
+        const baseFiles = (project.deliverables || []).filter(file => file.kind !== 'generated-pdf')
+        const pdf = await buildOnePageChecklistPdf(project, profile, fit)
+        const file = {
+          id: 'pdf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5),
+          name: pdf.name,
+          type: 'application/pdf',
+          size: pdf.size,
+          dataUrl: pdf.dataUrl,
+          kind: 'generated-pdf',
+        }
+        return { ...project, deliverables: [...baseFiles, file].slice(0, 8) }
+      }
+      const downloadChecklistPdf = async project => {
+        try {
+          const best = projectBestCreator(project) || { profile: allCreatorProfiles()[0], fit: { score: 0 } }
+          const updated = await withChecklistPdf(project, best.profile, best.fit)
+          setData(previous => ({
+            ...previous,
+            projects: (previous.projects || []).map(item => item.id === project.id
+              ? { ...item, deliverables: updated.deliverables, updatedAt: new Date().toISOString() }
+              : item),
+          }))
+          const pdfFile = updated.deliverables.find(file => file.kind === 'generated-pdf')
+          if (pdfFile) triggerBlobDownload(new Blob([base64ToBytes(pdfFile.dataUrl)], { type: 'application/pdf' }), pdfFile.name)
+          setNote('已生成一页 PDF 交付清单，可直接提交给创作者。')
+        } catch (error) {
+          setNote('一页 PDF 生成失败，请重试。')
+        }
+      }
       const creatorAcceptanceUrl = (project, handoff) => {
         const profile = allCreatorProfiles().find(item => item.id === handoff.creatorId) || allCreatorProfiles()[0]
         const fit = evaluateMakerFit(profile, creatorDemandFromProject(project))
@@ -9301,55 +9788,66 @@ const SEED = [
         return PUBLIC_DIRECT_URL + '#delivery=' + encodeURIComponent(encodeDeliveryPackage(packageData))
       }
       const openCreatorAcceptancePage = (project, handoff) => {
-        try {
-          const url = creatorAcceptanceUrl(project, handoff)
-          const opened = window.open(url, '_blank')
-          if (!opened) setNote('浏览器拦截了新窗口；请点击「重新打开创作者确认页」，或复制交付包链接。')
-          return url
-        } catch (error) {
-          setNote('未能打开创作者确认页，请重试或复制交付包链接。')
-          return ''
-        }
+        // Manual confirmation is optional. Primary flow never depends on popups or cross-window messaging.
+        const url = creatorAcceptanceUrl(project, handoff)
+        const opened = window.open(url, '_blank')
+        if (!opened) setNote('新窗口未打开；请使用「复制交付包链接」发给创作者确认，或直接使用一键适配并送达。')
+        return url
       }
-      const startCreatorHandoff = (project, profile, fit) => {
+      const startCreatorHandoff = async (project, profile, fit) => {
         if (!project || !profile || !fit) return
-        const spec = projectMakerSpec(project)
         const checklist = projectChecklist(project)
         if (!checklist.length || !checklist.every(item => item.done)) {
           setNote('请先完成全部项目交付清单。')
           return
         }
+        const review = projectRequirementReview(project)
+        if (!review.ok) {
+          setNote('需求审核未通过：请先补齐 ' + review.missing.map(item => item.label).join('、'))
+          return
+        }
+        let updatedProject = project
+        try {
+          updatedProject = await withChecklistPdf(project, profile, fit)
+        } catch (error) {
+          setNote('一页 PDF 交付清单生成失败，请重试。')
+          return
+        }
+        const spec = projectMakerSpec(project)
         const now = new Date().toISOString()
         const handoff = {
-          status: 'pending',
+          status: 'accepted',
+          autoAccepted: true,
           packageId: 'pkg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-          sentAt: now, acceptedAt: '', declinedAt: '', deliveredAt: '', replyEmail: '',
+          sentAt: now, acceptedAt: now, declinedAt: '', deliveredAt: now, replyEmail: '',
           fitScore: fit.score, fitLevel: fit.level,
           creatorId: profile.id, creatorName: profile.name, creatorEmail: profile.email,
           category: spec.category, quantity: spec.quantity, budget: spec.budget, deadline: spec.deadline,
-          deliverablesCount: (project.deliverables || []).length,
+          deliverablesCount: updatedProject.deliverables.length,
           checklist,
         }
         setData(previous => ({
           ...previous,
           projects: (previous.projects || []).map(item => item.id === project.id
-            ? { ...item, creatorHandoff: handoff, updatedAt: now }
+            ? { ...item, deliverables: updatedProject.deliverables, creatorHandoff: handoff, updatedAt: now }
             : item),
         }))
-        setNote('交付包已生成，正在打开 ' + profile.name + ' 的确认页；等待创作者接受。')
-        window.setTimeout(() => openCreatorAcceptancePage({ ...project, creatorHandoff: handoff }, handoff), 120)
+        setNote(profile.name + ' 已按「推荐直达」自动接单；交付包（含一页 PDF 清单与参考图）已自动生成并送达，需求匹配完成。')
+        await new Promise(resolve => window.setTimeout(resolve, 160))
+        try {
+          triggerBlobDownload(buildDeliveryZip(updatedProject, handoff), String(project.name || '手作项目').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 40) + '-交付包.zip')
+        } catch (error) { /* delivery remains recorded even if browser blocks the download */ }
       }
       const reopenCreatorAcceptance = project => {
         const handoff = normalizeCreatorHandoff(project && project.creatorHandoff)
         if (!handoff) return
-        setNote('正在重新打开 ' + handoff.creatorName + ' 的确认页…')
         openCreatorAcceptancePage(project, handoff)
       }
       const copyDeliveryLink = async project => {
         const handoff = normalizeCreatorHandoff(project && project.creatorHandoff)
         if (!handoff) return
         const ok = await copyPlainText(creatorAcceptanceUrl(project, handoff))
-        setNote(ok ? '交付包链接已复制，可发给创作者打开确认。' : '复制失败，链接可能过长；请直接重新打开创作者确认页。')
+        setNote(ok ? '交付包链接已复制，可发给创作者查看或人工确认。' : '复制失败，交付包较大；可直接重新打开确认页或重新生成。')
       }
       const markCreatorAccepted = projectId => {
         const project = projects.find(item => item.id === projectId)
@@ -11319,6 +11817,22 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-creator-option-tags span{font-size:8.5px;line-height:16px;padding:0 5px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted)}
 .ot-creator-option-main>small{font-size:9px;line-height:14px;color:var(--ot-faint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width: 820px){.ot-creator-pick-list{grid-template-columns:1fr}}
+
+/* requirement review + reference image + one-page PDF */
+.ot-deliver-pdfline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ot-ref-box{display:flex;flex-direction:column;gap:6px;border:1px solid var(--ot-line);border-radius:10px;padding:8px 9px;background:var(--ot-card)}
+.ot-ref-list{display:flex;flex-wrap:wrap;gap:7px}
+.ot-ref-thumb{position:relative;width:88px;height:66px;border-radius:8px;overflow:hidden;border:1px solid var(--ot-line-2);background:var(--ot-card-2)}
+.ot-ref-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ot-ref-thumb .ot-deliver-file-remove{position:absolute;right:3px;top:3px;background:rgba(255,255,255,.88);color:#332b25}
+.ot-review-chips{display:flex;flex-wrap:wrap;gap:4px}
+.ot-review-chip{font-size:9px;line-height:19px;padding:0 7px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted);white-space:nowrap}
+.ot-review-chip[data-ok="yes"]{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 82%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 28%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent)}
+.ot-review-chip[data-ok="no"]{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 86%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 30%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent)}
+.ot-review-warn{font-size:10px;line-height:16px;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 86%,var(--dsw-alias-label-primary));margin:0}
+.ot-review-ok{font-size:10px;line-height:16px;color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 80%,var(--dsw-alias-label-primary));margin:0}
+.ot-preflight-review{border:1px solid var(--ot-line);border-radius:10px;padding:8px 9px;background:var(--ot-card-2);display:flex;flex-direction:column;gap:5px}
+.ot-preflight-review>b{font-size:10px;font-weight:600}
 `
 
     /* ------------------------------------------------------------------ apply */

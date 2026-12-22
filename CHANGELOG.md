@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.53.0 — 2026-12-22
+
+### Magic 品牌 Logo · 以 Magic 为本体的桌面画板
+- 以 Magic 的肖像（在暖灯书房阅读的侧影）为 Logo 本体，设计「Magic 肖像印章」：白色圆章 + 蓝色双环 + 琥珀色手绘弧线 + 蓝色四芒星 + 右下角蓝色 M 徽章；同时生成横版品牌字标与圆角方形 App 图标。
+- 桌面画板更新：窗口图标 / 桌面快捷方式图标替换为新 Logo；自绘标题栏左侧改为 Magic Logo +「Magic 桌面画板」+「CREATION BOARD · BY MAGIC」；页面 kicker 改为「MAGIC'S CREATION BOARD」，标题改为「Magic 桌面画板」，副标题改为「Magic 的创作空间」；窗口标题改为「Magic 桌面画板 · Creation Board」。
+- DSH 内「桌面画板」标签页同步：页头左侧加入内嵌的 Magic Logo（160px PNG data URI），kicker / 标题改为 Magic 品牌；白蓝主题下配蓝色投影。
+- 品牌资产：canvas-desktop/logo-mark.png（512 圆形印章）、logo-mark-160.png（内嵌小图）、logo-wordmark.png（1320×360 横版字标）、icon.png（512 圆角方形 App 图标）；同步到 org-talent/desktop-canvas 与 docs/brand。
+- 提示词优化、画板绘制、成品确认、动态团队人数与个人创作模式等逻辑不变；Logo 仅用于界面品牌，不参与概念作品生成，也不改写用户画板内容。
+- 验证：桌面 --smoke 通过（新 Logo 正常显示于标题栏与窗口图标，流程与桥接正常）；截图已更新为 docs/screenshots/canvas-desktop.png。
+
 ## 1.52.0 — 2026-12-22
 
 ### 按作品复杂度匹配团队人数，不再默认 8 人

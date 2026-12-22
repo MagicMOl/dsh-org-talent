@@ -1,0 +1,7 @@
+{
+  "name": "canvas-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "桌面画板 · 独立 Electron 小窗（绘制 / 语音 / 提示词 / 成品确认 / DSH 人才匹配桥接）",
+  "main": "main.js"
+}

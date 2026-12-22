@@ -10320,23 +10320,19 @@ const SEED = [
         if (step === 4 && (!canvasConfirmed || !canvasArtwork)) { setCanvasNotice('请先查看最终成品并点击「确认成品」。'); setCanvasStep(3); return }
         setCanvasStep(step)
       }
-      const sendCanvasToTalent = async () => {
-        if (canvasSending) return
-        const brief = (canvasOptimized || '').trim()
-        if (!brief) { setCanvasNotice('请先点「调用提示词插件优化」，确认优化后的提示词，再送入人才匹配。'); return }
-        if (!canvasConfirmed || !canvasArtwork) {
-          setCanvasNotice('请先查看最终成品并点击「确认成品」，确认后才可进入人才匹配。')
-          setCanvasStep(3)
-          return
-        }
+      const applyCanvasIntake = async (intake, options = {}) => {
+        if (canvasSending) return false
+        const source = intake && typeof intake === 'object' ? intake : {}
+        const brief = String(source.brief || canvasOptimized || '').trim()
+        if (!brief) { setCanvasNotice('缺少提示词，无法送入人才匹配。'); return false }
         setCanvasSending(true)
         try {
-          let artwork = canvasArtwork
+          let artwork = String(source.artwork || canvasArtwork || '')
           if (!artwork) artwork = await generateCanvasArt(false)
           if (!artwork) throw new Error('请先生成一张概念作品')
-          const title = (canvasTitle || '').trim().slice(0, 60) || '画板创作需求'
-          const quantity = clamp(Number(canvasQuantity) || 300, 1, 99999)
-          const budget = clamp(Number(canvasBudget) || 180, 1, 999999)
+          const title = String(source.title || canvasTitle || '').trim().slice(0, 60) || '画板创作需求'
+          const quantity = clamp(Number(source.quantity) || Number(canvasQuantity) || 300, 1, 99999)
+          const budget = clamp(Number(source.budget) || Number(canvasBudget) || 180, 1, 999999)
           const deadlineDate = new Date()
           deadlineDate.setDate(deadlineDate.getDate() + 30)
           const deadline = deadlineDate.toISOString().slice(0, 10)
@@ -10442,11 +10438,54 @@ const SEED = [
             setPreflightProjectId(projectId)
             setTab('project')
             setCanvasNotice('已送入需求池与人才匹配，但需求审核（' + review.done + '/' + review.total + '）或接单适配（' + (best ? best.fit.score : 0) + ' 分）仍需补齐；已打开开前接单适配。')
-          }
+          }          return true
         } catch (error) {
           setCanvasNotice('送入人才匹配失败：' + ((error && error.message) || '未知错误'))
+          return false
         } finally { setCanvasSending(false) }
       }
+      const sendCanvasToTalent = async () => {
+        if (canvasSending) return
+        const brief = (canvasOptimized || '').trim()
+        if (!brief) { setCanvasNotice('请先点「调用提示词插件优化」，确认优化后的提示词，再送入人才匹配。'); return }
+        if (!canvasConfirmed || !canvasArtwork) {
+          setCanvasNotice('请先查看最终成品并点击「确认成品」，确认后才可进入人才匹配。')
+          setCanvasStep(3)
+          return
+        }
+        await applyCanvasIntake({ title: canvasTitle, brief, quantity: canvasQuantity, budget: canvasBudget, artwork: canvasArtwork })
+      }
+
+      // Standalone desktop board bridge: the Electron window exposes a localhost queue on :17890.
+      // The DSH tab polls it, runs the same matching + start pipeline, and acks the item.
+      useEffect(() => {
+        if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return undefined
+        let stopped = false
+        let polling = false
+        const endpoint = 'http://127.0.0.1:17890'
+        const poll = async () => {
+          if (stopped || polling || canvasSending) return
+          try {
+            polling = true
+            const controller = new AbortController()
+            const timer = window.setTimeout(() => controller.abort(), 1200)
+            const response = await fetch(endpoint + '/pending', { signal: controller.signal })
+            window.clearTimeout(timer)
+            if (!response.ok) return
+            const payload = await response.json()
+            const items = payload && Array.isArray(payload.items) ? payload.items : []
+            if (!items.length) return
+            for (const item of items) {
+              const ok = await applyCanvasIntake(item, { fromBridge: true })
+              await fetch(endpoint + '/ack', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: item.id, ok: Boolean(ok) }) }).catch(() => {})
+            }
+          } catch (error) { /* desktop bridge is not running */ } finally { polling = false }
+        }
+        poll()
+        const interval = window.setInterval(poll, 1600)
+        return () => { stopped = true; window.clearInterval(interval) }
+      }, [canvasSending])
+
 
       const canvasColors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
       const canvasSteps = [

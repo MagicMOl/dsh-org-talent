@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>桌面画板 · Creation Board</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="titlebar">
+    <div class="brand"><i>✦</i>桌面画板 <small>Creation Board · Desktop</small></div>
+    <div class="win-actions">
+      <button class="win-btn" id="pinBtn" title="切换始终置顶">置顶</button>
+      <button class="win-btn" id="dshBtn" title="打开 DSH 人才匹配">打开 DSH</button>
+      <button class="win-btn" id="minBtn" title="最小化">—</button>
+      <button class="win-btn close" id="closeBtn" title="关闭">×</button>
+    </div>
+  </div>
+  <main>
+    <div class="page-head">
+      <div>
+        <p class="kicker">CREATION BOARD · 画板 → 提示词优化 → 成品确认 → 送入 DSH 开工</p>
+        <h1>桌面画板</h1>
+        <p>独立桌面小窗：画一画、说出或输入想法，调用提示词增强规则优化，生成最终成品并由你确认后，才送入 DSH 人才匹配与开工。允许不完美、允许抽象，不使用需求直达创作者的产品图。</p>
+      </div>
+      <span class="auto-badge">自动跳转 · 逐步确认</span>
+    </div>
+    <div class="steps" id="stepRail"></div>
+    <div class="layout">
+      <div class="main-col">
+        <section class="panel" id="panel1">
+          <section class="card">
+            <div class="card-head">
+              <div><b>01 · 画板与指令</b><span>用鼠标 / 触控笔直接画，或语音 / 文字说出想法</span></div>
+              <div class="tools">
+                <div class="swatches" id="swatches"></div>
+                <label class="range-label">笔刷 <input type="range" id="brushSize" min="2" max="36" value="10"></label>
+                <button class="mini-btn" id="eraserBtn">橡皮</button>
+                <button class="mini-btn" id="undoBtn">撤销</button>
+                <button class="mini-btn" id="clearBtn">清空</button>
+              </div>
+            </div>
+            <div class="zoom-bar">
+              <span class="z">画布缩放</span>
+              <button class="zoom-btn" id="zoomOut" title="缩小画布">−</button>
+              <span class="zoom-label" id="zoomLabel">100%</span>
+              <button class="zoom-btn" id="zoomIn" title="放大画布">+</button>
+              <button class="mini-btn" id="zoomReset">适应窗口</button>
+              <span class="zoom-hint">50%–200%；放大后可滚动查看细节</span>
+            </div>
+            <div class="viewport" id="viewport"><div class="stage" id="stage"><canvas id="board" width="900" height="560" aria-label="创作画板"></canvas></div></div>
+            <p class="hint">画板笔迹只作为你自己的「概念作品」底稿；不会读取、下载或拼贴「需求直达」里任何创作者的产品图片。</p>
+            <div class="voice-row">
+              <button class="mini-btn" id="voiceBtn">语音指令</button>
+              <span class="voice-text" id="voiceText">点击语音说出指令，或直接输入文字；独立桌面版也支持在输入框按 Win+H 系统听写。</span>
+            </div>
+            <textarea class="textarea" id="prompt1" rows="4" placeholder="例如：我想要一个飞鸟造型的耳机包，紫色棉麻、图案刺绣、小嘴巴、紫色大圆扣，300 套起，全包。"></textarea>
+            <div class="row">
+              <button class="btn primary" id="nextBtn">下一步 · 优化提示词</button>
+              <button class="link-btn" id="exampleBtn">填入示例</button>
+              <span class="source">完成一项自动进入下一项：优化提示词 → 生成成品 → 由你确认 → 送入 DSH</span>
+            </div>
+            <div class="fields">
+              <label class="field"><span>需求标题</span><input class="input" id="titleInput" value="飞鸟耳机包 · 画板概念"></label>
+              <label class="field"><span>数量（件）</span><input class="input" id="qtyInput" type="number" min="1" value="300"></label>
+              <label class="field"><span>预算（元/件）</span><input class="input" id="budgetInput" type="number" min="1" value="180"></label>
+            </div>
+          </section>
+        </section>
+
+        <section class="panel" id="panel2" hidden>
+          <section class="card">
+            <div class="card-head"><div><b>02 · 提示词优化</b><span>桌面独立版使用与 DSH 插件一致的六要素增强规则；完成后自动进入成品确认</span></div></div>
+            <textarea class="textarea" id="prompt2" rows="6"></textarea>
+            <div class="row">
+              <button class="btn primary" id="optimizeBtn">调用提示词增强优化</button>
+              <button class="btn small" id="backToBoard">返回画板</button>
+              <span class="source" id="sourceStep2">尚未优化</span>
+            </div>
+            <p class="hint">独立桌面小窗无法读取 DSH 提示词插件需要登录态的模型接口，因此使用同一套六要素规则在本地优化；在 DSH 内的「桌面画板」标签页会直接调用 dsh-prompt-rewriter 的 /api/prompt-enhance。</p>
+          </section>
+        </section>
+
+        <section class="panel" id="panel3" hidden>
+          <section class="card">
+            <div class="card-head"><div><b>03 · 最终成品确认</b><span>请确认这张成品后，才可进入人才匹配</span></div><span class="mode-chip" id="artMode">—</span></div>
+            <div id="finalWrap"></div>
+            <div class="meta-grid">
+              <div class="meta-cell"><span>需求标题</span><b id="metaTitle">—</b></div>
+              <div class="meta-cell"><span>数量 / 预算</span><b id="metaSpec">—</b></div>
+              <div class="meta-cell"><span>优化来源</span><b id="metaSource">—</b></div>
+              <div class="meta-cell"><span>创作依据</span><b id="metaMode">—</b></div>
+            </div>
+            <details class="prompt-details"><summary>查看优化后的提示词</summary><p id="metaPrompt">—</p></details>
+            <div class="row">
+              <button class="btn small" id="regenSketch">重新生成（草图 + 提示词）</button>
+              <button class="btn small" id="regenPrompt">仅用提示词重新生成</button>
+              <button class="btn small" id="backToOptimize">返回修改提示词</button>
+              <button class="btn small" id="downloadPng">下载 PNG</button>
+            </div>
+            <div class="confirm-bar">
+              <p>确认前不会进入人才匹配。确认后你仍可在下一步返回修改。</p>
+              <button class="btn primary" id="confirmBtn">确认这张成品 · 进入下一步</button>
+            </div>
+          </section>
+        </section>
+
+        <section class="panel" id="panel4" hidden>
+          <section class="card">
+            <div class="card-head"><div><b>04 · 确认送入 DSH 人才匹配并开工</b><span>最终成品已确认，检查后送入</span></div><span class="mode-chip">已确认 ✓</span></div>
+            <div id="sendArtWrap"></div>
+            <div class="send-summary"><b id="sendTitle">—</b><p id="sendPrompt">—</p><div class="chips" id="sendChips"></div></div>
+            <div class="confirm-bar">
+              <p>将写入本机桥接队列，由 DSH 的「组织人才匹配 · 桌面画板」读取并自动匹配、立项、开工；只在 DSH 已打开人才匹配面板时自动读取。</p>
+              <button class="btn primary" id="sendBtn">确认无误 · 送入 DSH 人才匹配并开工</button>
+            </div>
+            <div class="row">
+              <button class="btn small" id="backToConfirm">返回成品确认</button>
+              <button class="btn small" id="openDsh2">打开 DSH</button>
+              <span class="bridge-pill" id="bridgePill">等待发送</span>
+            </div>
+            <p class="hint">若 DSH 尚未加载 1.49.0 的画板桥接，或人才匹配面板没有打开，需求会留在队列中；切到 DSH 的「组织人才匹配 → 桌面画板/人才匹配」后会自动读取。也可以稍后重新点击发送。</p>
+          </section>
+        </section>
+      </div>
+
+      <aside class="side-col">
+        <section class="card side-card">
+          <div class="card-head"><div><b>创作进度</b><span>完成一项自动到下一项</span></div></div>
+          <div class="progress-list" id="progressList"></div>
+          <div class="mini-art" id="miniArt"><span>最终成品会显示在这里</span></div>
+          <dl class="summary-list" id="summaryList"></dl>
+          <p class="notice" id="notice"></p>
+          <p class="side-note">边界：只用你的画板笔迹与提示词；不读取 / 下载 / 复制需求直达创作者的产品图。概念作品允许不完美、抽象。窗口位置、置顶与窗口大小会自动记住。</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script src="renderer.js"></script>
+</body>
+</html>

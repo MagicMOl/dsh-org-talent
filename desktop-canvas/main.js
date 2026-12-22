@@ -1,0 +1,174 @@
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron')
+const path = require('node:path')
+const fs = require('node:fs')
+const http = require('node:http')
+const { spawn } = require('node:child_process')
+
+app.setName('CanvasBoardDesktop')
+let userData = path.join(process.env.TEMP || __dirname, 'CanvasBoardDesktop')
+try {
+  fs.mkdirSync(userData, { recursive: true })
+} catch (error) {
+  userData = path.join(__dirname, '.userdata')
+  fs.mkdirSync(userData, { recursive: true })
+}
+app.setPath('userData', userData)
+app.commandLine.appendSwitch('no-sandbox')
+app.commandLine.appendSwitch('disable-gpu')
+const stateFile = path.join(userData, 'window.json')
+const queueFile = path.join(userData, 'queue.json')
+const PORT = Number(process.env.CANVAS_BRIDGE_PORT || 17890)
+let queue = []
+let lastAck = null
+try { queue = JSON.parse(fs.readFileSync(queueFile, 'utf8')) } catch (e) { queue = [] }
+if (!Array.isArray(queue)) queue = []
+function persistQueue() { try { fs.writeFileSync(queueFile, JSON.stringify(queue)) } catch (e) {} }
+function readWindowState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')) } catch (e) { return {} } }
+function saveWindowState(win) {
+  try {
+    if (!win || win.isDestroyed()) return
+    fs.writeFileSync(stateFile, JSON.stringify({ ...win.getBounds(), alwaysOnTop: win.isAlwaysOnTop() }))
+  } catch (e) {}
+}
+
+let mainWindow = null
+let saveTimer = null
+function broadcastBridge() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('bridge:changed', bridgeStatus())
+}
+function bridgeStatus() { return { ok: true, port: PORT, pending: queue.length, lastAck } }
+
+function startBridge() {
+  const server = http.createServer((req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'content-type')
+    res.setHeader('Access-Control-Allow-Private-Network', 'true')
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
+    const url = new URL(req.url, 'http://127.0.0.1:' + PORT)
+    if (req.method === 'GET' && url.pathname === '/health') {
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(bridgeStatus())); return
+    }
+    if (req.method === 'GET' && url.pathname === '/pending') {
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, port: PORT, items: queue })); return
+    }
+    if (req.method === 'POST' && url.pathname === '/ack') {
+      let body = ''
+      req.on('data', chunk => { body += chunk; if (body.length > 2_000_000) req.destroy() })
+      req.on('end', () => {
+        try {
+          const data = JSON.parse(body || '{}')
+          queue = queue.filter(item => item.id !== data.id)
+          lastAck = { id: data.id, ok: Boolean(data.ok), at: Date.now() }
+          persistQueue(); broadcastBridge()
+          res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, pending: queue.length }))
+        } catch (error) { res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'bad json' })) }
+      })
+      return
+    }
+    res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false }))
+  })
+  server.on('error', error => { console.error('[canvas-bridge]', error.message) })
+  server.listen(PORT, '127.0.0.1', () => console.log('[canvas-bridge] listening on http://127.0.0.1:' + PORT))
+  return server
+}
+
+function createWindow() {
+  const saved = readWindowState()
+  const win = new BrowserWindow({
+    width: Number(saved.width) >= 860 ? saved.width : 1120,
+    height: Number(saved.height) >= 620 ? saved.height : 820,
+    x: typeof saved.x === 'number' ? saved.x : undefined,
+    y: typeof saved.y === 'number' ? saved.y : undefined,
+    minWidth: 860, minHeight: 620,
+    frame: false,
+    backgroundColor: '#171513',
+    show: false,
+    alwaysOnTop: Boolean(saved.alwaysOnTop),
+    icon: path.join(__dirname, 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  })
+  mainWindow = win
+  win.loadFile(path.join(__dirname, 'renderer.html'))
+  win.once('ready-to-show', () => { win.show(); if (Boolean(saved.alwaysOnTop)) win.setAlwaysOnTop(true, 'floating') })
+  win.on('resize', () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveWindowState(win), 250) })
+  win.on('move', () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveWindowState(win), 250) })
+  win.on('closed', () => { mainWindow = null })
+  win.webContents.on('did-finish-load', async () => {
+    if (process.argv.includes('--smoke')) {
+      try {
+        const result = await win.webContents.executeJavaScript('window.__canvasSelfTest ? window.__canvasSelfTest() : ({error:"no self test"})', true)
+        const image = await win.webContents.capturePage()
+        const shotDir = path.join(__dirname, '..', '_e2e_run')
+        fs.mkdirSync(shotDir, { recursive: true })
+        fs.writeFileSync(path.join(shotDir, 'canvas-desktop.png'), image.toPNG())
+        console.log('SMOKE_RESULT ' + JSON.stringify(result))
+      } catch (error) { console.log('SMOKE_ERROR ' + (error && error.stack || error)) }
+      setTimeout(() => app.quit(), 800)
+    }
+  })
+}
+
+ipcMain.handle('win:minimize', () => { if (mainWindow) mainWindow.minimize(); return true })
+ipcMain.handle('win:close', () => { if (mainWindow) mainWindow.close(); return true })
+ipcMain.handle('win:toggle-pin', () => {
+  if (!mainWindow) return false
+  const next = !mainWindow.isAlwaysOnTop()
+  mainWindow.setAlwaysOnTop(next, 'floating')
+  saveWindowState(mainWindow)
+  return next
+})
+ipcMain.handle('win:state', () => ({ alwaysOnTop: mainWindow ? mainWindow.isAlwaysOnTop() : false }))
+ipcMain.handle('bridge:status', () => bridgeStatus())
+ipcMain.handle('bridge:send', (event, payload) => {
+  if (!payload || !payload.brief || !payload.artwork) return { ok: false, error: '缺少提示词或最终成品' }
+  const item = {
+    id: 'desk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+    title: String(payload.title || '画板创作需求').slice(0, 80),
+    brief: String(payload.brief),
+    quantity: Number(payload.quantity) || 300,
+    budget: Number(payload.budget) || 180,
+    artwork: String(payload.artwork),
+    source: 'desktop-canvas',
+    createdAt: new Date().toISOString(),
+  }
+  queue.push(item); persistQueue(); broadcastBridge()
+  return { ok: true, id: item.id, pending: queue.length }
+})
+ipcMain.handle('dsh:open', () => {
+  const candidates = [
+    path.join(process.env.LOCALAPPDATA || '', 'Programs', 'DeepSeek Harness', 'DeepSeek Harness.exe'),
+    'C:\\Users\\28036\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe',
+  ]
+  const exe = candidates.find(candidate => candidate && fs.existsSync(candidate))
+  if (exe) {
+    try { const child = spawn(exe, [], { detached: true, stdio: 'ignore' }); child.unref(); return { ok: true, launched: true } }
+    catch (error) { return { ok: false, error: error.message } }
+  }
+  return { ok: false, error: '未找到 DSH 可执行文件' }
+})
+ipcMain.handle('app:save-png', async (event, dataUrl, name) => {
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: '保存概念作品', defaultPath: path.join(app.getPath('downloads'), (name || '概念作品') + '.png'),
+    filters: [{ name: 'PNG', extensions: ['png'] }],
+  })
+  if (result.canceled || !result.filePath) return { ok: false, canceled: true }
+  try {
+    const bytes = Buffer.from(String(dataUrl).replace(/^data:image\/\w+;base64,/, ''), 'base64')
+    fs.writeFileSync(result.filePath, bytes)
+    return { ok: true, path: result.filePath }
+  } catch (error) { return { ok: false, error: error.message } }
+})
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) app.quit()
+else {
+  app.on('second-instance', () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus() } })
+  app.whenReady().then(() => { startBridge(); createWindow() })
+  app.on('window-all-closed', () => { app.quit() })
+}

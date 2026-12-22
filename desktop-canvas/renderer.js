@@ -45,6 +45,7 @@
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
     autoBold: true,
     purpose: 'personal',
+    enhancePending: null,
   }
   const colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
   const steps = [
@@ -185,6 +186,7 @@
   function readFields() { state.title = $('titleInput').value; state.qty = $('qtyInput').value; state.budget = $('budgetInput').value }
   function syncPrompt(value) {
     state.prompt = value
+    state.enhancePending = null
     if ($('prompt1').value !== value) $('prompt1').value = value
     if ($('prompt2').value !== value) $('prompt2').value = value
     state.optimized = ''; state.source = ''; state.confirmed = false; state.art = ''; state.mode = ''
@@ -212,23 +214,16 @@
     try {
       const sent = await bridge.sendIntake({ kind: 'enhance', draft })
       if (!sent || !sent.ok) throw new Error((sent && sent.error) || '桥接发送失败')
-      const started = Date.now()
-      let ack = null
-      while (Date.now() - started < 45000) {
-        await new Promise(resolve => setTimeout(resolve, 450))
-        const st = await bridge.bridgeStatus()
-        if (st && st.lastAck && st.lastAck.id === sent.id) { ack = st.lastAck; break }
-      }
-      if (!ack) throw new Error('等待超时：请确认 DSH 已加载 1.54.0+，并打开过「组织人才匹配」面板（画板只在桌面显示，插件内不再有画板标签）')
-      if (!ack.ok || !String(ack.text || '').trim()) throw new Error(ack.error || '提示词增强未返回结果')
-      const text = String(ack.text).trim()
-      state.optimized = text; state.prompt = text
-      state.source = 'DSH 提示词增强插件' + (ack.ruleSet ? ' · ' + ack.ruleSet : '')
-      state.confirmed = false; state.step = 3
-      $('prompt1').value = text; $('prompt2').value = text
-      setNotice('提示词增强插件已完成优化（不套用固定案例 / 不追加限制），自动进入下一步并生成最终成品…')
+      state.enhancePending = { id: sent.id, draft }
+      setNotice('已发送给 DSH 提示词增强插件；正在等待模型返回（可能需要 1–2 分钟）。返回后会自动应用，无需重复点击。')
       render()
-      await generate(false, text)
+      window.setTimeout(() => {
+        if (state.enhancePending && state.enhancePending.id === sent.id) {
+          state.source = '等待提示词增强插件返回…'
+          setNotice('仍在等待 DSH 提示词增强插件：请确认 DSH 已启动并打开过「组织人才匹配」面板（面板可保持在后台）；插件模型较慢时结果返回后会自动应用。也可以先点「备用：本地开放扩写」。')
+          render()
+        }
+      }, 18000)
       return true
     } catch (error) {
       state.source = '提示词增强插件暂不可用'; state.step = 2
@@ -238,9 +233,29 @@
       return false
     }
   }
+  async function applyEnhanceAck(ack) {
+    if (!state.enhancePending || !ack || ack.id !== state.enhancePending.id) return false
+    state.enhancePending = null
+    if (!ack.ok || !String(ack.text || '').trim()) {
+      state.source = '提示词增强插件暂不可用'; state.step = 2
+      setNotice('提示词增强插件返回失败：' + (ack.error || '未返回结果') + '。可重试，或先点「备用：本地开放扩写」。')
+      render()
+      return false
+    }
+    const text = String(ack.text).trim()
+    state.optimized = text; state.prompt = text
+    state.source = 'DSH 提示词增强插件' + (ack.ruleSet ? ' · ' + ack.ruleSet : '')
+    state.confirmed = false; state.step = 3
+    $('prompt1').value = text; $('prompt2').value = text
+    setNotice('提示词增强插件已完成优化（不套用固定案例 / 不追加限制），自动进入下一步并生成最终成品…')
+    render()
+    await generate(false, text)
+    return true
+  }
   async function localExpand() {
     const draft = $('prompt2').value.trim() || state.prompt.trim()
     if (!draft) { setNotice('请先输入指令。'); return }
+    state.enhancePending = null
     const text = enhanceLocally(draft)
     state.prompt = draft; state.optimized = text; state.source = '本地开放扩写（备用 · 未调用提示词插件）'; state.confirmed = false; state.step = 3
     $('prompt1').value = text; $('prompt2').value = text
@@ -475,6 +490,11 @@
       if (status) {
         const changed = JSON.stringify(status) !== JSON.stringify(state.bridge)
         state.bridge = status
+        if (state.enhancePending && status.lastAck && status.lastAck.id === state.enhancePending.id) {
+          if (changed) render()
+          await applyEnhanceAck(status.lastAck)
+          return
+        }
         if (status.lastAck && status.lastAck.id === state.sentId && state.lastAckId !== status.lastAck.id) {
           state.lastAckId = status.lastAck.id
           setNotice(status.lastAck.ok ? 'DSH 已接收桌面画板需求并完成匹配/开工。可以切到 DSH 工作区查看。' : 'DSH 已接收，但处理未完成；请到 DSH 查看提示。')

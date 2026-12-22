@@ -71,6 +71,8 @@ try {
   $message = $_.Exception.Message
   if ($message -match 'No audio|audio device|audio input|0x80004005|没有音频') {
     $message = '未检测到可用麦克风，或 Windows 麦克风权限未开启（设置 → 隐私和安全性 → 麦克风）。也可以按 Win+H 使用系统听写。'
+  } elseif ($message -match 'E_ACCESSDENIED|0x80070005|拒绝访问|Access is denied|Access denied') {
+    $message = '当前画板进程运行在受限环境中，Windows 语音引擎被拒绝访问（E_ACCESSDENIED）。请关闭当前画板，从桌面的「桌面画板」快捷方式正常重新打开后再点「语音指令」；也可以按 Win+H 使用系统听写。'
   }
   Write-EventJson 'error' '' $message
   exit 1

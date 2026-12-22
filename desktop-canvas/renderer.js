@@ -4,6 +4,18 @@
   const $ = id => document.getElementById(id)
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
   const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
+  function suggestTeamSize(text) {
+    const words = String(text || '')
+    let score = 0
+    if (/智能|电子|电路|硬件|传感器|芯片|电池|电机|蓝牙|无线充|APP|应用|小程序|软件|系统|平台|游戏|AI|算法|机器人/i.test(words)) score += 3
+    if (/系列|套装|礼盒|组合|多件|同时做|多款|全套/.test(words)) score += 1
+    if (/家具|大件|机械|结构设计|模具|开模|注塑|量产|工厂|供应链|包装设计/.test(words)) score += 1
+    if (words.length > 180) score += 1
+    if (words.length > 360) score += 1
+    const variety = ['手机壳', '耳机包', '挂件', '卡片', '标签卡', '包装', '礼盒', '贴纸', '书签', '摆件', '杯', '碗', '包', 'T恤', '卫衣', '海报', '插画'].filter(word => words.includes(word)).length
+    if (variety >= 3) score += 1
+    return Math.max(4, Math.min(8, 4 + score))
+  }
   function highlightHtml(value) {
     let html = escapeHtml(String(value || '—'))
     html = html.replace(/(^|\n)(目标|输入|约束|输出|验收|范围|质量|风格|参考|数量|预算|交期|品类)(：)/g, '$1<strong class="auto-bold">$2$3</strong>')
@@ -329,9 +341,11 @@
     $('sendArtWrap').innerHTML = state.art ? '<img class="final-art sm" src="' + state.art + '" alt="已确认的最终成品">' : ''
     $('sendTitle').textContent = state.title || '画板创作需求'
     $('sendPrompt').innerHTML = state.autoBold ? highlightHtml(state.optimized || state.prompt || '—') : escapeHtml(state.optimized || state.prompt || '—')
+    const teamSize = suggestTeamSize((state.optimized || state.prompt || '') + ' ' + (state.title || ''))
+    const teamChip = '按复杂度匹配 · 预计 ' + teamSize + ' 人团队'
     const chips = state.purpose === 'personal'
-      ? ['个人创作 · 灵感实现', '不设数量 / 预算 / 交期', '成品图作为创作底稿', '默认 8 人团队 · 一句话快反']
-      : ['数量 ' + (state.qty || '—') + ' 件', '预算 ¥' + (state.budget || '—') + '/件', '默认 8 人团队 · 一句话快反', '成品图作为需求参考图']
+      ? ['个人创作 · 灵感实现', '不设数量 / 预算 / 交期', '成品图作为创作底稿', teamChip]
+      : ['数量 ' + (state.qty || '—') + ' 件', '预算 ¥' + (state.budget || '—') + '/件', teamChip, '成品图作为需求参考图']
     $('sendChips').innerHTML = chips.map(text => '<span>' + text + '</span>').join('')
     const personal = state.purpose === 'personal'
     $('modePersonal').classList.toggle('active', personal)

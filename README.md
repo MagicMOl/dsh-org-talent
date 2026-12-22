@@ -236,7 +236,7 @@ Training plans for all employees (human and digital) now share the same actions:
 - **一键培养** creates/reuses the target employee's **工程师知识点培养** conversation, sends role, skill, level path and knowledge points, and upgrades the trained skill to Lv.5;
 - “检索资料” has been removed from training plans and match improvement actions.
 
-## 桌面画板 · Creation Board（v1.51.0）
+## 桌面画板 · Creation Board（v1.52.0）
 
 组织人才匹配新增的「桌面画板」标签页，把「想法 → 草图/语音/文字 → 优化提示词 → 概念作品 → 人才匹配 → 开工」收进同一个桌面插件。
 
@@ -258,7 +258,7 @@ Training plans for all employees (human and digital) now share the same actions:
 | ![画板笔迹、优化提示词与基于笔迹生成的概念作品](docs/screenshots/canvas-board.png) | ![送入需求池、匹配并开工后的工作区项目](docs/screenshots/canvas-workspace.png) |
 | 画一画或说出指令 → 调用提示词插件优化 → 生成抽象概念作品（不使用创作者产品图）。 | 一键送入需求池 + 人才匹配并开工；画板概念图自动成为项目参考图。 |
 
-### v1.51.0：放大画板 / 自动跳转 / 最终成品确认
+### v1.52.0：放大画板 / 自动跳转 / 最终成品确认
 
 - **画板缩放**：工具栏提供 − / 百分比 / + / 适应窗口；50%–200%，放大后滚动视口查看，落笔坐标按实际缩放换算。
 - **四步向导**：01 画板与指令 → 02 提示词优化 → 03 成品确认 → 04 送入匹配并开工。完成一项自动进入下一项：优化完成自动生成成品并跳到第 3 步；确认成品自动到第 4 步；送入后自动进入工作区。
@@ -270,7 +270,7 @@ Training plans for all employees (human and digital) now share the same actions:
 | ![四步向导的最终确认与送入步骤：已确认的最终成品、参数摘要与确认无误按钮](docs/screenshots/canvas-send-confirm.png) |
 | 只有用户确认最终成品后才会到达本步；确认无误才写入需求池、匹配并开工。 |
 
-## 独立桌面小窗 · Desktop Canvas（v1.51.0）
+## 独立桌面小窗 · Desktop Canvas（v1.52.0）
 
 除了 DSH 内的「桌面画板」标签页，新增独立 Electron 小窗版，真正放到 Windows 桌面使用：
 
@@ -279,7 +279,7 @@ Training plans for all employees (human and digital) now share the same actions:
 - **功能**：与 DSH 画板一致的四步向导、50%–200% 缩放、画板、语音按钮（不可用时提示 Win+H 系统听写）、最终成品展示和确认闸门、PNG 保存。
 - **提示词优化**：独立小窗使用与 DSH 插件回退一致的本地六要素规则（界面明确标注）；DSH 内的画板标签页仍直接调用 dsh-prompt-rewriter 的 /api/prompt-enhance。
 - **DSH 桥接**：小窗在本机 127.0.0.1:17890 暴露队列（/pending、/ack、/health）；DSH 的「桌面画板」标签页每 1.6 秒轮询队列，读到请求后自动执行需求池 + 当前需求 + 全人才库匹配/自动培养 + 立项 + 适配通过后开工，并回 ack。桌面端会显示「等待 DSH 读取 / DSH 已接收并完成匹配开工」。
-- 只有打开 DSH 的「组织人才匹配」面板才会读取队列；若没打开，需求留在队列，切到该面板后自动读取。DSH 版本需要 1.51.0。
+- 只有打开 DSH 的「组织人才匹配」面板才会读取队列；若没打开，需求留在队列，切到该面板后自动读取。DSH 版本需要 1.52.0。
 - 作品仍只用你的画板笔迹与提示词做本机程序化创作，不读取、不下载、不复制需求直达创作者的产品图。
 - 测试：Electron --smoke 通过（150% → 第 3 步自动成品 → 未确认拦截 → 确认后第 4 步 → 队列 pending=1）；模拟 DSH 轮询 ack ok=true 并创建项目；DMG 以外的 Windows 桌面快捷方式已创建。
 
@@ -288,7 +288,7 @@ Training plans for all employees (human and digital) now share the same actions:
 | ![独立 Electron 桌面小窗：四步向导、已确认成品与等待 DSH 读取的桥接状态](docs/screenshots/canvas-desktop.png) |
 | 桌面小窗保留画板缩放、成品确认闸门与本机桥接；DSH 画板标签页读取队列后自动匹配并开工。 |
 
-### v1.51.0：白蓝浅色主题 + 自动加粗重点
+### v1.52.0：白蓝浅色主题 + 自动加粗重点
 
 - 桌面画板与 DSH 画板标签页统一改为**白色 + 蓝色浅色配色**：浅蓝渐变底、白色卡片、蓝色主按钮与激活步骤、深蓝文字；全部浅色，不再有深色块。
 - 自动加粗重点：提示词预览新增「自动加粗重点：开/关」；开启时自动加粗分段标题（目标 / 输入 / 约束 / 输出 / 验收）、需求关键词（飞鸟、耳机包、紫色棉麻、刺绣、小嘴巴、大圆扣、滴胶亚克力、挂件、卡片、标签卡、全包、抽象、参考图等）和数量 / 预算 / 交期数字（蓝色加粗 + 浅蓝底纹）。
@@ -300,22 +300,22 @@ Training plans for all employees (human and digital) now share the same actions:
 | ![白色+蓝色浅色主题的桌面画板：深蓝标题、浅蓝底、蓝色按钮与自动加粗重点词](docs/screenshots/canvas-desktop.png) |
 | 桌面小窗与 DSH 画板统一浅色白蓝；提示词关键词、数字自动加粗，重点一眼可见。 |
 
-### v1.51.0：真正调用提示词插件 + 开放随机创作
+### v1.52.0：真正调用提示词插件 + 开放随机创作
 
 - 澄清：DSH 画板标签页一直调用 dsh-prompt-rewriter；但独立桌面小窗此前只用了本地六要素模板（固定模板），已修正为通过桥接让 DSH 画板调用真实提示词插件，模型输出直接采用，不追加固定案例、风格或输出限制。
 - DSH 画板优化失败时不再自动用模板覆盖原稿；提供明确标注的「备用：本地开放扩写」按钮，中性扩写，不写死品类 / 配色 / 输出格式。
 - 桌面画板默认标题 / 数量 / 预算留空，不再预置飞鸟耳机包案例；示例仅作为可选草稿。
 - 概念作品生成加入时间 + 随机种子、5 套随机配色与随机弧线 / 圆环 / 色块，同一提示词每次生成都不同；保留「画板笔迹 + 提示词」或「仅提示词」选择。
-- 桌面版提示词优化需要 DSH 1.51.0+ 且「组织人才匹配」面板已打开；否则会明确报超时/不可用。
+- 桌面版提示词优化需要 DSH 1.52.0+ 且「组织人才匹配」面板已打开；否则会明确报超时/不可用。
 
-### v1.51.0：Windows 本地离线语音识别（修复 network 不可用）
+### v1.52.0：Windows 本地离线语音识别（修复 network 不可用）
 
 - 桌面小窗不再使用 Chromium Web Speech（Electron 无 Google 语音凭据，会报 network 错误）；改为调用 Windows 自带的 System.Speech / SAPI 本地离线听写（zh-CN 识别器，默认 MS-2052-80-DESK）。
 - 无需联网；支持连续说多句，边说边显示 partial，识别 final 自动追加进提示词输入框；可随时停止。
 - 本地语音助手脚本：desktop-canvas/voice-listener.ps1；Electron 主进程 IPC 启动/停止并转发事件到渲染层。
 - 语音失败时会显示具体原因（未检测到麦克风 / Windows 麦克风权限 / 语音引擎）；仍可用 Win+H 系统听写作为回退。
 
-### v1.51.0：个人创作模式 · 不再要求生产指标
+### v1.52.0：个人创作模式 · 不再要求生产指标
 
 - 画板顶部新增「创作目的」：**个人创作 · 灵感实现（默认）** / 小批量生产。
 - 个人创作模式不要求数量、预算、交期、品类，不预置任何案例；团队按创意方向、视觉与制作可行性协作，不按批量生产门槛审核或拦截。仍会完成需求池、团队匹配、立项与自动开工。
@@ -328,6 +328,13 @@ Training plans for all employees (human and digital) now share the same actions:
 | ![个人创作模式的桌面画板：创作目的切换为个人创作，成品步骤只显示不设数量/预算/交期等创作信息](docs/screenshots/canvas-personal.png) |
 | 默认「个人创作 · 灵感实现」：不需要生产指标，仍可确认成品并送入团队立项开工。 |
 
+### v1.52.0：按复杂度匹配团队人数（简单作品不再凑 8 人）
+
+- 画板送入人才匹配时不再固定 8 人：按作品复杂度估算团队（4–8 人）。**手机壳、书签、卡片、单件小物等简单作品默认 4 人**；多件套/系列 +1；结构、量产、供应链、包装开发 +1；APP / 软件 / 智能硬件 / 电子 / 游戏 / AI 等复杂项目 +3；长需求或跨 3+ 品类再加分；封顶 8 人。
+- 有技能缺口时最多再扩 1 人（此前可一路扩到 8 人）；步骤 4 的芯片改为「按复杂度匹配 · 预计 N 人团队」。
+- 隔离测试：个人创作「月潮鲸歌 · 简单手机壳」→ 4 人团队（林小满、叶知秋、沈亦、江屿），自动立项开工，ack ok=true。
+- 已存在的旧「月潮鲸歌」项目仍保留 8 人记录；新送入项目按新规则匹配。
+
 ## 需求直达 · Direct commission（实验 01 · Magic 手作陶瓷碗具 + JiEDOU 文创定制）
 
 人才匹配之后的第 7 个标签页：把已经做好 / 整理好的项目交付物，直接交给合适的手作创作者。当前实验开放 **2 位创作者**：
@@ -339,13 +346,13 @@ Training plans for all employees (human and digital) now share the same actions:
 >
 > 插件入口：人才匹配 → **需求直达**。无需注册、无需绑定。
 
-> **v1.51.0 流程变化**：
+> **v1.52.0 流程变化**：
 > 1. 插件「需求直达」只展示两位创作者的头像与产品方向；点击头像或卡片打开公开页；
 > 2. 公开页**不再有需求表单**，需求方不需要填写任何东西；公开页 = 两位创作者展示 + 交付确认（创作者接受 / 婉拒）；
 > 3. 需求方在 DSH 项目中完成制作、交付清单并上传项目交付文件后，点击 **一键适配创作者**；
 > 4. 创作者在公开确认页接受后，项目交付文件自动打包为 ZIP 下载（送达创作者），需求方项目同步「需求匹配已完成」，流程结束。
 
-### v1.51.0 起：一键闭环 + 需求审核 + 一页 PDF（当前行为）
+### v1.52.0 起：一键闭环 + 需求审核 + 一页 PDF（当前行为）
 
 - **一键适配并送达**：项目完成清单、通过需求审核后，点击一次即可：自动生成一页 PDF 交付清单 → 推荐直达（≥80 分）视为创作者自动接单 → 自动打包并下载 ZIP（含交付文件 / 参考图 / 一页 PDF）→ 项目显示「需求匹配已完成 · 交付文件已送达」。不弹新窗口、不填邮箱、不需要二次确认；不再显示「浏览器拦截新窗口」。
 - **需求审核前置**：清单区新增「参考图（必填，最多 3 张）」与 6 项审核（品类 / 数量 / 预算 / 交期 / 参考图 / 交付文件）。审核未通过时，开始工作前弹窗会显示审核 4/6 等缺项并引导先补齐；一键送达按钮也会阻断并列出缺失项。
@@ -406,7 +413,7 @@ Training plans for all employees (human and digital) now share the same actions:
   - JiEDOU 的邮箱与 Magic 相同（2803613915@qq.com）；其制作要求、数量 / 货期来自小红书笔记截图，价格与最终工艺以创作者确认为准；
   - 没有账号登录与创作者身份校验；实验验证的是交付清单 → 适配 → 接受 → 文件送达的完整交互链路，不验证真实履约率与支付。
 
-## 项目交付清单 → 创作者适配（v1.51.0）
+## 项目交付清单 → 创作者适配（v1.52.0）
 
 在**项目导览**展开项目、或**工作区**的项目卡里，新增「项目交付清单」与「一键适配创作者」流程。清单、适配状态与交付文件只保存在本机项目中。
 
@@ -452,7 +459,7 @@ Training plans for all employees (human and digital) now share the same actions:
 - 项目展开后的交付清单区显示两位创作者的开前适配分（如「Magic 100 · 推荐直达」「JiEDOU 58 · 暂不建议」）；
 - 创作者能力仍为实验配置：JiEDOU 简单款 300 / 复杂款 500 起，打样 10–15 个工作日 / 大货 25–30 个工作日，全包模式；Magic 为 4–200 件、¥120–480/件、21–35 天、约 7 天打样。
 
-### v1.51.0：工作流简化与闭环修复
+### v1.52.0：工作流简化与闭环修复
 - **需求审核**：项目新增 referenceImages（最多 3 张）与 6 项审核：品类、数量、预算、交期、参考图、交付文件；审核卡显示 ✓ / ! 与缺失说明；预检弹窗与一键送达都以审核通过为前提。
 - **一页 PDF**：项目清单区可「下载一页 PDF 预览」；点击一键送达时自动生成并附带。PDF 为 A4 单页，包含项目、创作者、适配度、参数、需求摘要、参考图、5 项清单、交付文件与确认。
 - **一键闭环**：一键适配并送达 = 生成 PDF + 推荐直达自动接单 + 自动 ZIP 下载 + 标记送达；没有 window.open、没有 postMessage 依赖，也没有等待人工确认的中间态。公开确认页仅作为可选的人工链接（已完成状态可复制）。
@@ -465,7 +472,7 @@ Training plans for all employees (human and digital) now share the same actions:
 
 After matching, the **项目团队** module shows the recommended team, goal, covered requirements, current stage, task completion and capacity. **立项并跟踪** saves the team as a local project; **开始工作** creates the workspace project and assigns tasks to members; **记录反馈** opens one paste box whose text is parsed into **成果 / 卡点 / 难点 / 变更点**, with a dated feedback history that also feeds the project alert bar and project outcomes. Feedback and workspace tasks stay in this browser and are kept separately for each distinct goal + member combination.
 
-### v1.51.0：按实际需求匹配 + 自动补齐人才
+### v1.52.0：按实际需求匹配 + 自动补齐人才
 - **不再锁死基础团队**：旧 baseTeamIds 默认被忽略（仅显式锁定 plan.lockBaseTeam 时才作为硬约束），每次匹配从全人才库按当前需求筛选。
 - **相邻能力匹配**：同名技能优先；相邻 / 可迁移能力按比例折算（如 需求分析↔产品规划↔商品企划、文创设计↔视觉设计↔包装设计、供应链对接↔项目管理↔工厂打样），让候选人不再因技能名不同被硬性排除。
 - **自动应用需求识别**：点击开始匹配时，自动把需求识别出的缺失 / 偏低技能要求并入匹配清单（例如自动补齐「需求分析 Lv.3」），无需手动点「补齐技能并重新匹配」。
@@ -510,7 +517,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.51.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.51.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.52.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.52.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

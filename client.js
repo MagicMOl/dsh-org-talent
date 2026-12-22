@@ -2290,6 +2290,19 @@ function enhanceBoardPromptLocally(draft) {
   ].join('\n')
 }
 
+function canvasTeamSize(text, mode = 'personal') {
+  const words = String(text || '')
+  let score = 0
+  if (/智能|电子|电路|硬件|传感器|芯片|电池|电机|蓝牙|无线充|APP|应用|小程序|软件|系统|平台|游戏|AI|算法|机器人/i.test(words)) score += 3
+  if (/系列|套装|礼盒|组合|多件|同时做|多款|全套/.test(words)) score += 1
+  if (/家具|大件|机械|结构设计|模具|开模|注塑|量产|工厂|供应链|包装设计/.test(words)) score += 1
+  if (words.length > 180) score += 1
+  if (words.length > 360) score += 1
+  const variety = ['手机壳', '耳机包', '挂件', '卡片', '标签卡', '包装', '礼盒', '贴纸', '书签', '摆件', '杯', '碗', '包', 'T恤', '卫衣', '海报', '插画'].filter(word => words.includes(word)).length
+  if (variety >= 3) score += 1
+  return Math.max(4, Math.min(mode === 'batch' ? 8 : 8, (mode === 'batch' ? 4 : 4) + score))
+}
+
 function boardPromptHtml(value) {
   let html = String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
   html = html.replace(/(^|\n)(目标|输入|约束|输出|验收|范围|质量|风格|参考|数量|预算|交期|品类)(：)/g, '$1<strong class="ot-auto-bold">$2$3</strong>')
@@ -10406,7 +10419,9 @@ const SEED = [
               ]
           if (/React|前端|网页|APP|应用|小程序/i.test(words)) skills.push({ name: '原型', min: 3, weight: 2 })
           if (/数据分析|报表|指标|增长/.test(words)) skills.push({ name: '数据分析', min: 3, weight: 2 })
-          let workingPlan = { ...plan, name: title, goal: brief, workflow: 'fast', size: 8, maxPerTeam: 4, stage: 'auto', skills }
+          const suggestedTeamSize = canvasTeamSize(words, creativeMode ? 'personal' : 'batch')
+          const maxTeamSize = Math.min(8, suggestedTeamSize + 1)
+          let workingPlan = { ...plan, name: title, goal: brief, workflow: 'fast', size: suggestedTeamSize, maxPerTeam: 4, stage: 'auto', skills }
           let computed = runMatching(employees, workingPlan, [], 'delivery')
           if (!computed || !computed.results || !computed.results[0]) throw new Error('当前技能与人才库无法生成团队组合')
           let nextEmployees = employees
@@ -10424,8 +10439,8 @@ const SEED = [
               if (recomputed) computed = recomputed
             }
             let grows = 0
-            while (computed.results[0].gaps && computed.results[0].gaps.length && tunedPlan.size < 8 && grows < 4) {
-              tunedPlan = { ...tunedPlan, size: Math.min(8, (Number(tunedPlan.size) || 4) + 1) }
+            while (computed.results[0].gaps && computed.results[0].gaps.length && tunedPlan.size < maxTeamSize && grows < 2) {
+              tunedPlan = { ...tunedPlan, size: Math.min(maxTeamSize, (Number(tunedPlan.size) || 4) + 1) }
               const grown = runMatching(nextEmployees, tunedPlan, [], 'delivery')
               if (!grown) break
               computed = grown
@@ -10609,7 +10624,7 @@ const canvasSettingsRow = h('div', { className: 'ot-canvas-settings' },
           h('div', null,
             h('div', { className: 'ot-page-kicker' }, 'CREATION BOARD · 画板 → 提示词优化 → 成品确认 → 匹配开工'),
             h('h2', { className: 'ot-page-title' }, '桌面画板'),
-            h('p', { className: 'ot-page-sub' }, '每一步完成会自动带到下一项：画板 / 语音 / 文字 → 提示词增强 → 查看最终成品并由你确认 → 才送入人才匹配并开工。允许不完美、允许抽象，但不使用需求直达创作者的产品图。')),
+            h('p', { className: 'ot-page-sub' }, '每一步完成会自动带到下一项：画板 / 语音 / 文字 → 提示词增强 → 查看最终成品并由你确认 → 才送入人才匹配并开工。允许不完美、允许抽象，但不使用需求直达创作者的产品图。团队人数按复杂度匹配（约 4–8 人），手机壳这类简单作品不会硬凑 8 人。')),
           h('span', { className: 'ot-canvas-auto-badge' }, '自动跳转 · 逐步确认')),
         h('div', { className: 'ot-wizard-steps', role: 'tablist', 'aria-label': '创作步骤' },
           canvasSteps.map(item => h('button', {
@@ -10705,7 +10720,7 @@ const canvasSettingsRow = h('div', { className: 'ot-canvas-settings' },
                 h('div', { className: 'ot-canvas-send-chips' },
                 h('span', null, canvasMode === 'personal' ? '个人创作 · 不设数量 / 预算 / 交期' : '数量 ' + (canvasQuantity || '—') + ' 件'),
                 canvasMode === 'personal' ? null : h('span', null, '预算 ¥' + (canvasBudget || '—') + '/件'),
-                  h('span', null, '默认 8 人团队 · 一句话快反'),
+                h('span', null, '按复杂度匹配 · 预计 ' + canvasTeamSize((canvasOptimized || canvasPrompt || '') + ' ' + (canvasTitle || ''), canvasMode) + ' 人团队'),
                   h('span', null, '成品图作为需求参考图'))),
               h('div', { className: 'ot-canvas-intake' },
                 h('div', { className: 'ot-canvas-intake-copy' }, h('b', null, canvasMode === 'personal' ? '将写入需求池 + 当前需求，按个人创作直接匹配并开工' : '将写入需求池 + 当前需求，自动匹配并开工'), h('p', null, canvasMode === 'personal' ? '个人创作模式不要求品类 / 数量 / 预算 / 交期等生产指标；作品底稿与创意方向通过后即立项开工（按创意团队匹配）。' : '接单适配 ≥80 分且开工前需求审核通过 → 直接进入工作区；否则打开预检供补齐。')),

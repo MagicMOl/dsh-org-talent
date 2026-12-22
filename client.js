@@ -1894,7 +1894,7 @@ function projectChecklist(project) {
   }))
 }
 
-function projectRequirementReview(project) {
+function projectRequirementReview(project, phase = 'delivery') {
   const spec = projectMakerSpec(project)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -1908,8 +1908,10 @@ function projectRequirementReview(project) {
     { key: 'budget', ok: Number(spec.budget) > 0, label: '预算明确', hint: '¥' + spec.budget + ' / 件' },
     { key: 'deadline', ok: deadlineValid, label: '交期明确', hint: spec.deadline || '未设置交期' },
     { key: 'reference', ok: references.length > 0, label: '已提供参考图', hint: references.length ? references.length + ' 张参考图' : '请上传参考图（如飞鸟耳机包造型 / 配色）' },
-    { key: 'deliverable', ok: userFiles.length > 0, label: '已准备交付文件', hint: userFiles.length ? userFiles.length + ' 个交付文件' : '请上传方案 / 规格 / 参考稿等交付文件' },
   ]
+  // Deliverable files only exist after the team has worked, so they are a delivery-time gate,
+  // not a precondition for starting work. Reference images, however, are needed before start.
+  if (phase !== 'preflight') checks.push({ key: 'deliverable', ok: userFiles.length > 0, label: '已准备交付文件', hint: userFiles.length ? userFiles.length + ' 个交付文件' : '请上传方案 / 规格 / 参考稿等交付文件' })
   return { checks, ok: checks.every(item => item.ok), done: checks.filter(item => item.ok).length, total: checks.length, missing: checks.filter(item => !item.ok) }
 }
 
@@ -2264,6 +2266,214 @@ async function buildOnePageChecklistPdf(project, profile, fit) {
     reader.readAsDataURL(pdfBlob)
   })
   return { blob: pdfBlob, dataUrl, size: pdfBlob.size, name: '交付清单-一页版.pdf' }
+}
+
+function enhanceBoardPromptLocally(draft) {
+  const text = String(draft || '').trim()
+  if (!text) return ''
+  if (text.length > 280 && /目标|输入|输出|验收|约束/.test(text)) return text
+  return [
+    '目标：' + text + '。围绕这条需求，先产出可以给团队直接开工的概念方案与交付物，不要求一次完美，允许抽象、实验性的表达。',
+    '输入：画板上的手绘笔迹 / 参考草图与上述提示词；不使用「需求直达」中任何创作者的产品图片或原图。',
+    '约束：作品必须依据画板笔迹或提示词重新创作，不直接复制、下载或拼贴外部创作者的作品图；先在小红书等公开来源仅做趋势与工艺方向参考，过程和产物需可追溯。',
+    '输出：1）一张概念作品图（允许抽象草图）；2）一段创作说明（灵感来源、色彩与形状选择）；3）给团队的下一步任务清单（调研 / 设计 / 打样 / 验收）。',
+    '验收：能看出需求关键词（如耳机包、飞鸟、紫色、刺绣等）与画板笔迹的关系；无外部创作者原图；团队成员可以直接据此分工。',
+  ].join('\n')
+}
+
+async function buildBoardArtwork(prompt, sketchDataUrl, promptOnly = false) {
+  const text = String(prompt || '')
+  let seed = 2166136261
+  for (let i = 0; i < text.length; i += 1) seed = Math.imul(seed ^ text.charCodeAt(i), 16777619) >>> 0
+  const rand = () => {
+    seed = (seed + 0x6D2B79F5) >>> 0
+    let t = seed
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const isPurple = /紫|飞鸟|耳机|鸟|挂件|刺绣/.test(text)
+  const isRose = /碗|陶瓷|粉|杯|餐具/.test(text)
+  const isMint = /书签|青|绿|植物|春/.test(text)
+  const pal = isPurple
+    ? { bg1: '#f5f0fa', bg2: '#e8dcf2', ink: '#3f3054', accent: '#8d6cc0', soft: '#d8c7ea', warm: '#d8b49a', paper: '#fbf8f4' }
+    : isRose
+      ? { bg1: '#fbf3ec', bg2: '#f1dfd2', ink: '#52382f', accent: '#c58d7f', soft: '#f0d2c3', warm: '#d7b07a', paper: '#fdfaf6' }
+      : isMint
+        ? { bg1: '#f1f7f2', bg2: '#dcebe0', ink: '#2f4a40', accent: '#5e927e', soft: '#c4ddce', warm: '#d8b78d', paper: '#fbfdfa' }
+        : { bg1: '#f7f3ee', bg2: '#e9e1d7', ink: '#3d332d', accent: '#a17c6e', soft: '#e0cdbb', warm: '#cba67e', paper: '#fbf8f3' }
+  const canvas = document.createElement('canvas')
+  canvas.width = 960
+  canvas.height = 640
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas unavailable')
+  const grad = ctx.createLinearGradient(0, 0, 960, 640)
+  grad.addColorStop(0, pal.bg1)
+  grad.addColorStop(1, pal.bg2)
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 960, 640)
+
+  // paper grain (deterministic)
+  ctx.globalAlpha = 0.16
+  for (let i = 0; i < 520; i += 1) {
+    ctx.fillStyle = i % 3 === 0 ? pal.ink : pal.soft
+    ctx.beginPath()
+    ctx.arc(rand() * 960, rand() * 640, 0.5 + rand() * 1.8, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  // soft organic blobs
+  for (let i = 0; i < 9; i += 1) {
+    ctx.fillStyle = [pal.soft, pal.warm, pal.accent][i % 3]
+    ctx.globalAlpha = 0.10 + rand() * 0.10
+    ctx.beginPath()
+    const bx = rand() * 960
+    const by = rand() * 640
+    ctx.ellipse(bx, by, 70 + rand() * 150, 50 + rand() * 110, rand() * Math.PI, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+
+  // If the user drew on the board, use that own sketch as the visual base.
+  // Nothing here reads creator assets or any image from 需求直达.
+  if (sketchDataUrl && !promptOnly) {
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image()
+        image.onload = () => resolve(image)
+        image.onerror = reject
+        image.src = sketchDataUrl
+      })
+      ctx.save()
+      ctx.globalAlpha = 0.58
+      ctx.filter = 'saturate(0.85) contrast(1.02)'
+      const scale = Math.min(960 / img.width, 640 / img.height)
+      const w = img.width * scale
+      const h = img.height * scale
+      ctx.drawImage(img, (960 - w) / 2, (640 - h) / 2, w, h)
+      ctx.restore()
+    } catch (error) { /* sketch is optional */ }
+  }
+  let baseY = 470
+  // Stylised motif in the centre, based on prompt keywords only.
+  if (/飞鸟|鸟|bird|翅膀/.test(text)) {
+    ctx.save()
+    ctx.translate(450, 330)
+    ctx.rotate(-0.08 + rand() * 0.16)
+    ctx.fillStyle = pal.accent
+    ctx.globalAlpha = 0.86
+    ctx.beginPath()
+    ctx.moveTo(-165, 20)
+    ctx.bezierCurveTo(-120, -110, 30, -150, 130, -45)
+    ctx.bezierCurveTo(185, 10, 170, 105, 70, 145)
+    ctx.bezierCurveTo(-20, 180, -140, 125, -165, 20)
+    ctx.closePath()
+    ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.fillStyle = pal.ink
+    ctx.beginPath(); ctx.arc(-108, -34, 8, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = pal.warm
+    ctx.beginPath(); ctx.moveTo(-168, 20); ctx.lineTo(-218, 36); ctx.lineTo(-160, 42); ctx.closePath(); ctx.fill()
+    ctx.strokeStyle = pal.paper
+    ctx.lineWidth = 3
+    for (let i = 0; i < 5; i += 1) {
+      ctx.beginPath()
+      ctx.moveTo(35 + i * 15, 35 + i * 5)
+      ctx.quadraticCurveTo(75 + i * 10, 50 + i * 7, 100 + i * 7, 30 + i * 10)
+      ctx.stroke()
+    }
+    ctx.strokeStyle = pal.ink
+    ctx.lineWidth = 2
+    for (let i = 0; i < 4; i += 1) {
+      ctx.beginPath()
+      ctx.moveTo(35 + i * 14, 92 + i * 12)
+      ctx.lineTo(52 + i * 14, 112 + i * 12)
+      ctx.stroke()
+    }
+    ctx.restore()
+    baseY = 520
+  }
+  if (/耳机包|耳机|earphone|收纳包/.test(text)) {
+    ctx.save()
+    ctx.translate(/飞鸟|鸟/.test(text) ? 695 : 470, /飞鸟|鸟/.test(text) ? 360 : 330)
+    ctx.rotate(0.06)
+    ctx.fillStyle = pal.soft
+    ctx.strokeStyle = pal.ink
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(-118, -58)
+    ctx.quadraticCurveTo(0, -92, 118, -58)
+    ctx.quadraticCurveTo(150, 35, 86, 112)
+    ctx.quadraticCurveTo(0, 145, -86, 112)
+    ctx.quadraticCurveTo(-150, 35, -118, -58)
+    ctx.closePath()
+    ctx.fill(); ctx.stroke()
+    ctx.fillStyle = pal.accent
+    ctx.beginPath(); ctx.arc(112, -68, 27, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = pal.bg1
+    ctx.beginPath(); ctx.arc(112, -68, 13, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = pal.ink
+    ctx.lineWidth = 2.5
+    ctx.setLineDash([7, 6])
+    ctx.beginPath()
+    ctx.moveTo(-70, -52); ctx.quadraticCurveTo(0, -78, 70, -52)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.fillStyle = pal.ink
+    ctx.font = '600 15px "Microsoft YaHei","PingFang SC",sans-serif'
+    ctx.fillText('飞鸟 · 耳机包', -60, 46)
+    ctx.restore()
+  } else if (/碗|陶瓷|杯|餐具/.test(text)) {
+    ctx.save()
+    ctx.translate(475, 370)
+    for (let i = 0; i < 3; i += 1) {
+      ctx.fillStyle = i === 1 ? pal.warm : pal.soft
+      ctx.strokeStyle = pal.ink
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.ellipse(0 + (i - 1) * 32, i * 26, 190 - i * 20, 72 - i * 6, 0, 0, Math.PI)
+      ctx.stroke()
+      ctx.beginPath(); ctx.ellipse(0 + (i - 1) * 32, i * 26, 184 - i * 20, 68 - i * 6, 0, 0, Math.PI); ctx.fill()
+    }
+    ctx.restore()
+    baseY = 520
+  } else if (!sketchDataUrl || promptOnly) {
+    ctx.save()
+    for (let i = 0; i < 6; i += 1) {
+      ctx.strokeStyle = [pal.accent, pal.ink, pal.warm][i % 3]
+      ctx.globalAlpha = 0.5
+      ctx.lineWidth = 3 + rand() * 5
+      ctx.beginPath()
+      ctx.moveTo(180 + rand() * 260, 250 + rand() * 200)
+      ctx.bezierCurveTo(380 + rand() * 220, 120 + rand() * 340, 520 + rand() * 200, 120 + rand() * 380, 740 + rand() * 90, 220 + rand() * 260)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+  // stitches / stars around
+  ctx.save()
+  for (let i = 0; i < 16; i += 1) {
+    const x = 70 + rand() * 820
+    const y = 90 + rand() * 460
+    ctx.globalAlpha = 0.45
+    ctx.strokeStyle = i % 2 ? pal.accent : pal.warm
+    ctx.lineWidth = 2
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 10, y - 7); ctx.stroke()
+  }
+  ctx.restore()
+  // caption strip (allowed to feel like an imperfect concept sketch)
+  ctx.fillStyle = pal.ink
+  ctx.globalAlpha = 0.86
+  ctx.fillRect(42, 36, 876, 54)
+  ctx.globalAlpha = 1
+  ctx.fillStyle = pal.paper
+  ctx.font = '600 18px "Microsoft YaHei","PingFang SC",sans-serif'
+  ctx.fillText('概念创作 · ' + (promptOnly ? '仅依据提示词' : sketchDataUrl ? '画板笔迹 + 提示词' : '仅依据提示词') + ' · 允许不完美 / 抽象', 62, 70)
+  ctx.fillStyle = pal.ink
+  ctx.font = '500 14px "Microsoft YaHei","PingFang SC",sans-serif'
+  const summary = text.replace(/\s+/g, ' ').slice(0, 46)
+  ctx.fillText(summary + (text.length > 46 ? '…' : ''), 46, 616)
+  return canvas.toDataURL('image/png')
 }
 
 function triggerBlobDownload(blob, filename) {
@@ -4649,6 +4859,28 @@ const SEED = [
       const [handoffError, setHandoffError] = useState('')
       const [preflightProjectId, setPreflightProjectId] = useState('')
       const [creatorChoice, setCreatorChoice] = useState('')
+      const [canvasPrompt, setCanvasPrompt] = useState('')
+      const [canvasOptimized, setCanvasOptimized] = useState('')
+      const [canvasOptimizeSource, setCanvasOptimizeSource] = useState('')
+      const [canvasOptimizing, setCanvasOptimizing] = useState(false)
+      const [canvasNotice, setCanvasNotice] = useState('')
+      const [canvasVoice, setCanvasVoice] = useState('')
+      const [canvasVoiceListening, setCanvasVoiceListening] = useState(false)
+      const [canvasBrushColor, setCanvasBrushColor] = useState('#7c5cbf')
+      const [canvasBrushSize, setCanvasBrushSize] = useState(10)
+      const [canvasEraser, setCanvasEraser] = useState(false)
+      const [canvasHasDrawing, setCanvasHasDrawing] = useState(false)
+      const [canvasArtwork, setCanvasArtwork] = useState('')
+      const [canvasArtworkMode, setCanvasArtworkMode] = useState('')
+      const [canvasGenerating, setCanvasGenerating] = useState(false)
+      const [canvasSending, setCanvasSending] = useState(false)
+      const [canvasTitle, setCanvasTitle] = useState('飞鸟耳机包 · 画板概念')
+      const [canvasQuantity, setCanvasQuantity] = useState('300')
+      const [canvasBudget, setCanvasBudget] = useState('180')
+      const canvasRef = useRef(null)
+      const canvasPointerRef = useRef(null)
+      const canvasHistoryRef = useRef([])
+      const canvasRecognitionRef = useRef(null)
       const [demandModalOpen, setDemandModalOpen] = useState(false)
       const [demandName, setDemandName] = useState('')
       const [demandGoal, setDemandGoal] = useState('')
@@ -9599,7 +9831,7 @@ const SEED = [
       const preflightBest = preflightProject ? projectBestCreator(preflightProject) : null
       const preflightCreator = preflightBest ? preflightBest.profile : directProfile
       const preflightFit = preflightBest ? preflightBest.fit : null
-      const preflightReview = preflightProject ? projectRequirementReview(preflightProject) : null
+      const preflightReview = preflightProject ? projectRequirementReview(preflightProject, 'preflight') : null
       const preflightDialog = preflightProject && preflightSpec && preflightFit
         ? h('div', { className: 'ot-modal-scrim', onClick: closePreflight },
           h('div', {
@@ -9885,6 +10117,379 @@ const SEED = [
         setNote('已重置适配状态，可以重新选择创作者。')
       }
 
+      useEffect(() => {
+        if (tab !== 'canvas') return
+        const canvas = canvasRef.current
+        if (!canvas) return
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        if (!canvas.__otCanvasInit) {
+          ctx.fillStyle = '#fffdf9'
+          ctx.fillRect(0, 0, canvas.width, canvas.height)
+          canvas.__otCanvasInit = true
+        }
+      }, [tab])
+
+      const canvasPoint = event => {
+        const canvas = canvasRef.current
+        const rect = canvas.getBoundingClientRect()
+        return {
+          x: (event.clientX - rect.left) * canvas.width / Math.max(1, rect.width),
+          y: (event.clientY - rect.top) * canvas.height / Math.max(1, rect.height),
+        }
+      }
+      const canvasStartDraw = event => {
+        const canvas = canvasRef.current
+        if (!canvas) return
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        event.preventDefault()
+        try { event.currentTarget.setPointerCapture(event.pointerId) } catch (error) { /* optional */ }
+        const point = canvasPoint(event)
+        canvasHistoryRef.current = [...canvasHistoryRef.current, canvas.toDataURL('image/png')].slice(-8)
+        ctx.beginPath()
+        ctx.moveTo(point.x, point.y)
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.strokeStyle = canvasEraser ? '#fffdf9' : canvasBrushColor
+        ctx.lineWidth = canvasEraser ? Math.max(18, canvasBrushSize * 2.2) : canvasBrushSize
+        canvasPointerRef.current = point
+        setCanvasHasDrawing(true)
+      }
+      const canvasMoveDraw = event => {
+        if (!canvasPointerRef.current) return
+        const canvas = canvasRef.current
+        const ctx = canvas && canvas.getContext('2d')
+        if (!ctx) return
+        event.preventDefault()
+        const point = canvasPoint(event)
+        ctx.lineTo(point.x, point.y)
+        ctx.stroke()
+        canvasPointerRef.current = point
+      }
+      const canvasEndDraw = () => { canvasPointerRef.current = null }
+      const canvasUndo = () => {
+        const canvas = canvasRef.current
+        if (!canvas) return
+        const previous = canvasHistoryRef.current.pop()
+        if (!previous) { setCanvasNotice('没有可撤销的笔迹'); return }
+        const image = new Image()
+        image.onload = () => {
+          const ctx = canvas.getContext('2d')
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+          ctx.drawImage(image, 0, 0)
+        }
+        image.src = previous
+        setCanvasNotice('已撤销上一笔')
+      }
+      const canvasClear = () => {
+        const canvas = canvasRef.current
+        if (!canvas) return
+        const ctx = canvas.getContext('2d')
+        canvasHistoryRef.current = [...canvasHistoryRef.current, canvas.toDataURL('image/png')].slice(-8)
+        ctx.fillStyle = '#fffdf9'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        setCanvasHasDrawing(false)
+        setCanvasNotice('画板已清空')
+      }
+      const startCanvasVoice = () => {
+        if (canvasVoiceListening) {
+          try { canvasRecognitionRef.current && canvasRecognitionRef.current.stop() } catch (error) { /* ignore */ }
+          return
+        }
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+        if (!Recognition) {
+          setCanvasVoice('当前内置浏览器不支持语音识别：请直接输入文字，或聚焦输入框后按 Win+H 使用系统听写。')
+          return
+        }
+        try {
+          const recognition = new Recognition()
+          recognition.lang = 'zh-CN'
+          recognition.continuous = true
+          recognition.interimResults = true
+          let finalized = ''
+          recognition.onresult = event => {
+            let interim = ''
+            let finalText = ''
+            for (let i = event.resultIndex; i < event.results.length; i += 1) {
+              const result = event.results[i]
+              if (result.isFinal) finalText += result[0].transcript
+              else interim += result[0].transcript
+            }
+            if (finalText) {
+              finalized += finalText
+              setCanvasPrompt(previous => (previous.trim() ? previous.trim() + '\n' : '') + finalText)
+              setCanvasOptimized('')
+              setCanvasOptimizeSource('')
+            }
+            setCanvasVoice(interim ? '正在听：' + interim : finalized ? '已转写：' + finalized : '正在听…')
+          }
+          recognition.onerror = event => {
+            setCanvasVoiceListening(false)
+            setCanvasVoice(event.error === 'not-allowed' ? '麦克风未授权：请允许麦克风，或直接输入文字 / 用 Win+H 系统听写。' : '语音识别暂时不可用（' + event.error + '）；请用文字输入或 Win+H 系统听写。')
+          }
+          recognition.onend = () => {
+            setCanvasVoiceListening(false)
+            setCanvasVoice(previous => /正在听|正在听…/.test(previous) ? '语音已转成文字，可继续编辑后再优化。' : previous)
+          }
+          recognition.start()
+          canvasRecognitionRef.current = recognition
+          setCanvasVoiceListening(true)
+          setCanvasVoice('正在听…请说出你的创作指令（如：飞鸟造型的紫色耳机包，带刺绣和小圆扣）。')
+        } catch (error) {
+          setCanvasVoiceListening(false)
+          setCanvasVoice('语音识别无法启动：请用文字输入，或按 Win+H 使用系统听写。')
+        }
+      }
+      const optimizeCanvasPrompt = async () => {
+        const draft = canvasPrompt.trim()
+        if (!draft) { setCanvasNotice('请先输入文字或说出语音指令。'); return }
+        setCanvasOptimizing(true)
+        setCanvasNotice('正在调用提示词增强插件优化…')
+        try {
+          let sessionId = ''
+          try {
+            const workspace = ctx.get('uiWorkspace')
+            sessionId = (workspace && (workspace.activeSessionId || workspace.currentSessionId)) || ''
+          } catch (error) { sessionId = '' }
+          const response = await fetch('/api/prompt-enhance', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessionId, draft, images: [], files: [], clientFilesSkipped: 0 }),
+          })
+          if (!response.ok) throw new Error('HTTP ' + response.status)
+          const payload = await response.json()
+          if (!payload || payload.ok !== true || !String(payload.text || '').trim()) throw new Error((payload && payload.message) || '提示词增强未返回结果')
+          const text = String(payload.text).trim()
+          setCanvasOptimized(text)
+          setCanvasPrompt(text)
+          setCanvasOptimizeSource('提示词增强插件' + (payload.ruleSet ? ' · ' + payload.ruleSet : '') + (payload.kind === 'unchanged' ? ' · 原稿已清晰' : ''))
+          setCanvasNotice('已调用提示词增强插件完成优化；可继续修改，然后生成概念作品或直接送入人才匹配。')
+        } catch (error) {
+          const fallback = enhanceBoardPromptLocally(draft)
+          setCanvasOptimized(fallback)
+          setCanvasPrompt(fallback)
+          setCanvasOptimizeSource('内置六要素规则（未连接提示词增强接口）')
+          setCanvasNotice('未连接提示词增强接口（' + ((error && error.message) || '不可用') + '），已用内置规则补齐。DSH 中启用「提示词增强」插件时会直接调用其 /api/prompt-enhance。')
+        } finally { setCanvasOptimizing(false) }
+      }
+      const generateCanvasArt = async promptOnly => {
+        const source = (canvasOptimized || canvasPrompt || '').trim()
+        if (!source) { setCanvasNotice('请先输入指令或优化提示词，再生成概念作品。'); return '' }
+        setCanvasGenerating(true)
+        try {
+          const sketch = promptOnly ? '' : (canvasHasDrawing && canvasRef.current ? canvasRef.current.toDataURL('image/png') : '')
+          const art = await buildBoardArtwork(source, sketch, promptOnly || !sketch)
+          setCanvasArtwork(art)
+          setCanvasArtworkMode(promptOnly ? '仅提示词' : sketch ? '画板笔迹 + 提示词' : '仅提示词')
+          setCanvasNotice('已生成概念作品（' + (promptOnly ? '仅提示词' : sketch ? '画板笔迹 + 提示词' : '仅提示词') + '）。本机程序化创作，不读取、不复制需求直达创作者的任何产品图；允许不完美 / 抽象。')
+          return art
+        } catch (error) {
+          setCanvasNotice('概念作品生成失败：' + ((error && error.message) || '未知错误'))
+          return ''
+        } finally { setCanvasGenerating(false) }
+      }
+      const downloadCanvasArtwork = () => {
+        if (!canvasArtwork) { setCanvasNotice('还没有概念作品，先生成一张。'); return }
+        const link = document.createElement('a')
+        link.href = canvasArtwork
+        link.download = ('概念作品-' + (canvasTitle || '画板创作')).replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 40) + '.png'
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+      }
+      const sendCanvasToTalent = async () => {
+        if (canvasSending) return
+        const brief = (canvasOptimized || '').trim()
+        if (!brief) { setCanvasNotice('请先点「调用提示词插件优化」，确认优化后的提示词，再送入人才匹配。'); return }
+        setCanvasSending(true)
+        try {
+          let artwork = canvasArtwork
+          if (!artwork) artwork = await generateCanvasArt(false)
+          if (!artwork) throw new Error('请先生成一张概念作品')
+          const title = (canvasTitle || '').trim().slice(0, 60) || '画板创作需求'
+          const quantity = clamp(Number(canvasQuantity) || 300, 1, 99999)
+          const budget = clamp(Number(canvasBudget) || 180, 1, 999999)
+          const deadlineDate = new Date()
+          deadlineDate.setDate(deadlineDate.getDate() + 30)
+          const deadline = deadlineDate.toISOString().slice(0, 10)
+          const words = title + ' ' + brief
+          const skills = [
+            { name: '文创设计', min: 4, weight: 3 },
+            { name: '视觉设计', min: 3, weight: 2 },
+            { name: '商品企划', min: 3, weight: 2 },
+            { name: '供应链对接', min: 3, weight: 3 },
+            { name: '项目管理', min: 3, weight: 1 },
+            { name: '需求分析', min: 3, weight: 2 },
+          ]
+          if (/React|前端|网页|APP|应用|小程序/i.test(words)) skills.push({ name: '原型', min: 3, weight: 2 })
+          if (/数据分析|报表|指标|增长/.test(words)) skills.push({ name: '数据分析', min: 3, weight: 2 })
+          let workingPlan = { ...plan, name: title, goal: brief, workflow: 'fast', size: 8, maxPerTeam: 4, stage: 'auto', skills }
+          let computed = runMatching(employees, workingPlan, [], 'delivery')
+          if (!computed || !computed.results || !computed.results[0]) throw new Error('当前技能与人才库无法生成团队组合')
+          let nextEmployees = employees
+          let extraTraining = {}
+          let extraGoals = {}
+          let tunedPlan = workingPlan
+          let autoTalent = null
+          if (computed.results[0].gaps && computed.results[0].gaps.length) {
+            autoTalent = autoCompleteTalentGaps(computed.results[0].gaps, workingPlan)
+            if (autoTalent.actions.length) {
+              nextEmployees = autoTalent.nextEmployees
+              extraTraining = autoTalent.trainingAdditions
+              extraGoals = autoTalent.goalAdditions
+              const recomputed = runMatching(nextEmployees, workingPlan, [], 'delivery')
+              if (recomputed) computed = recomputed
+            }
+            let grows = 0
+            while (computed.results[0].gaps && computed.results[0].gaps.length && tunedPlan.size < 8 && grows < 4) {
+              tunedPlan = { ...tunedPlan, size: Math.min(8, (Number(tunedPlan.size) || 4) + 1) }
+              const grown = runMatching(nextEmployees, tunedPlan, [], 'delivery')
+              if (!grown) break
+              computed = grown
+              grows += 1
+            }
+          }
+          const top = computed.results[0]
+          const nowIso = new Date().toISOString()
+          const projectId = 'proj-' + Date.now().toString(36)
+          const refFile = { id: 'ref-canvas-' + Date.now().toString(36), name: '画板概念图.png', type: 'image/png', size: Math.round(artwork.length * 0.75), dataUrl: artwork }
+          const project = {
+            id: projectId,
+            name: /项目组$/.test(title) ? title : title + ' 项目组',
+            goal: brief,
+            workflow: 'fast',
+            memberIds: top.team.map(member => member.id),
+            acceptorId: '',
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            startedAt: '',
+            dueAt: '',
+            requirements: requirementList(tunedPlan).map(item => ({ name: item.name, min: item.min })),
+            feedback: [],
+            referenceImages: [refFile],
+            deliverables: [],
+            creatorHandoff: null,
+          }
+          const inferredSpec = inferProjectMakerSpec(project)
+          let category = inferredSpec.category || '其他品类'
+          if (/耳机包/.test(words) && /挂件/.test(words) && /卡片|标签卡/.test(words)) category = '耳机包 + 挂件 + 卡片'
+          else if (/耳机包/.test(words)) category = '耳机包'
+          else if (/挂件|滴胶/.test(words)) category = '滴胶亚克力挂件'
+          else if (/卡片|标签卡/.test(words)) category = '卡片 / 标签卡'
+          project.makerSpec = { ...inferredSpec, relevant: inferredSpec.relevant || /文创|手作|定制|耳机包|挂件|卡片/.test(words), category, quantity, budget, deadline }
+          const review = projectRequirementReview(project, 'preflight')
+          const best = projectBestCreator(project)
+          const autoStart = Boolean(review.ok && best && best.fit.level === 'strong')
+          let tasks = []
+          if (autoStart) {
+            tasks = buildWorkspaceTasks(project)
+            project.startedAt = nowIso
+            project.dueAt = new Date(Date.now() + Math.max(5, 3 + requirementList(tunedPlan).length) * 86400000).toISOString()
+            project.tasks = tasks
+          }
+          const poolName = title.slice(0, 80)
+          const poolItem = (requirementPool || []).some(item => item.name === poolName) ? null : {
+            id: 'req-' + Date.now().toString(36), name: poolName, min: 3, weight: 2,
+            note: ('来自桌面画板：' + brief).slice(0, 800), createdAt: nowIso,
+          }
+          skipResultResetRef.current = true
+          setPlan(tunedPlan)
+          setResult(computed)
+          setExpanded(0)
+          setProjectName(project.name)
+          setData(previous => ({
+            ...previous,
+            employees: nextEmployees,
+            training: { ...(previous.training || {}), ...extraTraining },
+            trainingGoals: { ...(previous.trainingGoals || {}), ...extraGoals },
+            requirementPool: poolItem ? [...(previous.requirementPool || []), poolItem] : (previous.requirementPool || []),
+            projects: [project, ...(previous.projects || [])].slice(0, 20),
+          }))
+          setProjectProgressId(projectId)
+          if (autoStart) {
+            setTab('workspace')
+            setCanvasNotice('已送入需求池与人才匹配：' + title + ' · 团队 ' + top.team.length + ' 人 / ' + computed.results[0].score + ' 分 · 已一键开工并进入工作区。')
+            setNote('画板需求已送入人才匹配并开工：' + project.name)
+          } else {
+            setPreflightProjectId(projectId)
+            setTab('project')
+            setCanvasNotice('已送入需求池与人才匹配，但需求审核（' + review.done + '/' + review.total + '）或接单适配（' + (best ? best.fit.score : 0) + ' 分）仍需补齐；已打开开前接单适配。')
+          }
+        } catch (error) {
+          setCanvasNotice('送入人才匹配失败：' + ((error && error.message) || '未知错误'))
+        } finally { setCanvasSending(false) }
+      }
+
+      const canvasColors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
+      const canvasView = h('div', { className: 'ot-pane ot-canvas-page' },
+        h('div', { className: 'ot-page-head' },
+          h('div', null,
+            h('div', { className: 'ot-page-kicker' }, 'CREATION BOARD · 画板 → 语音 / 提示词 → 概念作品 → 匹配开工'),
+            h('h2', { className: 'ot-page-title' }, '桌面画板'),
+            h('p', { className: 'ot-page-sub' }, '在画板上画出想法，或用语音 / 文字说出指令，调用提示词增强插件优化后，一键把需求送进人才匹配并开工。允许不完美、允许抽象，但不抓取需求直达创作者的产品图。'))),
+        h('div', { className: 'ot-canvas-grid' },
+          h('section', { className: 'ot-canvas-card ot-canvas-board-card' },
+            h('div', { className: 'ot-canvas-card-head' },
+              h('div', null, h('b', null, '01 · 画板'), h('span', null, '鼠标 / 触控笔直接画；也可以只输入文字')),
+              h('div', { className: 'ot-canvas-tools' },
+                h('div', { className: 'ot-canvas-swatches' }, canvasColors.map(color => h('button', {
+                  key: color, type: 'button', 'aria-label': '画笔颜色 ' + color,
+                  className: 'ot-canvas-swatch' + (!canvasEraser && canvasBrushColor === color ? ' ot-canvas-swatch-active' : ''),
+                  style: { background: color }, onClick: () => { setCanvasBrushColor(color); setCanvasEraser(false) },
+                }))),
+                h('label', { className: 'ot-canvas-size' }, '笔刷 ', h('input', { type: 'range', min: 2, max: 36, value: canvasBrushSize, onChange: event => setCanvasBrushSize(Number(event.target.value)) })),
+                h(Btn, { small: true, onClick: () => setCanvasEraser(previous => !previous), tone: canvasEraser ? 'primary' : undefined }, canvasEraser ? '橡皮中' : '橡皮'),
+                h(Btn, { small: true, onClick: canvasUndo }, '撤销'),
+                h(Btn, { small: true, onClick: canvasClear }, '清空'))),
+            h('canvas', {
+              ref: canvasRef, width: 900, height: 560, className: 'ot-draw-canvas',
+              'aria-label': '创作画板', onPointerDown: canvasStartDraw, onPointerMove: canvasMoveDraw,
+              onPointerUp: canvasEndDraw, onPointerCancel: canvasEndDraw, onPointerLeave: canvasEndDraw,
+            }),
+            h('p', { className: 'ot-canvas-hint' }, '画板笔迹只作为你自己的“概念作品”底稿；不会读取、下载或拼贴「需求直达」里任何创作者的产品图片。'),
+            h('div', { className: 'ot-canvas-voice-row' },
+              h(Btn, { small: true, tone: canvasVoiceListening ? 'primary' : undefined, icon: 'sparkle', onClick: startCanvasVoice }, canvasVoiceListening ? '停止语音' : '语音指令'),
+              h('span', { className: 'ot-canvas-voice' }, canvasVoice || '点击语音说出指令，或直接输入文字；也可以用 Win+H 系统听写。')),
+            h('textarea', {
+              className: 'ot-textarea ot-canvas-prompt', rows: 4, value: canvasPrompt,
+              placeholder: '例如：我想要一个飞鸟造型的耳机包，紫色棉麻、图案刺绣、小嘴巴、紫色大圆扣，300 套起，全包。',
+              onChange: event => { setCanvasPrompt(event.target.value); setCanvasOptimized(''); setCanvasOptimizeSource('') },
+            }),
+            h('div', { className: 'ot-canvas-actions' },
+              h(Btn, { tone: 'primary', icon: 'sparkle', disabled: canvasOptimizing, onClick: () => void optimizeCanvasPrompt() }, canvasOptimizing ? '提示词插件优化中…' : '调用提示词插件优化'),
+              h('button', { type: 'button', className: 'ot-link-btn', onClick: () => { setCanvasPrompt('我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'); setCanvasOptimized(''); setCanvasOptimizeSource('') } }, '填入示例'),
+              h('span', { className: 'ot-canvas-source' }, canvasOptimizeSource || '优化后的提示词会替换输入框，可继续编辑')),
+            h('div', { className: 'ot-canvas-fields' },
+              h('label', { className: 'ot-canvas-field' }, h('span', null, '需求标题'), h('input', { className: 'ot-input', value: canvasTitle, onChange: event => setCanvasTitle(event.target.value) })),
+              h('label', { className: 'ot-canvas-field' }, h('span', null, '数量（件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasQuantity, onChange: event => setCanvasQuantity(event.target.value) })),
+              h('label', { className: 'ot-canvas-field' }, h('span', null, '预算（元/件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasBudget, onChange: event => setCanvasBudget(event.target.value) })))),
+          h('section', { className: 'ot-canvas-card ot-canvas-art-card' },
+            h('div', { className: 'ot-canvas-card-head' },
+              h('div', null, h('b', null, '02 · 概念作品'), h('span', null, '依据画板笔迹或提示词，本机程序化生成')),
+              canvasArtworkMode ? h('span', { className: 'ot-canvas-mode' }, canvasArtworkMode) : null),
+            canvasArtwork
+              ? h('img', { className: 'ot-canvas-art', src: canvasArtwork, alt: '概念作品预览' })
+              : h('div', { className: 'ot-canvas-art-empty' },
+                h('b', null, '还没有概念作品'),
+                h('span', null, '可以先用画笔画几笔，或输入提示词后直接生成。作品可以抽象、可以不完美。')),
+            h('div', { className: 'ot-canvas-actions' },
+              h(Btn, { small: true, icon: 'target', disabled: canvasGenerating, onClick: () => void generateCanvasArt(false) }, canvasGenerating ? '生成中…' : '依据草图 + 提示词生成'),
+              h(Btn, { small: true, icon: 'sparkle', disabled: canvasGenerating, onClick: () => void generateCanvasArt(true) }, '仅用提示词生成'),
+              h(Btn, { small: true, icon: 'note', disabled: !canvasArtwork, onClick: downloadCanvasArtwork }, '下载 PNG')),
+            h('p', { className: 'ot-canvas-art-note' }, '创作方式：本机 Canvas 色块 / 形状 / 飞鸟 / 耳机包 / 刺绣意向；仅由你的画板笔迹与提示词驱动，不调用需求直达创作者的作品图。作品允许不完美、抽象，重点是先把想法说出来、画出来。'),
+            h('div', { className: 'ot-canvas-intake' },
+              h('div', { className: 'ot-canvas-intake-copy' },
+                h('b', null, '03 · 一键送入人才匹配并开工'),
+                h('p', null, '把优化后的提示词写进需求池和当前需求，自动匹配团队成员；接单适配通过即一键开工进入工作区。')),
+              h(Btn, { tone: 'primary', icon: 'target', disabled: canvasSending || canvasOptimizing, onClick: () => void sendCanvasToTalent() }, canvasSending ? '正在匹配并开工…' : '一键送入人才匹配并开工')),
+            canvasNotice ? h('p', { className: 'ot-canvas-notice', role: 'status' }, canvasNotice) : null,
+            h('ol', { className: 'ot-canvas-steps' },
+              h('li', null, '画一画 / 说出或输入指令'),
+              h('li', null, '调用提示词增强插件优化'),
+              h('li', null, '生成概念作品（草图或提示词）'),
+              h('li', null, '送入需求池 + 人才匹配 + 一键开工')))))
+
       const tabs = [
         ['project', t('tab.project'), 'chart'],
         ['pool', t('tab.pool'), 'grid'],
@@ -9893,6 +10498,7 @@ const SEED = [
         ['org', t('tab.org'), 'org'],
         ['match', t('tab.match'), 'target'],
         ['direct', t('tab.direct'), 'sparkle'],
+        ['canvas', '桌面画板', 'edit'],
       ]
 
       const memoUpdatedAt = data.memos && data.memos[memoProjectId] ? data.memos[memoProjectId].updatedAt : ''
@@ -10167,7 +10773,7 @@ const SEED = [
           id: 'ot-panel-' + tab,
           'aria-labelledby': 'ot-tab-' + tab,
         },
-          tab === 'project' ? projectView : tab === 'pool' ? poolView : tab === 'workspace' ? workspaceView : tab === 'talent' ? talentView : tab === 'org' ? orgView : tab === 'direct' ? directView : matchView),
+          tab === 'project' ? projectView : tab === 'pool' ? poolView : tab === 'workspace' ? workspaceView : tab === 'talent' ? talentView : tab === 'org' ? orgView : tab === 'direct' ? directView : tab === 'canvas' ? canvasView : matchView),
         note && tab !== 'talent' ? h('div', { className: 'ot-toast', role: 'status' }, note) : null,
         skillSearchDialog,
         memoPanel,
@@ -11833,6 +12439,48 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-review-ok{font-size:10px;line-height:16px;color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 80%,var(--dsw-alias-label-primary));margin:0}
 .ot-preflight-review{border:1px solid var(--ot-line);border-radius:10px;padding:8px 9px;background:var(--ot-card-2);display:flex;flex-direction:column;gap:5px}
 .ot-preflight-review>b{font-size:10px;font-weight:600}
+
+/* desktop creation board */
+.ot-canvas-page{max-width:1320px}
+.ot-canvas-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:14px;align-items:start}
+.ot-canvas-card{border:1px solid var(--ot-line);border-radius:18px;background:var(--ot-card);padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.ot-canvas-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ot-canvas-card-head>div:first-child{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.ot-canvas-card-head b{font-size:13px;font-weight:650}
+.ot-canvas-card-head span{font-size:10px;color:var(--ot-faint)}
+.ot-canvas-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ot-canvas-swatches{display:flex;gap:4px;align-items:center}
+.ot-canvas-swatch{width:20px;height:20px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px var(--ot-line-2);cursor:pointer;padding:0}
+.ot-canvas-swatch-active{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--dsw-alias-brand-primary) 25%,transparent)}
+.ot-canvas-size{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--ot-muted)}
+.ot-canvas-size input{width:74px;accent-color:var(--dsw-alias-brand-primary)}
+.ot-draw-canvas{display:block;width:100%;height:auto;aspect-ratio:900/560;border:1px solid var(--ot-line-2);border-radius:13px;background:#fffdf9;touch-action:none;cursor:crosshair;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.ot-canvas-hint{font-size:9.5px;line-height:16px;color:var(--ot-faint);margin:0}
+.ot-canvas-voice-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ot-canvas-voice{font-size:10px;line-height:16px;color:var(--ot-muted);flex:1;min-width:160px}
+.ot-canvas-prompt{min-height:88px;font-size:12px;line-height:1.75}
+.ot-canvas-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ot-canvas-source{font-size:9.5px;color:var(--ot-faint);flex:1;min-width:140px}
+.ot-canvas-fields{display:grid;grid-template-columns:1.5fr .7fr .8fr;gap:7px}
+.ot-canvas-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ot-canvas-field span{font-size:9px;color:var(--ot-faint)}
+.ot-canvas-field .ot-input{height:32px;font-size:11px;min-width:0}
+.ot-canvas-mode{font-size:9px;line-height:20px;padding:0 8px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted)}
+.ot-canvas-art{display:block;width:100%;height:auto;border-radius:13px;border:1px solid var(--ot-line-2);background:#f7f3ee;box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.ot-canvas-art-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:280px;border:1px dashed var(--ot-line-2);border-radius:13px;background:var(--ot-card-2);color:var(--ot-faint);text-align:center;padding:20px}
+.ot-canvas-art-empty b{font-size:12px;color:var(--ot-muted)}
+.ot-canvas-art-empty span{font-size:10px;line-height:16px;max-width:26em}
+.ot-canvas-art-note{font-size:9.5px;line-height:16px;color:var(--ot-faint);margin:0}
+.ot-canvas-intake{border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 32%,var(--ot-line));border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 5%,var(--ot-card));padding:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ot-canvas-intake-copy{min-width:0;flex:1}
+.ot-canvas-intake b{font-size:12px;font-weight:650;display:block}
+.ot-canvas-intake p{font-size:9.5px;line-height:16px;color:var(--ot-muted);margin:2px 0 0}
+.ot-canvas-notice{font-size:10px;line-height:16px;color:var(--ot-muted);margin:0;padding:7px 9px;border-radius:8px;background:var(--ot-card-2);border:1px solid var(--ot-line)}
+.ot-canvas-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none;counter-reset:otc}
+.ot-canvas-steps li{counter-increment:otc;font-size:9px;line-height:19px;padding:0 8px;border-radius:999px;border:1px solid var(--ot-line);color:var(--ot-muted);background:var(--ot-card-2)}
+.ot-canvas-steps li:before{content:counter(otc) ' · ';color:var(--ot-faint)}
+@media (max-width: 1020px){.ot-canvas-grid{grid-template-columns:1fr}}
+@media (max-width: 620px){.ot-canvas-fields{grid-template-columns:1fr}}
 `
 
     /* ------------------------------------------------------------------ apply */

@@ -236,6 +236,28 @@ Training plans for all employees (human and digital) now share the same actions:
 - **一键培养** creates/reuses the target employee's **工程师知识点培养** conversation, sends role, skill, level path and knowledge points, and upgrades the trained skill to Lv.5;
 - “检索资料” has been removed from training plans and match improvement actions.
 
+## 桌面画板 · Creation Board（v1.48.0）
+
+组织人才匹配新增的「桌面画板」标签页，把「想法 → 草图/语音/文字 → 优化提示词 → 概念作品 → 人才匹配 → 开工」收进同一个桌面插件。
+
+### 能做什么
+- **画板**：Canvas 直接画（鼠标 / 触控笔）；6 种颜色、笔刷大小、橡皮、撤销、清空。画板笔迹只作为你自己的概念作品底稿。
+- **语音指令**：点击「语音指令」用浏览器 SpeechRecognition（zh-CN）实时转写到提示词；不支持/未授权时会明确提示改用文字，或聚焦输入框后按 Win+H 使用系统听写。
+- **调用提示词增强插件**：按钮直接 POST 已安装的 dsh-prompt-rewriter 的 /api/prompt-enhance 路由（复用当前会话模型与规则）；显示 ruleSet；接口不可用时用内置六要素规则补齐并明确标注为「内置规则」，不会冒充插件结果。
+- **概念作品**：本机 Canvas 程序化创作，支持「依据画板笔迹 + 提示词」或「仅用提示词」两种方式；按关键词绘制飞鸟 / 耳机包 / 碗具 / 抽象色块、刺绣意向与配色。允许不完美、允许抽象；不调用、不下载、不拼贴需求直达 / 创作者的产品图；可下载 PNG。
+- **一键送入人才匹配并开工**：把优化后的提示词加入需求池 + 当前需求；自动构建技能要求（文创设计 / 视觉设计 / 商品企划 / 供应链对接 / 项目管理 / 需求分析等），从全人才库匹配并自动培养/创建缺口；创建项目并把画板概念图作为需求参考图；在需求审核与接单适配（≥80 分）通过后直接开工、进入工作区（默认 8 人、一句话快反、生成 4 个任务）。若未通过则打开预检弹窗提示补齐。
+
+### 边界与验证
+- 画板是组织人才匹配插件内的新标签页，不是独立 exe；在 DSH 桌面端中打开。
+- 测试（隔离无头 Chrome + 插件代码）：画板落笔 4,347 像素；优化接口在 file:// 不可用时回退内置规则并标注；生成 410 KB 概念作品 PNG（画板笔迹 + 提示词）；一键送入后需求池 +1、工作区 +1 项目、已生成任务并进入工作区。
+- 真实的语音识别需要麦克风权限与内置浏览器支持；真实提示词增强需要 DSH 中安装 dsh-prompt-rewriter 并选中可用模型（当前 profile 已安装 1.14.0）。本次隔离测试未实际连到该模型接口，已在界面标明回退状态。
+- 概念作品是程序化抽象草图，不追求完美写实，也不会抓取需求直达创作者的图片素材。
+
+| 桌面画板 · Creation Board | 一键送入并开工 · Intake to workspace |
+| :---: | :---: |
+| ![画板笔迹、优化提示词与基于笔迹生成的概念作品](docs/screenshots/canvas-board.png) | ![送入需求池、匹配并开工后的工作区项目](docs/screenshots/canvas-workspace.png) |
+| 画一画或说出指令 → 调用提示词插件优化 → 生成抽象概念作品（不使用创作者产品图）。 | 一键送入需求池 + 人才匹配并开工；画板概念图自动成为项目参考图。 |
+
 ## 需求直达 · Direct commission（实验 01 · Magic 手作陶瓷碗具 + JiEDOU 文创定制）
 
 人才匹配之后的第 7 个标签页：把已经做好 / 整理好的项目交付物，直接交给合适的手作创作者。当前实验开放 **2 位创作者**：
@@ -247,13 +269,13 @@ Training plans for all employees (human and digital) now share the same actions:
 >
 > 插件入口：人才匹配 → **需求直达**。无需注册、无需绑定。
 
-> **v1.47.0 流程变化**：
+> **v1.48.0 流程变化**：
 > 1. 插件「需求直达」只展示两位创作者的头像与产品方向；点击头像或卡片打开公开页；
 > 2. 公开页**不再有需求表单**，需求方不需要填写任何东西；公开页 = 两位创作者展示 + 交付确认（创作者接受 / 婉拒）；
 > 3. 需求方在 DSH 项目中完成制作、交付清单并上传项目交付文件后，点击 **一键适配创作者**；
 > 4. 创作者在公开确认页接受后，项目交付文件自动打包为 ZIP 下载（送达创作者），需求方项目同步「需求匹配已完成」，流程结束。
 
-### v1.47.0 起：一键闭环 + 需求审核 + 一页 PDF（当前行为）
+### v1.48.0 起：一键闭环 + 需求审核 + 一页 PDF（当前行为）
 
 - **一键适配并送达**：项目完成清单、通过需求审核后，点击一次即可：自动生成一页 PDF 交付清单 → 推荐直达（≥80 分）视为创作者自动接单 → 自动打包并下载 ZIP（含交付文件 / 参考图 / 一页 PDF）→ 项目显示「需求匹配已完成 · 交付文件已送达」。不弹新窗口、不填邮箱、不需要二次确认；不再显示「浏览器拦截新窗口」。
 - **需求审核前置**：清单区新增「参考图（必填，最多 3 张）」与 6 项审核（品类 / 数量 / 预算 / 交期 / 参考图 / 交付文件）。审核未通过时，开始工作前弹窗会显示审核 4/6 等缺项并引导先补齐；一键送达按钮也会阻断并列出缺失项。
@@ -314,7 +336,7 @@ Training plans for all employees (human and digital) now share the same actions:
   - JiEDOU 的邮箱与 Magic 相同（2803613915@qq.com）；其制作要求、数量 / 货期来自小红书笔记截图，价格与最终工艺以创作者确认为准；
   - 没有账号登录与创作者身份校验；实验验证的是交付清单 → 适配 → 接受 → 文件送达的完整交互链路，不验证真实履约率与支付。
 
-## 项目交付清单 → 创作者适配（v1.47.0）
+## 项目交付清单 → 创作者适配（v1.48.0）
 
 在**项目导览**展开项目、或**工作区**的项目卡里，新增「项目交付清单」与「一键适配创作者」流程。清单、适配状态与交付文件只保存在本机项目中。
 
@@ -360,7 +382,7 @@ Training plans for all employees (human and digital) now share the same actions:
 - 项目展开后的交付清单区显示两位创作者的开前适配分（如「Magic 100 · 推荐直达」「JiEDOU 58 · 暂不建议」）；
 - 创作者能力仍为实验配置：JiEDOU 简单款 300 / 复杂款 500 起，打样 10–15 个工作日 / 大货 25–30 个工作日，全包模式；Magic 为 4–200 件、¥120–480/件、21–35 天、约 7 天打样。
 
-### v1.47.0：工作流简化与闭环修复
+### v1.48.0：工作流简化与闭环修复
 - **需求审核**：项目新增 referenceImages（最多 3 张）与 6 项审核：品类、数量、预算、交期、参考图、交付文件；审核卡显示 ✓ / ! 与缺失说明；预检弹窗与一键送达都以审核通过为前提。
 - **一页 PDF**：项目清单区可「下载一页 PDF 预览」；点击一键送达时自动生成并附带。PDF 为 A4 单页，包含项目、创作者、适配度、参数、需求摘要、参考图、5 项清单、交付文件与确认。
 - **一键闭环**：一键适配并送达 = 生成 PDF + 推荐直达自动接单 + 自动 ZIP 下载 + 标记送达；没有 window.open、没有 postMessage 依赖，也没有等待人工确认的中间态。公开确认页仅作为可选的人工链接（已完成状态可复制）。
@@ -373,7 +395,7 @@ Training plans for all employees (human and digital) now share the same actions:
 
 After matching, the **项目团队** module shows the recommended team, goal, covered requirements, current stage, task completion and capacity. **立项并跟踪** saves the team as a local project; **开始工作** creates the workspace project and assigns tasks to members; **记录反馈** opens one paste box whose text is parsed into **成果 / 卡点 / 难点 / 变更点**, with a dated feedback history that also feeds the project alert bar and project outcomes. Feedback and workspace tasks stay in this browser and are kept separately for each distinct goal + member combination.
 
-### v1.47.0：按实际需求匹配 + 自动补齐人才
+### v1.48.0：按实际需求匹配 + 自动补齐人才
 - **不再锁死基础团队**：旧 baseTeamIds 默认被忽略（仅显式锁定 plan.lockBaseTeam 时才作为硬约束），每次匹配从全人才库按当前需求筛选。
 - **相邻能力匹配**：同名技能优先；相邻 / 可迁移能力按比例折算（如 需求分析↔产品规划↔商品企划、文创设计↔视觉设计↔包装设计、供应链对接↔项目管理↔工厂打样），让候选人不再因技能名不同被硬性排除。
 - **自动应用需求识别**：点击开始匹配时，自动把需求识别出的缺失 / 偏低技能要求并入匹配清单（例如自动补齐「需求分析 Lv.3」），无需手动点「补齐技能并重新匹配」。
@@ -418,7 +440,7 @@ Weeks/duration is not part of the model; staffing is scored on skills, availabil
 
 ## Publish to a market · 发布
 
-The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.47.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.47.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
+The package is npm-ready and also ships a GitHub Release tarball. The public repository is <https://github.com/MagicMOl/dsh-org-talent>; install from [v1.48.0](https://github.com/MagicMOl/dsh-org-talent/releases/tag/v1.48.0), and see [`PUBLISHING.md`](PUBLISHING.md) for the community-market catalog entry.
 
 ## License
 

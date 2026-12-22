@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.49.1 — 2026-12-22
+
+### 修复桌面快捷方式打不开画板
+- 根因：launch.vbs 最初按 ASCII 写入，中文路径被替换成 D:\??????\canvas-desktop；且仅依赖 VBScript 清空 ELECTRON_RUN_AS_NODE 在当前桌面环境不可靠，wscript 静默退出，没有窗口也没有日志。
+- 修复：新增 launch.cmd，使用批处理的 %~dp0 相对路径（不受中文路径影响），先 set ELECTRON_RUN_AS_NODE= 再以 --no-sandbox --disable-gpu 启动 runtime/electron.exe。
+- launch.vbs 改为 UTF-16 LE，仅负责用隐藏 cmd 窗口调用 launch.cmd；桌面快捷方式仍指向 launch.vbs。
+- 实测：通过桌面「桌面画板.lnk」启动成功（进程窗口标题「桌面画板 · Creation Board」；127.0.0.1:17890 /health 返回 ok）。
+
 ## 1.49.0 — 2026-12-22
 
 ### 独立桌面小窗 + DSH 桥接

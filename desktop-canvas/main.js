@@ -5,13 +5,8 @@ const http = require('node:http')
 const { spawn } = require('node:child_process')
 
 app.setName('CanvasBoardDesktop')
-let userData = path.join(process.env.TEMP || __dirname, 'CanvasBoardDesktop')
-try {
-  fs.mkdirSync(userData, { recursive: true })
-} catch (error) {
-  userData = path.join(__dirname, '.userdata')
-  fs.mkdirSync(userData, { recursive: true })
-}
+const userData = path.join(__dirname, '.userdata')
+fs.mkdirSync(userData, { recursive: true })
 app.setPath('userData', userData)
 app.commandLine.appendSwitch('no-sandbox')
 app.commandLine.appendSwitch('disable-gpu')
@@ -33,6 +28,56 @@ function saveWindowState(win) {
 
 let mainWindow = null
 let saveTimer = null
+let voiceProcess = null
+let voiceHadError = false
+function stopVoice() {
+  if (voiceProcess) {
+    try { voiceProcess.kill() } catch (error) {}
+    voiceProcess = null
+  }
+}
+function sendVoiceEvent(event) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('voice:event', event)
+}
+function startVoice() {
+  stopVoice()
+  const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const script = path.join(__dirname, 'voice-listener.ps1')
+  if (!fs.existsSync(script)) return { ok: false, error: '缺少 voice-listener.ps1' }
+  voiceHadError = false
+  try {
+    const child = spawn(exe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Culture', 'zh-CN'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    voiceProcess = child
+    let buffer = ''
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', chunk => {
+      buffer += chunk
+      let index
+      while ((index = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, index).trim()
+        buffer = buffer.slice(index + 1)
+        if (!line) continue
+        try {
+          const event = JSON.parse(line)
+          if (event.type === 'error') voiceHadError = true
+          sendVoiceEvent(event)
+        } catch (error) { console.log('[voice]', line) }
+      }
+    })
+    child.stderr.setEncoding('utf8')
+    child.stderr.on('data', chunk => console.log('[voice stderr]', String(chunk).slice(0, 600)))
+    child.on('error', error => { sendVoiceEvent({ type: 'error', message: '无法启动 Windows 本地语音助手：' + error.message }); voiceProcess = null; voiceHadError = true })
+    child.on('close', code => {
+      if (voiceProcess === child) voiceProcess = null
+      if (!voiceHadError && code !== 0 && code !== null) sendVoiceEvent({ type: 'error', message: '本地语音识别意外退出（code ' + code + '）' })
+      else if (!voiceHadError) sendVoiceEvent({ type: 'ended' })
+    })
+    return { ok: true }
+  } catch (error) {
+    voiceProcess = null
+    return { ok: false, error: (error && error.message) || '无法启动本地语音' }
+  }
+}
 function broadcastBridge() {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('bridge:changed', bridgeStatus())
 }
@@ -102,7 +147,7 @@ function createWindow() {
   win.once('ready-to-show', () => { win.show(); if (Boolean(saved.alwaysOnTop)) win.setAlwaysOnTop(true, 'floating') })
   win.on('resize', () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveWindowState(win), 250) })
   win.on('move', () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveWindowState(win), 250) })
-  win.on('closed', () => { mainWindow = null })
+  win.on('closed', () => { stopVoice(); mainWindow = null })
   win.webContents.on('did-finish-load', async () => {
     if (process.argv.includes('--smoke')) {
       try {
@@ -128,6 +173,8 @@ ipcMain.handle('win:toggle-pin', () => {
   return next
 })
 ipcMain.handle('win:state', () => ({ alwaysOnTop: mainWindow ? mainWindow.isAlwaysOnTop() : false }))
+ipcMain.handle('voice:start', () => startVoice())
+ipcMain.handle('voice:stop', () => { stopVoice(); return true })
 ipcMain.handle('bridge:status', () => bridgeStatus())
 ipcMain.handle('bridge:send', (event, payload) => {
   if (payload && payload.kind === 'enhance') {

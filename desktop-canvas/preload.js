@@ -9,6 +9,13 @@ contextBridge.exposeInMainWorld('desktopBridge', {
   sendIntake: payload => ipcRenderer.invoke('bridge:send', payload),
   openDSH: () => ipcRenderer.invoke('dsh:open'),
   savePng: (dataUrl, name) => ipcRenderer.invoke('app:save-png', dataUrl, name),
+  startVoice: () => ipcRenderer.invoke('voice:start'),
+  stopVoice: () => ipcRenderer.invoke('voice:stop'),
+  onVoiceEvent: callback => {
+    const listener = (_event, data) => callback(data)
+    ipcRenderer.on('voice:event', listener)
+    return () => ipcRenderer.removeListener('voice:event', listener)
+  },
   onBridgeChanged: callback => {
     const listener = (_event, status) => callback(status)
     ipcRenderer.on('bridge:changed', listener)

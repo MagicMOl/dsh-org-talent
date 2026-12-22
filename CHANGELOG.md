@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.50.2 — 2026-12-22
+
+### 修复桌面画板语音不可用（network）
+- 根因：此前使用 Chromium Web Speech API（SpeechRecognition），Electron 桌面小窗没有 Google 语音服务凭据，返回 network；DSH 内嵌环境同样不可用。
+- 新方案：桌面小窗改用 **Windows 本地离线语音识别**（System.Speech / SAPI，dictation grammar，zh-CN 识别器 MS-2052-80-DESK）。无需联网，不依赖 Google 语音。
+- 新增 voice-listener.ps1：Electron 主进程通过 IPC 启动/停止 PowerShell 语音助手；实时传回 ready / speech / partial / final / rejected / error 事件；识别结果自动追加到提示词输入框；支持连续说多句与停止语音。
+- 语音按钮：启动时显示「正在启动…」；就绪后显示「已就绪 · Windows 本地离线语音识别…」；听音显示 partial；转写后自动填入并保留可编辑；失败时给出明确原因（麦克风权限/语音包/引擎）并保留 Win+H 系统听写回退。
+- 若本地识别引擎不可用，脚本先尝试指定 zh-CN Recognizer，再回退默认引擎；仍失败则报告可操作的中文错误信息，不再只报 network。
+- 其他：桌面应用 userData 固定为 canvas-desktop/.userdata，避免队列写到临时目录导致残留测试数据；冒烟测试后清空队列。
+- 验证：Windows PowerShell 直接运行 voice-listener.ps1 进入就绪监听（MS-2052-80-DESK · zh-CN，无需联网）；Electron --smoke 的四步流程、桥接、缩放、成品确认通过。注意：自动化沙箱内启动 Electron 时 SAPI 被拒绝访问（E_ACCESSDENIED），普通桌面快捷方式启动（非沙箱）已验证助手就绪；真实麦克风说话识别尚未由自动化实测。
+
 ## 1.50.1 — 2026-12-22
 
 ### 提示词改为真正调用提示词插件，取消固定案例 / 模板限制，增加创作随机性

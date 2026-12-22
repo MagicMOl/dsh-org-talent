@@ -23,6 +23,7 @@
     minimize() {}, close() {}, togglePin: async () => false, windowState: async () => ({ alwaysOnTop: false }),
     bridgeStatus: async () => ({ ok: false, pending: 0 }), sendIntake: async () => ({ ok: false, error: 'bridge unavailable' }),
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
+    startVoice: async () => ({ ok: false, error: '本地语音仅支持桌面小窗' }), stopVoice: async () => false, onVoiceEvent() { return () => {} },
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
@@ -379,26 +380,61 @@
   $('dshBtn').addEventListener('click', () => { void bridge.openDSH(); setNotice('正在唤起 DSH…'); render() })
   $('openDsh2').addEventListener('click', () => { void bridge.openDSH(); setNotice('正在唤起 DSH…'); render() })
 
-  // voice: Chromium Electron may not provide SpeechRecognition; Win+H is always available as system dictation.
-  $('voiceBtn').addEventListener('click', () => {
-    if (state.listening) { try { recognition && recognition.stop() } catch (error) {} return }
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!Recognition) {
-      state.voice = '独立桌面版内置浏览器未提供语音识别：请直接输入文字，或点击输入框后按 Win+H 使用 Windows 系统听写。'
-      setNotice('语音识别不可用，已提示使用文字 / Win+H 系统听写。'); render(); return
-    }
-    try {
-      recognition = new Recognition(); recognition.lang = 'zh-CN'; recognition.continuous = true; recognition.interimResults = true
-      recognition.onresult = event => {
-        let finalText = ''; let interim = ''
-        for (let i = event.resultIndex; i < event.results.length; i += 1) { if (event.results[i].isFinal) finalText += event.results[i][0].transcript; else interim += event.results[i][0].transcript }
-        if (finalText) { const next = (state.prompt ? state.prompt.trim() + '\n' : '') + finalText; $('prompt1').value = next; syncPrompt(next); state.step = 1; state.voice = '已转写：' + finalText; render() }
-        else if (interim) { state.voice = '正在听：' + interim; render() }
+  // voice: Windows local offline speech recognition via System.Speech helper (works without internet).
+  function handleVoiceEvent(event) {
+    if (!event || !event.type) return
+    if (event.type === 'ready') {
+      state.listening = true
+      state.voice = '已就绪 · ' + (event.message || 'Windows 本地离线语音识别') + '，请说出你的创作指令…'
+      setNotice('正在听，请说出指令；再点「停止语音」结束。')
+      render()
+    } else if (event.type === 'speech') {
+      state.voice = '听到声音，正在识别…'; render()
+    } else if (event.type === 'partial') {
+      state.voice = '正在听：' + (event.text || ''); render()
+    } else if (event.type === 'final') {
+      const text = String(event.text || '').trim()
+      if (text) {
+        const base = state.prompt.trim()
+        const next = base ? base + '\n' + text : text
+        $('prompt1').value = next; syncPrompt(next); state.draft = next; state.step = 1
+        state.voice = '已转写：' + text + '（可继续说，或再点「停止语音」）'
+        setNotice('已转写语音，可继续说话或点击「停止语音」。')
       }
-      recognition.onerror = event => { state.listening = false; state.voice = '语音识别不可用（' + event.error + '）：请用文字输入或 Win+H 系统听写。'; setNotice(state.voice); render() }
-      recognition.onend = () => { state.listening = false; render() }
-      recognition.start(); state.listening = true; state.voice = '正在听…请说出你的创作指令。'; setNotice('正在听语音指令…'); render()
-    } catch (error) { state.listening = false; state.voice = '语音识别无法启动，请使用文字或 Win+H 系统听写。'; render() }
+      render()
+    } else if (event.type === 'rejected') {
+      state.voice = '没听清，请靠近麦克风再说一次…'; render()
+    } else if (event.type === 'ended') {
+      state.listening = false
+      state.voice = '语音识别已结束，可再次点击「语音指令」；也可以直接用文字修改。'
+      render()
+    } else if (event.type === 'error') {
+      state.listening = false
+      state.voice = '语音不可用：' + (event.message || '未知错误') + '（也可以点击输入框后按 Win+H 使用系统听写）'
+      setNotice(state.voice); render()
+    }
+  }
+  bridge.onVoiceEvent(handleVoiceEvent)
+  $('voiceBtn').addEventListener('click', async () => {
+    if (state.listening) {
+      try { await bridge.stopVoice() } catch (error) {}
+      state.listening = false
+      state.voice = '已停止语音，可继续说或直接编辑文字。'
+      setNotice('已停止语音，文字内容保留。'); render(); return
+    }
+    state.voice = '正在启动 Windows 本地语音识别…'
+    setNotice('正在启动 Windows 本地离线语音识别（无需联网）…'); render()
+    try {
+      const result = await bridge.startVoice()
+      if (result && result.ok) { state.listening = true; render(); return }
+      state.listening = false
+      state.voice = '本地语音启动失败：' + ((result && result.error) || '不可用') + '。可点击输入框后按 Win+H 使用系统听写。'
+      setNotice(state.voice); render()
+    } catch (error) {
+      state.listening = false
+      state.voice = '本地语音启动失败：' + (error && error.message || '不可用') + '。可点击输入框后按 Win+H 使用系统听写。'
+      setNotice(state.voice); render()
+    }
   })
 
   // window / bridge
@@ -429,6 +465,9 @@
     const result = {}
     state.zoom = 1; render(); $('zoomIn').click(); $('zoomIn').click(); result.zoom = { label: $('zoomLabel').textContent, stage: $('stage').style.width }
     $('zoomReset').click()
+    $('voiceBtn').click(); await wait(2600)
+    result.voice = { listening: state.listening, voice: state.voice }
+    if (state.listening) { $('voiceBtn').click(); await wait(500) }
     const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'
     $('prompt1').value = demo; syncPrompt(demo); readFields(); render()
     const rect = board.getBoundingClientRect()

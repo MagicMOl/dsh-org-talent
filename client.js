@@ -10584,9 +10584,29 @@ const SEED = [
             }
           } catch (error) { /* desktop bridge is not running */ } finally { polling = false }
         }
+        // SSE is not affected by Chromium's background-tab timer throttling, so the desktop
+        // prompt plugin and intake keep working while DSH is behind the canvas window.
+        let source = null
+        try {
+          if (typeof EventSource !== 'undefined') {
+            source = new EventSource(endpoint + '/events')
+            source.addEventListener('queue', () => { if (!stopped) void poll() })
+            source.onmessage = () => { if (!stopped) void poll() }
+            source.onerror = () => { /* EventSource reconnects automatically; polling remains as fallback */ }
+          }
+        } catch (error) { source = null }
+        const wake = () => { if (!stopped) void poll() }
+        window.addEventListener('focus', wake)
+        document.addEventListener('visibilitychange', wake)
         poll()
         const interval = window.setInterval(poll, 1600)
-        return () => { stopped = true; window.clearInterval(interval) }
+        return () => {
+          stopped = true
+          window.clearInterval(interval)
+          window.removeEventListener('focus', wake)
+          document.removeEventListener('visibilitychange', wake)
+          if (source) { try { source.close() } catch (error) {} }
+        }
       }, [canvasSending])
 
 

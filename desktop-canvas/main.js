@@ -15,6 +15,7 @@ const queueFile = path.join(userData, 'queue.json')
 const PORT = Number(process.env.CANVAS_BRIDGE_PORT || 17890)
 let queue = []
 let lastAck = null
+const sseClients = new Set()
 try { queue = JSON.parse(fs.readFileSync(queueFile, 'utf8')) } catch (e) { queue = [] }
 if (!Array.isArray(queue)) queue = []
 function persistQueue() { try { fs.writeFileSync(queueFile, JSON.stringify(queue)) } catch (e) {} }
@@ -30,6 +31,7 @@ let mainWindow = null
 let saveTimer = null
 let voiceProcess = null
 let voiceHadError = false
+const isVoiceTest = process.argv.includes('--voice-test')
 function stopVoice() {
   if (voiceProcess) {
     try { voiceProcess.kill() } catch (error) {}
@@ -80,8 +82,12 @@ function startVoice() {
 }
 function broadcastBridge() {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('bridge:changed', bridgeStatus())
+  const payload = JSON.stringify(bridgeStatus())
+  for (const client of sseClients) {
+    try { client.write('event: queue\ndata: ' + payload + '\n\n') } catch (error) { sseClients.delete(client) }
+  }
 }
-function bridgeStatus() { return { ok: true, port: PORT, pending: queue.length, lastAck } }
+function bridgeStatus() { return { ok: true, port: PORT, pending: queue.length, lastAck, listeners: sseClients.size } }
 
 function startBridge() {
   const server = http.createServer((req, res) => {
@@ -93,6 +99,19 @@ function startBridge() {
     const url = new URL(req.url, 'http://127.0.0.1:' + PORT)
     if (req.method === 'GET' && url.pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(bridgeStatus())); return
+    }
+    if (req.method === 'GET' && url.pathname === '/events') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': '*',
+      })
+      res.write('retry: 1500\n\n')
+      res.write('event: queue\ndata: ' + JSON.stringify(bridgeStatus()) + '\n\n')
+      sseClients.add(res)
+      broadcastBridge()
+      const heartbeat = setInterval(() => { try { res.write(': ping\n\n') } catch (error) {} }, 25000)
+      req.on('close', () => { clearInterval(heartbeat); sseClients.delete(res); try { res.end() } catch (error) {} })
+      return
     }
     if (req.method === 'GET' && url.pathname === '/pending') {
       res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, port: PORT, items: queue })); return
@@ -231,6 +250,24 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
 else {
   app.on('second-instance', () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus() } })
-  app.whenReady().then(() => { startBridge(); createWindow() })
+  app.whenReady().then(() => {
+    if (isVoiceTest) {
+      const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+      const script = path.join(__dirname, 'voice-listener.ps1')
+      let captured = ''
+      const child = spawn(exe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Culture', 'zh-CN'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+      child.stdout.setEncoding('utf8')
+      child.stdout.on('data', chunk => { captured += chunk })
+      child.stderr.setEncoding('utf8')
+      child.stderr.on('data', chunk => { captured += '[stderr] ' + chunk })
+      setTimeout(() => {
+        try { child.kill() } catch (error) {}
+        fs.writeFileSync(path.join(__dirname, 'voice-test-result.txt'), captured, 'utf8')
+        app.quit()
+      }, 6000)
+      return
+    }
+    startBridge(); createWindow()
+  })
   app.on('window-all-closed', () => { app.quit() })
 }

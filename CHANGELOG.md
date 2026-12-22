@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.54.0 — 2026-12-22
+
+### 修复「提示词增强插件暂不可用」：桥接改用 SSE 实时推送
+- 根因：桌面桥接此前依赖 DSH 渲染层的 setInterval 轮询；当桌面画板在前台、DSH 被遮到后台或最小化时，Chromium 对后台计时器节流（甚至压到分钟级），桌面端优化请求等待 45 秒超时后显示「提示词增强插件暂不可用」。DSH 打开且在前台时同一请求能正常处理。
+- 桌面桥接新增 Server-Sent Events：GET http://127.0.0.1:17890/events，保留 /pending /ack /health；队列变化（新增强请求、新 intake、ack）即时推送 event: queue；25 秒心跳；/health 增加 listeners 数量。
+- DSH 画板桥接：同时打开 EventSource 监听 /events，收到事件立即拉取并处理；保留 1.6 秒轮询作为兜底；新增 window focus / visibilitychange 立即唤醒；仍支持 enhance 与 intake 两类队列项。
+- 效果：只要打开过「组织人才匹配」面板，即使 DSH 窗口在桌面画板后面或被最小化，提示词插件请求与送入匹配也能即时送达；首次使用仍需在 DSH 打开一次该面板。
+- 验证：SSE 端点返回 text/event-stream、立即推送 event: queue，/health listeners 由 0→1；桌面桥接与画板语法检查通过。实际提示词增强调用仍需 DSH 重载新 client 后做一次实机验证。
+- 其它保留：Magic 品牌 Logo（1.53.0）、动态 4–8 人团队（1.52.0）、个人创作模式（1.51.0）。
+
 ## 1.53.1 — 2026-12-22
 
 ### 修复桌面画板语音仍提示 E_ACCESSDENIED / 找不到识别器

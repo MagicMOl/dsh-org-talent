@@ -187,12 +187,14 @@ ipcMain.handle('bridge:send', (event, payload) => {
     return { ok: true, id: item.id, pending: queue.length }
   }
   if (!payload || !payload.brief || !payload.artwork) return { ok: false, error: '缺少提示词或最终成品' }
+  const batch = payload.mode !== 'personal'
   const item = {
     id: 'desk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
     title: String(payload.title || '画板创作需求').slice(0, 80),
     brief: String(payload.brief),
-    quantity: Number(payload.quantity) || 300,
-    budget: Number(payload.budget) || 180,
+    mode: batch ? 'batch' : 'personal',
+    quantity: batch ? (Number(payload.quantity) || 300) : 0,
+    budget: batch ? (Number(payload.budget) || 180) : 0,
     artwork: String(payload.artwork),
     source: 'desktop-canvas',
     createdAt: new Date().toISOString(),

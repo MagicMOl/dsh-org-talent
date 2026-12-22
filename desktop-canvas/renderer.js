@@ -32,6 +32,7 @@
     color: '#7c5cbf', brush: 10, eraser: false, generating: false, sending: false,
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
     autoBold: true,
+    purpose: 'personal',
   }
   const colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
   const steps = [
@@ -271,7 +272,8 @@
     try {
       const autoTitle = String(state.draft || state.optimized || state.prompt || '').slice(0, 48).replace(/\s+/g, ' ').trim() || '画板创作需求'
       const title = String(state.title || '').trim() || autoTitle.slice(0, 28)
-      const result = await bridge.sendIntake({ title, brief: state.optimized, quantity: Number(state.qty) || 300, budget: Number(state.budget) || 180, artwork: state.art })
+      const batch = state.purpose === 'batch'
+      const result = await bridge.sendIntake({ title, brief: state.optimized, mode: state.purpose, quantity: batch ? (Number(state.qty) || 300) : 0, budget: batch ? (Number(state.budget) || 180) : 0, artwork: state.art })
       if (!result || !result.ok) throw new Error((result && result.error) || '桥接发送失败')
       state.sentId = result.id
       setNotice('已写入桥接队列（' + result.id + '），正在打开 DSH。若 DSH 的「人才匹配」面板已打开，会自动匹配并开工；否则请打开 DSH → 组织人才匹配。')
@@ -295,6 +297,7 @@
     $('zoomLabel').textContent = Math.round(state.zoom * 100) + '%'
     $('stage').style.width = Math.round(state.zoom * 100) + '%'
     $('summaryList').innerHTML = [
+      ['创作目的', state.purpose === 'personal' ? '个人创作 · 不设生产指标' : '小批量生产 · 保留生产指标'],
       ['标题', state.title || '—'], ['画板笔迹', state.hasDrawing ? '已画' : '未画（可仅用提示词）'], ['提示词', state.optimized ? sourceLabel() : '待优化'],
       ['最终成品', state.art ? state.mode : '待生成'], ['用户确认', state.confirmed ? '已确认 ✓' : '未确认'], ['DSH 桥接', bridgeLabel().text],
     ].map(row => '<div><dt>' + row[0] + '</dt><dd>' + String(row[1]).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])) + '</dd></div>').join('')
@@ -314,7 +317,7 @@
     $('finalWrap').innerHTML = state.art ? '<img class="final-art" src="' + state.art + '" alt="最终成品">' : '<div class="empty-art">还没有最终成品，请先生成。</div>'
     $('artMode').textContent = state.mode || '—'
     $('metaTitle').textContent = state.title || '—'
-    $('metaSpec').textContent = (state.qty || '—') + ' 件 · ¥' + (state.budget || '—') + '/件'
+    $('metaSpec').textContent = state.purpose === 'personal' ? '个人创作 · 不设生产指标' : ((state.qty || '—') + ' 件 · ¥' + (state.budget || '—') + '/件')
     $('metaSource').textContent = sourceLabel()
     $('metaMode').textContent = state.mode || '—'
     $('metaPrompt').innerHTML = state.autoBold ? highlightHtml(state.optimized || state.prompt || '—') : escapeHtml(state.optimized || state.prompt || '—')
@@ -326,7 +329,17 @@
     $('sendArtWrap').innerHTML = state.art ? '<img class="final-art sm" src="' + state.art + '" alt="已确认的最终成品">' : ''
     $('sendTitle').textContent = state.title || '画板创作需求'
     $('sendPrompt').innerHTML = state.autoBold ? highlightHtml(state.optimized || state.prompt || '—') : escapeHtml(state.optimized || state.prompt || '—')
-    $('sendChips').innerHTML = ['数量 ' + (state.qty || '—') + ' 件', '预算 ¥' + (state.budget || '—') + '/件', '默认 8 人团队 · 一句话快反', '成品图作为需求参考图'].map(text => '<span>' + text + '</span>').join('')
+    const chips = state.purpose === 'personal'
+      ? ['个人创作 · 灵感实现', '不设数量 / 预算 / 交期', '成品图作为创作底稿', '默认 8 人团队 · 一句话快反']
+      : ['数量 ' + (state.qty || '—') + ' 件', '预算 ¥' + (state.budget || '—') + '/件', '默认 8 人团队 · 一句话快反', '成品图作为需求参考图']
+    $('sendChips').innerHTML = chips.map(text => '<span>' + text + '</span>').join('')
+    const personal = state.purpose === 'personal'
+    $('modePersonal').classList.toggle('active', personal)
+    $('modeBatch').classList.toggle('active', !personal)
+    $('modeHint').textContent = personal ? '不要求数量 / 预算 / 交期：为自己做一件作品，表达与开心优先。' : '保留数量 / 预算 / 交期，用于匹配适合量产的团队与工序。'
+    $('fieldsRow').classList.toggle('personal', personal)
+    $('fieldsRow').classList.toggle('batch-mode', !personal)
+    $('personalNote').classList.toggle('show', personal)
     const pillHost = $('bridgePill'); if (pillHost) pillHost.outerHTML = bridgePill()
     $('notice').textContent = state.notice || ''
     $('pinBtn').classList.toggle('pinned', state.pinned)
@@ -351,6 +364,8 @@
   $('prompt2').addEventListener('input', event => { syncPrompt(event.target.value); render() })
   for (const id of ['titleInput', 'qtyInput', 'budgetInput']) $(id).addEventListener('input', () => { readFields(); state.confirmed = false; render() })
   $('exampleBtn').addEventListener('click', () => { const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'; $('prompt1').value = demo; $('prompt2').value = demo; $('titleInput').value = '飞鸟耳机包 · 画板概念'; $('qtyInput').value = '300'; $('budgetInput').value = '180'; syncPrompt(demo); readFields(); state.step = 1; setNotice('已填入一只示例，仅作可编辑草稿；也可以清空后写任何创作想法。'); render() })
+  $('modePersonal').addEventListener('click', () => { state.purpose = 'personal'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「个人创作 · 灵感实现」：不要求数量 / 预算 / 交期等生产指标。'); render() })
+  $('modeBatch').addEventListener('click', () => { state.purpose = 'batch'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「小批量生产」：保留数量 / 预算 / 交期，用于匹配量产团队与工序。'); render() })
   $('nextBtn').addEventListener('click', () => { readFields(); const text = $('prompt1').value.trim(); if (!text) { setNotice('请先输入或说出指令。'); render(); return } state.prompt = text; state.step = 2; $('prompt2').value = text; setNotice('进入提示词优化：点击「调用提示词增强优化」，完成后自动生成最终成品。'); render(); setTimeout(() => { void optimize() }, 120) })
   $('optimizeBtn').addEventListener('click', () => { void optimize() })
   $('localExpandBtn').addEventListener('click', () => { void localExpand() })

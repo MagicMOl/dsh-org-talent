@@ -55,16 +55,25 @@
               <span class="voice-text" id="voiceText">点击语音说出指令，或直接输入文字；独立桌面版也支持在输入框按 Win+H 系统听写。</span>
             </div>
             <textarea class="textarea" id="prompt1" rows="4" placeholder="说出或写下任何你想做的东西：可以抽象、可以不完美，不限定风格、品类、配色或构图。"></textarea>
+            <div class="mode-row">
+              <span class="mode-label">创作目的</span>
+              <div class="mode-switch">
+                <button type="button" class="mode-opt active" id="modePersonal">个人创作 · 灵感实现</button>
+                <button type="button" class="mode-opt" id="modeBatch">小批量生产</button>
+              </div>
+              <span class="mode-hint" id="modeHint">不要求数量 / 预算 / 交期：为自己做一件作品，表达与开心优先。</span>
+            </div>
             <div class="row">
               <button class="btn primary" id="nextBtn">下一步 · 优化提示词</button>
               <button class="link-btn" id="exampleBtn">填入示例</button>
               <span class="source">完成一项自动进入下一项：优化提示词 → 生成成品 → 由你确认 → 送入 DSH</span>
             </div>
-            <div class="fields">
+            <div class="fields" id="fieldsRow">
               <label class="field"><span>需求标题（可留空）</span><input class="input" id="titleInput" value="" placeholder="如：飞鸟耳机包 / 青花书签"></label>
-              <label class="field"><span>数量（件，可留空）</span><input class="input" id="qtyInput" type="number" min="1" value="" placeholder="如 300"></label>
-              <label class="field"><span>预算（元/件，可留空）</span><input class="input" id="budgetInput" type="number" min="1" value="" placeholder="如 180"></label>
+              <label class="field batch-field" id="qtyField"><span>数量（件）</span><input class="input" id="qtyInput" type="number" min="1" value="" placeholder="如 500"></label>
+              <label class="field batch-field" id="budgetField"><span>预算（元/件）</span><input class="input" id="budgetInput" type="number" min="1" value="" placeholder="如 79"></label>
             </div>
+            <div class="personal-note" id="personalNote"><b>个人创作模式</b><span>已舍弃数量 / 预算 / 交期等生产指标；团队会按创意方向与制作可行性来协作，不按批量生产门槛拦截。</span></div>
           </section>
         </section>
 

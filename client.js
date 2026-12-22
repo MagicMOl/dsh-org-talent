@@ -1863,6 +1863,9 @@ function inferProjectMakerSpec(project) {
 function projectMakerSpec(project) {
   const base = inferProjectMakerSpec(project)
   const raw = project && project.makerSpec && typeof project.makerSpec === 'object' ? project.makerSpec : {}
+  if (raw.creativeMode || (project && project.creativeMode)) {
+    return { relevant: true, category: '个人创作', quantity: 1, budget: 0, deadline: '', creativeMode: true }
+  }
   const rawCategory = String(raw.category || '').trim()
   const category = rawCategory || base.category || ''
   return {
@@ -1896,19 +1899,26 @@ function projectChecklist(project) {
 
 function projectRequirementReview(project, phase = 'delivery') {
   const spec = projectMakerSpec(project)
+  const creativeMode = Boolean(spec.creativeMode)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const deadlineValid = Boolean(spec.deadline) && new Date(spec.deadline + 'T23:59:59').getTime() >= today.getTime()
   const files = Array.isArray(project && project.deliverables) ? project.deliverables : []
   const references = Array.isArray(project && project.referenceImages) ? project.referenceImages : []
   const userFiles = files.filter(file => file && file.kind !== 'generated-pdf')
-  const checks = [
-    { key: 'category', ok: Boolean(spec.relevant && spec.category && spec.category !== '其他品类'), label: '品类明确', hint: spec.relevant ? spec.category : '尚未识别为手作 / 文创项目' },
-    { key: 'quantity', ok: Number(spec.quantity) > 0, label: '数量明确', hint: spec.quantity + ' 件' },
-    { key: 'budget', ok: Number(spec.budget) > 0, label: '预算明确', hint: '¥' + spec.budget + ' / 件' },
-    { key: 'deadline', ok: deadlineValid, label: '交期明确', hint: spec.deadline || '未设置交期' },
-    { key: 'reference', ok: references.length > 0, label: '已提供参考图', hint: references.length ? references.length + ' 张参考图' : '请上传参考图（如飞鸟耳机包造型 / 配色）' },
-  ]
+  const checks = creativeMode
+    ? [
+        { key: 'creative', ok: true, label: '个人创作模式', hint: '不要求品类 / 数量 / 预算 / 交期等生产指标' },
+        { key: 'direction', ok: Boolean(project && String(project.goal || '').trim()), label: '创意方向已描述', hint: '已写下想做的内容与感觉' },
+        { key: 'reference', ok: references.length > 0, label: '已有创作底稿 / 参考', hint: references.length ? references.length + ' 张底稿 / 参考图' : '请提供画板底稿或参考图' },
+      ]
+    : [
+        { key: 'category', ok: Boolean(spec.relevant && spec.category && spec.category !== '其他品类'), label: '品类明确', hint: spec.relevant ? spec.category : '尚未识别为手作 / 文创项目' },
+        { key: 'quantity', ok: Number(spec.quantity) > 0, label: '数量明确', hint: spec.quantity + ' 件' },
+        { key: 'budget', ok: Number(spec.budget) > 0, label: '预算明确', hint: '¥' + spec.budget + ' / 件' },
+        { key: 'deadline', ok: deadlineValid, label: '交期明确', hint: spec.deadline || '未设置交期' },
+        { key: 'reference', ok: references.length > 0, label: '已提供参考图', hint: references.length ? references.length + ' 张参考图' : '请上传参考图（如飞鸟耳机包造型 / 配色）' },
+      ]
   // Deliverable files only exist after the team has worked, so they are a delivery-time gate,
   // not a precondition for starting work. Reference images, however, are needed before start.
   if (phase !== 'preflight') checks.push({ key: 'deliverable', ok: userFiles.length > 0, label: '已准备交付文件', hint: userFiles.length ? userFiles.length + ' 个交付文件' : '请上传方案 / 规格 / 参考稿等交付文件' })
@@ -4903,9 +4913,10 @@ const SEED = [
       const [canvasStep, setCanvasStep] = useState(1)
       const [canvasConfirmed, setCanvasConfirmed] = useState(false)
       const [canvasAutoBold, setCanvasAutoBold] = useState(true)
-      const [canvasTitle, setCanvasTitle] = useState('飞鸟耳机包 · 画板概念')
-      const [canvasQuantity, setCanvasQuantity] = useState('300')
-      const [canvasBudget, setCanvasBudget] = useState('180')
+      const [canvasMode, setCanvasMode] = useState('personal')
+      const [canvasTitle, setCanvasTitle] = useState('')
+      const [canvasQuantity, setCanvasQuantity] = useState('')
+      const [canvasBudget, setCanvasBudget] = useState('')
       const canvasRef = useRef(null)
       const canvasPointerRef = useRef(null)
       const canvasHistoryRef = useRef([])
@@ -7984,14 +7995,14 @@ const SEED = [
             ? h('div', { className: 'ot-ref-box' },
               h('div', { className: 'ot-deliver-files-head' },
                 h('div', null,
-                  h('b', null, '参考图（需求审核必填）'),
+                  h('b', null, spec.creativeMode ? '创作底稿 / 参考图（个人创作）' : '参考图（需求审核必填）'),
                   h('span', null, editable ? '最多 3 张 · 图片自动压缩 · 用于评审与一页 PDF 清单' : '已随交付包锁定')),
                 editable ? h('input', { type: 'file', accept: 'image/*', multiple: true, onChange: event => handleProjectReferenceImages(project.id, event) }) : null),
               references.length
                 ? h('div', { className: 'ot-ref-list' }, references.map((file, index) => h('div', { key: file.id, className: 'ot-ref-thumb' },
                   h('img', { src: file.dataUrl, alt: file.name }),
                   editable ? h('button', { type: 'button', className: 'ot-deliver-file-remove', 'aria-label': '移除参考图 ' + file.name, onClick: () => removeProjectReferenceImage(project.id, file.id) }, '×') : null)))
-                : h('span', { className: 'ot-deliver-files-empty' }, '还没有参考图。请上传飞鸟耳机包参考图（造型 / 配色 / 细节），避免前期评审与打样方向不清。'),
+                : h('span', { className: 'ot-deliver-files-empty' }, spec.creativeMode ? '还没有创作底稿。可上传草图或参考图，帮助团队理解你的想法；个人创作不要求批量参数。' : '还没有参考图。请上传飞鸟耳机包参考图（造型 / 配色 / 细节），避免前期评审与打样方向不清。'),
               h('div', { className: 'ot-review-chips' }, review.checks.map(check => h('span', {
                 key: check.key, className: 'ot-review-chip', 'data-ok': check.ok ? 'yes' : 'no', title: check.hint,
               }, (check.ok ? '✓ ' : '! ') + check.label))),
@@ -8000,18 +8011,22 @@ const SEED = [
                 : h('p', { className: 'ot-review-warn' }, '需求审核未通过：' + review.missing.map(item => item.label + '（' + item.hint + '）').join('；')))
             : null,
           spec.relevant
-            ? h('div', { className: 'ot-maker-spec' },
-              h('div', { className: 'ot-maker-spec-title' }, '手作需求参数', h('span', null, '用于接单适配，可修改；完成清单后自动推荐创作者')),
-              h('div', { className: 'ot-maker-spec-grid' },
-                specField('品类', h('select', {
-                  className: 'ot-select', value: spec.category, disabled: !editable,
-                  onChange: event => updateProjectMakerSpec(project.id, { category: event.target.value }),
-                }, categoryOptions.map(value => h('option', { key: value, value }, value)))),
-                specField('数量（件）', h('input', { className: 'ot-input', type: 'number', min: 1, max: 9999, value: spec.quantity, disabled: !editable, onChange: event => updateProjectMakerSpec(project.id, { quantity: clamp(Number(event.target.value) || 1, 1, 9999) }) })),
-                specField('预算（元/件）', h('input', { className: 'ot-input', type: 'number', min: 1, max: 999999, value: spec.budget, disabled: !editable, onChange: event => updateProjectMakerSpec(project.id, { budget: clamp(Number(event.target.value) || 1, 1, 999999) }) })),
-                specField('期望交期', h('input', { className: 'ot-input', type: 'date', value: spec.deadline, disabled: !editable, onChange: event => updateProjectMakerSpec(project.id, { deadline: event.target.value }) }))))
+            ? (spec.creativeMode
+              ? h('div', { className: 'ot-maker-spec ot-maker-spec-creative' },
+                h('div', { className: 'ot-maker-spec-title' }, '个人创作 · 灵感实现', h('span', null, '不要求数量 / 预算 / 交期等生产指标')),
+                h('p', { className: 'ot-deliver-hint' }, '这个项目以创意表达与作品完成为先：团队会围绕想法、视觉与制作可行性协作，不按批量生产门槛拦截。'))
+              : h('div', { className: 'ot-maker-spec' },
+                h('div', { className: 'ot-maker-spec-title' }, '手作需求参数', h('span', null, '用于接单适配，可修改；完成清单后自动推荐创作者')),
+                h('div', { className: 'ot-maker-spec-grid' },
+                  specField('品类', h('select', {
+                    className: 'ot-select', value: spec.category, disabled: !editable,
+                    onChange: event => updateProjectMakerSpec(project.id, { category: event.target.value }),
+                  }, categoryOptions.map(value => h('option', { key: value, value }, value)))),
+                  specField('数量（件）', h('input', { className: 'ot-input', type: 'number', min: 1, max: 9999, value: spec.quantity, disabled: !editable, onChange: event => updateProjectMakerSpec(project.id, { quantity: clamp(Number(event.target.value) || 1, 1, 9999) }) })),
+                  specField('预算（元/件）', h('input', { className: 'ot-input', type: 'number', min: 1, max: 999999, value: spec.budget, disabled: !editable, onChange: event => updateProjectMakerSpec(project.id, { budget: clamp(Number(event.target.value) || 1, 1, 999999) }) })),
+                  specField('期望交期', h('input', { className: 'ot-input', type: 'date', value: spec.deadline, disabled: !editable, onChange: event => updateProjectMakerSpec(project.id, { deadline: event.target.value }) })))))
             : h('p', { className: 'ot-deliver-noncraft' }, '当前项目不属于手作 / 文创 / 陶瓷品类，暂不进入创作者适配。'),
-          spec.relevant
+          spec.relevant && !spec.creativeMode
             ? h('div', { className: 'ot-maker-match-strip' },
               h('span', { className: 'ot-maker-fitline-label' }, '开前接单适配'),
               matches.map(row => h('span', {
@@ -10359,26 +10374,36 @@ const SEED = [
         const source = intake && typeof intake === 'object' ? intake : {}
         const brief = String(source.brief || canvasOptimized || '').trim()
         if (!brief) { setCanvasNotice('缺少提示词，无法送入人才匹配。'); return false }
+        const creativeMode = source.mode === 'personal'
         setCanvasSending(true)
         try {
           let artwork = String(source.artwork || canvasArtwork || '')
           if (!artwork) artwork = await generateCanvasArt(false)
           if (!artwork) throw new Error('请先生成一张概念作品')
-          const title = String(source.title || canvasTitle || '').trim().slice(0, 60) || '画板创作需求'
-          const quantity = clamp(Number(source.quantity) || Number(canvasQuantity) || 300, 1, 99999)
-          const budget = clamp(Number(source.budget) || Number(canvasBudget) || 180, 1, 999999)
+          const rawTitle = String(source.title || canvasTitle || '').trim().slice(0, 60)
+          const title = rawTitle || (creativeMode ? '我的创意作品' : '画板创作需求')
+          const quantity = creativeMode ? 0 : clamp(Number(source.quantity) || Number(canvasQuantity) || 300, 1, 99999)
+          const budget = creativeMode ? 0 : clamp(Number(source.budget) || Number(canvasBudget) || 180, 1, 999999)
           const deadlineDate = new Date()
           deadlineDate.setDate(deadlineDate.getDate() + 30)
-          const deadline = deadlineDate.toISOString().slice(0, 10)
+          const deadline = creativeMode ? '' : deadlineDate.toISOString().slice(0, 10)
           const words = title + ' ' + brief
-          const skills = [
-            { name: '文创设计', min: 4, weight: 3 },
-            { name: '视觉设计', min: 3, weight: 2 },
-            { name: '商品企划', min: 3, weight: 2 },
-            { name: '供应链对接', min: 3, weight: 3 },
-            { name: '项目管理', min: 3, weight: 1 },
-            { name: '需求分析', min: 3, weight: 2 },
-          ]
+          const skills = creativeMode
+            ? [
+                { name: '文创设计', min: 4, weight: 3 },
+                { name: '视觉设计', min: 4, weight: 3 },
+                { name: '需求分析', min: 3, weight: 2 },
+                { name: '项目管理', min: 3, weight: 1 },
+                { name: '商品企划', min: 3, weight: 1 },
+              ]
+            : [
+                { name: '文创设计', min: 4, weight: 3 },
+                { name: '视觉设计', min: 3, weight: 2 },
+                { name: '商品企划', min: 3, weight: 2 },
+                { name: '供应链对接', min: 3, weight: 3 },
+                { name: '项目管理', min: 3, weight: 1 },
+                { name: '需求分析', min: 3, weight: 2 },
+              ]
           if (/React|前端|网页|APP|应用|小程序/i.test(words)) skills.push({ name: '原型', min: 3, weight: 2 })
           if (/数据分析|报表|指标|增长/.test(words)) skills.push({ name: '数据分析', min: 3, weight: 2 })
           let workingPlan = { ...plan, name: title, goal: brief, workflow: 'fast', size: 8, maxPerTeam: 4, stage: 'auto', skills }
@@ -10427,17 +10452,23 @@ const SEED = [
             referenceImages: [refFile],
             deliverables: [],
             creatorHandoff: null,
+            creativeMode,
+            mode: creativeMode ? 'personal' : 'batch',
           }
           const inferredSpec = inferProjectMakerSpec(project)
-          let category = inferredSpec.category || '其他品类'
-          if (/耳机包/.test(words) && /挂件/.test(words) && /卡片|标签卡/.test(words)) category = '耳机包 + 挂件 + 卡片'
-          else if (/耳机包/.test(words)) category = '耳机包'
-          else if (/挂件|滴胶/.test(words)) category = '滴胶亚克力挂件'
-          else if (/卡片|标签卡/.test(words)) category = '卡片 / 标签卡'
-          project.makerSpec = { ...inferredSpec, relevant: inferredSpec.relevant || /文创|手作|定制|耳机包|挂件|卡片/.test(words), category, quantity, budget, deadline }
+          if (creativeMode) {
+            project.makerSpec = { relevant: true, category: '个人创作', quantity: 1, budget: 0, deadline: '', creativeMode: true }
+          } else {
+            let category = inferredSpec.category || '其他品类'
+            if (/耳机包/.test(words) && /挂件/.test(words) && /卡片|标签卡/.test(words)) category = '耳机包 + 挂件 + 卡片'
+            else if (/耳机包/.test(words)) category = '耳机包'
+            else if (/挂件|滴胶/.test(words)) category = '滴胶亚克力挂件'
+            else if (/卡片|标签卡/.test(words)) category = '卡片 / 标签卡'
+            project.makerSpec = { ...inferredSpec, relevant: inferredSpec.relevant || /文创|手作|定制|耳机包|挂件|卡片/.test(words), category, quantity, budget, deadline }
+          }
           const review = projectRequirementReview(project, 'preflight')
           const best = projectBestCreator(project)
-          const autoStart = Boolean(review.ok && best && best.fit.level === 'strong')
+          const autoStart = Boolean(review.ok && (creativeMode || (best && best.fit.level === 'strong')))
           let tasks = []
           if (autoStart) {
             tasks = buildWorkspaceTasks(project)
@@ -10466,12 +10497,16 @@ const SEED = [
           setProjectProgressId(projectId)
           if (autoStart) {
             setTab('workspace')
-            setCanvasNotice('已送入需求池与人才匹配：' + title + ' · 团队 ' + top.team.length + ' 人 / ' + computed.results[0].score + ' 分 · 已一键开工并进入工作区。')
+            setCanvasNotice(creativeMode
+              ? '已送入需求池与人才匹配（个人创作 · 灵感实现）：' + title + ' · 团队 ' + top.team.length + ' 人 · 不设数量 / 预算 / 交期指标，已一键开工并进入工作区。'
+              : '已送入需求池与人才匹配：' + title + ' · 团队 ' + top.team.length + ' 人 / ' + computed.results[0].score + ' 分 · 已一键开工并进入工作区。')
             setNote('画板需求已送入人才匹配并开工：' + project.name)
           } else {
             setPreflightProjectId(projectId)
             setTab('project')
-            setCanvasNotice('已送入需求池与人才匹配，但需求审核（' + review.done + '/' + review.total + '）或接单适配（' + (best ? best.fit.score : 0) + ' 分）仍需补齐；已打开开前接单适配。')
+            setCanvasNotice(creativeMode
+              ? '已送入需求池与人才匹配（个人创作），但需求审核（' + review.done + '/' + review.total + '）仍需补齐；已打开预检。'
+              : '已送入需求池与人才匹配，但需求审核（' + review.done + '/' + review.total + '）或接单适配（' + (best ? best.fit.score : 0) + ' 分）仍需补齐；已打开开前接单适配。')
           }          return true
         } catch (error) {
           setCanvasNotice('送入人才匹配失败：' + ((error && error.message) || '未知错误'))
@@ -10487,13 +10522,13 @@ const SEED = [
           setCanvasStep(3)
           return
         }
-        await applyCanvasIntake({ title: canvasTitle, brief, quantity: canvasQuantity, budget: canvasBudget, artwork: canvasArtwork })
+        await applyCanvasIntake({ title: canvasTitle, brief, mode: canvasMode, quantity: canvasMode === 'batch' ? canvasQuantity : 0, budget: canvasMode === 'batch' ? canvasBudget : 0, artwork: canvasArtwork })
       }
 
       // Standalone desktop board bridge: the Electron window exposes a localhost queue on :17890.
       // The DSH tab polls it, runs the same matching + start pipeline, and acks the item.
       useEffect(() => {
-        if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return undefined
+        if (typeof window === 'undefined' || typeof fetch !== 'function') return undefined
         let stopped = false
         let polling = false
         const endpoint = 'http://127.0.0.1:17890'
@@ -10548,16 +10583,27 @@ const SEED = [
       ]
       const canvasPromptFields = step => h('textarea', {
         className: 'ot-textarea ot-canvas-prompt', rows: 4, value: canvasPrompt,
-        placeholder: '例如：我想要一个飞鸟造型的耳机包，紫色棉麻、图案刺绣、小嘴巴、紫色大圆扣，300 套起，全包。',
+        placeholder: '说出你真正想做的东西：可以是一份给自己的礼物、一个脑洞、一件作品；不限定风格、品类、配色或构图。',
         onChange: event => {
           setCanvasPrompt(event.target.value); setCanvasOptimized(''); setCanvasOptimizeSource('')
           setCanvasConfirmed(false); setCanvasArtwork(''); setCanvasArtworkMode('')
         },
       })
-      const canvasSettingsRow = h('div', { className: 'ot-canvas-fields' },
-        h('label', { className: 'ot-canvas-field' }, h('span', null, '需求标题'), h('input', { className: 'ot-input', value: canvasTitle, onChange: event => { setCanvasTitle(event.target.value); setCanvasConfirmed(false) } })),
-        h('label', { className: 'ot-canvas-field' }, h('span', null, '数量（件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasQuantity, onChange: event => { setCanvasQuantity(event.target.value); setCanvasConfirmed(false) } })),
-        h('label', { className: 'ot-canvas-field' }, h('span', null, '预算（元/件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasBudget, onChange: event => { setCanvasBudget(event.target.value); setCanvasConfirmed(false) } })))
+const canvasSettingsRow = h('div', { className: 'ot-canvas-settings' },
+  h('div', { className: 'ot-canvas-mode-row' },
+    h('span', { className: 'ot-canvas-mode-label' }, '创作目的'),
+    h('div', { className: 'ot-canvas-mode-switch' },
+      h('button', { type: 'button', className: 'ot-canvas-mode-opt' + (canvasMode === 'personal' ? ' ot-canvas-mode-opt-on' : ''), onClick: () => { setCanvasMode('personal'); setCanvasConfirmed(false) } }, '个人创作 · 灵感实现'),
+      h('button', { type: 'button', className: 'ot-canvas-mode-opt' + (canvasMode === 'batch' ? ' ot-canvas-mode-opt-on' : ''), onClick: () => { setCanvasMode('batch'); setCanvasConfirmed(false) } }, '小批量生产')),
+    h('span', { className: 'ot-canvas-mode-note' }, canvasMode === 'personal' ? '不要求数量 / 预算 / 交期：为自己做一件作品，表达与开心优先。' : '保留数量 / 预算 / 交期，用于匹配适合量产的团队与工序。')),
+  h('div', { className: 'ot-canvas-fields' + (canvasMode === 'personal' ? ' ot-canvas-fields-personal' : '') },
+    h('label', { className: 'ot-canvas-field' }, h('span', null, '需求标题（可留空）'), h('input', { className: 'ot-input', placeholder: '如：月潮鲸歌 · 磁吸手机壳', value: canvasTitle, onChange: event => { setCanvasTitle(event.target.value); setCanvasConfirmed(false) } })),
+    canvasMode === 'batch'
+      ? h('label', { className: 'ot-canvas-field' }, h('span', null, '数量（件）'), h('input', { className: 'ot-input', type: 'number', min: 1, placeholder: '如 500', value: canvasQuantity, onChange: event => { setCanvasQuantity(event.target.value); setCanvasConfirmed(false) } }))
+      : null,
+    canvasMode === 'batch'
+      ? h('label', { className: 'ot-canvas-field' }, h('span', null, '预算（元/件）'), h('input', { className: 'ot-input', type: 'number', min: 1, placeholder: '如 79', value: canvasBudget, onChange: event => { setCanvasBudget(event.target.value); setCanvasConfirmed(false) } }))
+      : h('div', { className: 'ot-canvas-personal-note' }, h('b', null, '个人创作模式'), h('span', null, '已舍弃数量 / 预算 / 交期等生产指标；团队会按创意方向与制作可行性来协作，不按批量生产门槛拦截。'))))
       const canvasView = h('div', { className: 'ot-pane ot-canvas-page ot-canvas-wizard-page' },
         h('div', { className: 'ot-page-head ot-canvas-wizard-head' },
           h('div', null,
@@ -10633,7 +10679,7 @@ const SEED = [
                 : h('div', { className: 'ot-canvas-art-empty' }, h('b', null, '还没有最终成品'), h('span', null, '请先生成；生成后会自动进入本步。')),
               h('div', { className: 'ot-canvas-final-meta' },
                 h('div', null, h('span', null, '需求标题'), h('b', null, canvasTitle || '未命名')),
-                h('div', null, h('span', null, '数量 / 预算'), h('b', null, (canvasQuantity || '—') + ' 件 · ¥' + (canvasBudget || '—') + '/件')),
+                h('div', null, h('span', null, canvasMode === 'personal' ? '创作目的' : '数量 / 预算'), h('b', null, canvasMode === 'personal' ? '个人创作 · 灵感实现（不设生产指标）' : ((canvasQuantity || '—') + ' 件 · ¥' + (canvasBudget || '—') + '/件'))),
                 h('div', null, h('span', null, '优化来源'), h('b', null, canvasOptimizeSource || '未优化')),
                 h('div', null, h('span', null, '创作依据'), h('b', null, canvasArtworkMode || '—'))),
               h('details', { className: 'ot-canvas-prompt-details' },
@@ -10657,12 +10703,12 @@ const SEED = [
                 h('b', null, canvasTitle || '画板创作需求'),
                 h('p', null, canvasOptimized || canvasPrompt),
                 h('div', { className: 'ot-canvas-send-chips' },
-                  h('span', null, '数量 ' + (canvasQuantity || '—') + ' 件'),
-                  h('span', null, '预算 ¥' + (canvasBudget || '—') + '/件'),
+                h('span', null, canvasMode === 'personal' ? '个人创作 · 不设数量 / 预算 / 交期' : '数量 ' + (canvasQuantity || '—') + ' 件'),
+                canvasMode === 'personal' ? null : h('span', null, '预算 ¥' + (canvasBudget || '—') + '/件'),
                   h('span', null, '默认 8 人团队 · 一句话快反'),
                   h('span', null, '成品图作为需求参考图'))),
               h('div', { className: 'ot-canvas-intake' },
-                h('div', { className: 'ot-canvas-intake-copy' }, h('b', null, '将写入需求池 + 当前需求，自动匹配并开工'), h('p', null, '接单适配 ≥80 分且开工前需求审核通过 → 直接进入工作区；否则打开预检供补齐。')),
+                h('div', { className: 'ot-canvas-intake-copy' }, h('b', null, canvasMode === 'personal' ? '将写入需求池 + 当前需求，按个人创作直接匹配并开工' : '将写入需求池 + 当前需求，自动匹配并开工'), h('p', null, canvasMode === 'personal' ? '个人创作模式不要求品类 / 数量 / 预算 / 交期等生产指标；作品底稿与创意方向通过后即立项开工（按创意团队匹配）。' : '接单适配 ≥80 分且开工前需求审核通过 → 直接进入工作区；否则打开预检供补齐。')),
                 h(Btn, { tone: 'primary', icon: 'target', disabled: canvasSending || canvasGenerating, onClick: () => void sendCanvasToTalent() }, canvasSending ? '正在匹配并开工…' : '确认无误 · 送入人才匹配并开工')),
               h('div', { className: 'ot-canvas-actions' },
                 h(Btn, { small: true, onClick: () => setCanvasStep(3) }, '返回成品确认'),
@@ -12814,6 +12860,23 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-canvas-page .ot-canvas-swatch{box-shadow:inset 0 0 0 1px #bfd6f5}
 .ot-canvas-page .ot-canvas-swatch-active{border-color:#1d4ed8;box-shadow:0 0 0 2px rgba(37,99,235,.2)}
 @media (max-width:760px){.ot-canvas-page{padding:16px 14px 22px;border-radius:14px}}
+
+/* personal creation mode: no production metrics required */
+.ot-canvas-settings{display:flex;flex-direction:column;gap:6px}
+.ot-canvas-mode-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1px dashed #bfd6f5;border-radius:10px;background:#f8fbff}
+.ot-canvas-mode-label{font-size:9.5px;font-weight:800;color:#425c7c}
+.ot-canvas-mode-switch{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:#e8f1ff}
+.ot-canvas-mode-opt{border:1px solid transparent;background:transparent;color:#48658a;font-size:9.5px;font-weight:600;padding:4px 9px;border-radius:6px;cursor:pointer}
+.ot-canvas-mode-opt:hover{color:#1d4ed8}
+.ot-canvas-mode-opt-on{background:#fff;color:#1d4ed8;border-color:#93c5fd;box-shadow:0 1px 4px rgba(37,99,235,.12);font-weight:800}
+.ot-canvas-mode-note{font-size:8.5px;line-height:1.55;color:#6f84a0;flex:1;min-width:160px}
+.ot-canvas-fields-personal{grid-template-columns:1fr}
+.ot-canvas-personal-note{display:flex;flex-direction:column;gap:2px;border:1px solid #d3e3fa;border-radius:8px;background:#f1f7ff;padding:6px 8px}
+.ot-canvas-personal-note b{font-size:9.5px;color:#1d4ed8;font-weight:800}
+.ot-canvas-personal-note span{font-size:8.5px;line-height:1.55;color:#5f7693}
+.ot-maker-spec-creative{border-color:#c9dcf5;background:#f5f9ff}
+.ot-maker-spec-creative .ot-maker-spec-title{color:#1d4ed8}
+.ot-maker-spec-creative .ot-deliver-hint{margin:5px 0 0;line-height:1.65;white-space:normal}
 `
 
     /* ------------------------------------------------------------------ apply */

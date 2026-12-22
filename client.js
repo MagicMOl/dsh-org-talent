@@ -4874,6 +4874,9 @@ const SEED = [
       const [canvasArtworkMode, setCanvasArtworkMode] = useState('')
       const [canvasGenerating, setCanvasGenerating] = useState(false)
       const [canvasSending, setCanvasSending] = useState(false)
+      const [canvasZoom, setCanvasZoom] = useState(1)
+      const [canvasStep, setCanvasStep] = useState(1)
+      const [canvasConfirmed, setCanvasConfirmed] = useState(false)
       const [canvasTitle, setCanvasTitle] = useState('飞鸟耳机包 · 画板概念')
       const [canvasQuantity, setCanvasQuantity] = useState('300')
       const [canvasBudget, setCanvasBudget] = useState('180')
@@ -10264,25 +10267,31 @@ const SEED = [
           setCanvasOptimized(text)
           setCanvasPrompt(text)
           setCanvasOptimizeSource('提示词增强插件' + (payload.ruleSet ? ' · ' + payload.ruleSet : '') + (payload.kind === 'unchanged' ? ' · 原稿已清晰' : ''))
-          setCanvasNotice('已调用提示词增强插件完成优化；可继续修改，然后生成概念作品或直接送入人才匹配。')
+          setCanvasConfirmed(false)
+          setCanvasNotice('提示词优化完成，自动进入下一步并生成最终成品…')
+          await generateCanvasArt(false, text)
         } catch (error) {
           const fallback = enhanceBoardPromptLocally(draft)
           setCanvasOptimized(fallback)
           setCanvasPrompt(fallback)
           setCanvasOptimizeSource('内置六要素规则（未连接提示词增强接口）')
-          setCanvasNotice('未连接提示词增强接口（' + ((error && error.message) || '不可用') + '），已用内置规则补齐。DSH 中启用「提示词增强」插件时会直接调用其 /api/prompt-enhance。')
+          setCanvasConfirmed(false)
+          setCanvasNotice('未连接提示词增强接口（' + ((error && error.message) || '不可用') + '），已用内置规则补齐并自动生成最终成品。DSH 中启用「提示词增强」插件时会直接调用其 /api/prompt-enhance。')
+          await generateCanvasArt(false, fallback)
         } finally { setCanvasOptimizing(false) }
       }
-      const generateCanvasArt = async promptOnly => {
-        const source = (canvasOptimized || canvasPrompt || '').trim()
+      const generateCanvasArt = async (promptOnly, sourceOverride) => {
+        const source = String(sourceOverride || canvasOptimized || canvasPrompt || '').trim()
         if (!source) { setCanvasNotice('请先输入指令或优化提示词，再生成概念作品。'); return '' }
         setCanvasGenerating(true)
+        setCanvasConfirmed(false)
         try {
           const sketch = promptOnly ? '' : (canvasHasDrawing && canvasRef.current ? canvasRef.current.toDataURL('image/png') : '')
           const art = await buildBoardArtwork(source, sketch, promptOnly || !sketch)
           setCanvasArtwork(art)
           setCanvasArtworkMode(promptOnly ? '仅提示词' : sketch ? '画板笔迹 + 提示词' : '仅提示词')
-          setCanvasNotice('已生成概念作品（' + (promptOnly ? '仅提示词' : sketch ? '画板笔迹 + 提示词' : '仅提示词') + '）。本机程序化创作，不读取、不复制需求直达创作者的任何产品图；允许不完美 / 抽象。')
+          setCanvasStep(3)
+          setCanvasNotice('最终成品已生成（' + (promptOnly ? '仅提示词' : sketch ? '画板笔迹 + 提示词' : '仅提示词') + '），请查看并确认后，再进入人才匹配。本机程序化创作，不使用创作者产品图。')
           return art
         } catch (error) {
           setCanvasNotice('概念作品生成失败：' + ((error && error.message) || '未知错误'))
@@ -10298,10 +10307,28 @@ const SEED = [
         link.click()
         link.remove()
       }
+      const confirmCanvasArtwork = () => {
+        if (!canvasArtwork) { setCanvasNotice('还没有最终成品，请先生成。'); setCanvasStep(2); return }
+        if (!canvasOptimized) { setCanvasNotice('请先完成提示词优化。'); setCanvasStep(1); return }
+        setCanvasConfirmed(true)
+        setCanvasStep(4)
+        setCanvasNotice('最终成品已由你确认。下一步：送入人才匹配并开工。')
+      }
+      const goCanvasStep = step => {
+        if (step === 2 && !canvasPrompt.trim()) { setCanvasNotice('请先输入或画板 / 语音输入指令。'); return }
+        if (step === 3 && !canvasOptimized) { setCanvasNotice('请先完成提示词优化。'); setCanvasStep(2); return }
+        if (step === 4 && (!canvasConfirmed || !canvasArtwork)) { setCanvasNotice('请先查看最终成品并点击「确认成品」。'); setCanvasStep(3); return }
+        setCanvasStep(step)
+      }
       const sendCanvasToTalent = async () => {
         if (canvasSending) return
         const brief = (canvasOptimized || '').trim()
         if (!brief) { setCanvasNotice('请先点「调用提示词插件优化」，确认优化后的提示词，再送入人才匹配。'); return }
+        if (!canvasConfirmed || !canvasArtwork) {
+          setCanvasNotice('请先查看最终成品并点击「确认成品」，确认后才可进入人才匹配。')
+          setCanvasStep(3)
+          return
+        }
         setCanvasSending(true)
         try {
           let artwork = canvasArtwork
@@ -10422,73 +10449,151 @@ const SEED = [
       }
 
       const canvasColors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
-      const canvasView = h('div', { className: 'ot-pane ot-canvas-page' },
-        h('div', { className: 'ot-page-head' },
+      const canvasSteps = [
+        { n: 1, label: '画板与指令', hint: '画一画 / 说出想法' },
+        { n: 2, label: '提示词优化', hint: '调用提示词增强插件' },
+        { n: 3, label: '成品确认', hint: '查看最终成品并确认' },
+        { n: 4, label: '送入匹配并开工', hint: '需求池 + 人才匹配 + 开工' },
+      ]
+      const canvasPromptFields = step => h('textarea', {
+        className: 'ot-textarea ot-canvas-prompt', rows: 4, value: canvasPrompt,
+        placeholder: '例如：我想要一个飞鸟造型的耳机包，紫色棉麻、图案刺绣、小嘴巴、紫色大圆扣，300 套起，全包。',
+        onChange: event => {
+          setCanvasPrompt(event.target.value); setCanvasOptimized(''); setCanvasOptimizeSource('')
+          setCanvasConfirmed(false); setCanvasArtwork(''); setCanvasArtworkMode('')
+        },
+      })
+      const canvasSettingsRow = h('div', { className: 'ot-canvas-fields' },
+        h('label', { className: 'ot-canvas-field' }, h('span', null, '需求标题'), h('input', { className: 'ot-input', value: canvasTitle, onChange: event => { setCanvasTitle(event.target.value); setCanvasConfirmed(false) } })),
+        h('label', { className: 'ot-canvas-field' }, h('span', null, '数量（件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasQuantity, onChange: event => { setCanvasQuantity(event.target.value); setCanvasConfirmed(false) } })),
+        h('label', { className: 'ot-canvas-field' }, h('span', null, '预算（元/件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasBudget, onChange: event => { setCanvasBudget(event.target.value); setCanvasConfirmed(false) } })))
+      const canvasView = h('div', { className: 'ot-pane ot-canvas-page ot-canvas-wizard-page' },
+        h('div', { className: 'ot-page-head ot-canvas-wizard-head' },
           h('div', null,
-            h('div', { className: 'ot-page-kicker' }, 'CREATION BOARD · 画板 → 语音 / 提示词 → 概念作品 → 匹配开工'),
+            h('div', { className: 'ot-page-kicker' }, 'CREATION BOARD · 画板 → 提示词优化 → 成品确认 → 匹配开工'),
             h('h2', { className: 'ot-page-title' }, '桌面画板'),
-            h('p', { className: 'ot-page-sub' }, '在画板上画出想法，或用语音 / 文字说出指令，调用提示词增强插件优化后，一键把需求送进人才匹配并开工。允许不完美、允许抽象，但不抓取需求直达创作者的产品图。'))),
-        h('div', { className: 'ot-canvas-grid' },
-          h('section', { className: 'ot-canvas-card ot-canvas-board-card' },
-            h('div', { className: 'ot-canvas-card-head' },
-              h('div', null, h('b', null, '01 · 画板'), h('span', null, '鼠标 / 触控笔直接画；也可以只输入文字')),
-              h('div', { className: 'ot-canvas-tools' },
-                h('div', { className: 'ot-canvas-swatches' }, canvasColors.map(color => h('button', {
-                  key: color, type: 'button', 'aria-label': '画笔颜色 ' + color,
-                  className: 'ot-canvas-swatch' + (!canvasEraser && canvasBrushColor === color ? ' ot-canvas-swatch-active' : ''),
-                  style: { background: color }, onClick: () => { setCanvasBrushColor(color); setCanvasEraser(false) },
-                }))),
-                h('label', { className: 'ot-canvas-size' }, '笔刷 ', h('input', { type: 'range', min: 2, max: 36, value: canvasBrushSize, onChange: event => setCanvasBrushSize(Number(event.target.value)) })),
-                h(Btn, { small: true, onClick: () => setCanvasEraser(previous => !previous), tone: canvasEraser ? 'primary' : undefined }, canvasEraser ? '橡皮中' : '橡皮'),
-                h(Btn, { small: true, onClick: canvasUndo }, '撤销'),
-                h(Btn, { small: true, onClick: canvasClear }, '清空'))),
-            h('canvas', {
-              ref: canvasRef, width: 900, height: 560, className: 'ot-draw-canvas',
-              'aria-label': '创作画板', onPointerDown: canvasStartDraw, onPointerMove: canvasMoveDraw,
-              onPointerUp: canvasEndDraw, onPointerCancel: canvasEndDraw, onPointerLeave: canvasEndDraw,
-            }),
-            h('p', { className: 'ot-canvas-hint' }, '画板笔迹只作为你自己的“概念作品”底稿；不会读取、下载或拼贴「需求直达」里任何创作者的产品图片。'),
-            h('div', { className: 'ot-canvas-voice-row' },
-              h(Btn, { small: true, tone: canvasVoiceListening ? 'primary' : undefined, icon: 'sparkle', onClick: startCanvasVoice }, canvasVoiceListening ? '停止语音' : '语音指令'),
-              h('span', { className: 'ot-canvas-voice' }, canvasVoice || '点击语音说出指令，或直接输入文字；也可以用 Win+H 系统听写。')),
-            h('textarea', {
-              className: 'ot-textarea ot-canvas-prompt', rows: 4, value: canvasPrompt,
-              placeholder: '例如：我想要一个飞鸟造型的耳机包，紫色棉麻、图案刺绣、小嘴巴、紫色大圆扣，300 套起，全包。',
-              onChange: event => { setCanvasPrompt(event.target.value); setCanvasOptimized(''); setCanvasOptimizeSource('') },
-            }),
-            h('div', { className: 'ot-canvas-actions' },
-              h(Btn, { tone: 'primary', icon: 'sparkle', disabled: canvasOptimizing, onClick: () => void optimizeCanvasPrompt() }, canvasOptimizing ? '提示词插件优化中…' : '调用提示词插件优化'),
-              h('button', { type: 'button', className: 'ot-link-btn', onClick: () => { setCanvasPrompt('我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'); setCanvasOptimized(''); setCanvasOptimizeSource('') } }, '填入示例'),
-              h('span', { className: 'ot-canvas-source' }, canvasOptimizeSource || '优化后的提示词会替换输入框，可继续编辑')),
-            h('div', { className: 'ot-canvas-fields' },
-              h('label', { className: 'ot-canvas-field' }, h('span', null, '需求标题'), h('input', { className: 'ot-input', value: canvasTitle, onChange: event => setCanvasTitle(event.target.value) })),
-              h('label', { className: 'ot-canvas-field' }, h('span', null, '数量（件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasQuantity, onChange: event => setCanvasQuantity(event.target.value) })),
-              h('label', { className: 'ot-canvas-field' }, h('span', null, '预算（元/件）'), h('input', { className: 'ot-input', type: 'number', min: 1, value: canvasBudget, onChange: event => setCanvasBudget(event.target.value) })))),
-          h('section', { className: 'ot-canvas-card ot-canvas-art-card' },
-            h('div', { className: 'ot-canvas-card-head' },
-              h('div', null, h('b', null, '02 · 概念作品'), h('span', null, '依据画板笔迹或提示词，本机程序化生成')),
-              canvasArtworkMode ? h('span', { className: 'ot-canvas-mode' }, canvasArtworkMode) : null),
-            canvasArtwork
-              ? h('img', { className: 'ot-canvas-art', src: canvasArtwork, alt: '概念作品预览' })
-              : h('div', { className: 'ot-canvas-art-empty' },
-                h('b', null, '还没有概念作品'),
-                h('span', null, '可以先用画笔画几笔，或输入提示词后直接生成。作品可以抽象、可以不完美。')),
-            h('div', { className: 'ot-canvas-actions' },
-              h(Btn, { small: true, icon: 'target', disabled: canvasGenerating, onClick: () => void generateCanvasArt(false) }, canvasGenerating ? '生成中…' : '依据草图 + 提示词生成'),
-              h(Btn, { small: true, icon: 'sparkle', disabled: canvasGenerating, onClick: () => void generateCanvasArt(true) }, '仅用提示词生成'),
-              h(Btn, { small: true, icon: 'note', disabled: !canvasArtwork, onClick: downloadCanvasArtwork }, '下载 PNG')),
-            h('p', { className: 'ot-canvas-art-note' }, '创作方式：本机 Canvas 色块 / 形状 / 飞鸟 / 耳机包 / 刺绣意向；仅由你的画板笔迹与提示词驱动，不调用需求直达创作者的作品图。作品允许不完美、抽象，重点是先把想法说出来、画出来。'),
-            h('div', { className: 'ot-canvas-intake' },
-              h('div', { className: 'ot-canvas-intake-copy' },
-                h('b', null, '03 · 一键送入人才匹配并开工'),
-                h('p', null, '把优化后的提示词写进需求池和当前需求，自动匹配团队成员；接单适配通过即一键开工进入工作区。')),
-              h(Btn, { tone: 'primary', icon: 'target', disabled: canvasSending || canvasOptimizing, onClick: () => void sendCanvasToTalent() }, canvasSending ? '正在匹配并开工…' : '一键送入人才匹配并开工')),
-            canvasNotice ? h('p', { className: 'ot-canvas-notice', role: 'status' }, canvasNotice) : null,
-            h('ol', { className: 'ot-canvas-steps' },
-              h('li', null, '画一画 / 说出或输入指令'),
-              h('li', null, '调用提示词增强插件优化'),
-              h('li', null, '生成概念作品（草图或提示词）'),
-              h('li', null, '送入需求池 + 人才匹配 + 一键开工')))))
+            h('p', { className: 'ot-page-sub' }, '每一步完成会自动带到下一项：画板 / 语音 / 文字 → 提示词增强 → 查看最终成品并由你确认 → 才送入人才匹配并开工。允许不完美、允许抽象，但不使用需求直达创作者的产品图。')),
+          h('span', { className: 'ot-canvas-auto-badge' }, '自动跳转 · 逐步确认')),
+        h('div', { className: 'ot-wizard-steps', role: 'tablist', 'aria-label': '创作步骤' },
+          canvasSteps.map(item => h('button', {
+            key: item.n, type: 'button', role: 'tab',
+            'aria-selected': canvasStep === item.n,
+            className: 'ot-wizard-step' + (canvasStep === item.n ? ' ot-wizard-step-active' : '') + (canvasStep > item.n ? ' ot-wizard-step-done' : ''),
+            onClick: () => goCanvasStep(item.n),
+          },
+            h('span', { className: 'ot-wizard-step-num' }, canvasStep > item.n ? '✓' : item.n),
+            h('span', { className: 'ot-wizard-step-copy' }, h('b', null, item.label), h('small', null, item.hint))))),
+        h('div', { className: 'ot-canvas-wizard-grid' },
+          h('div', { className: 'ot-canvas-wizard-main' },
+            h('div', { className: 'ot-canvas-step-panel', style: { display: canvasStep === 1 ? '' : 'none' } },
+              h('section', { className: 'ot-canvas-card ot-canvas-board-card' },
+                h('div', { className: 'ot-canvas-card-head' },
+                  h('div', null, h('b', null, '01 · 画板与指令'), h('span', null, '先画出想法，或用语音 / 文字说清楚')),
+                  h('div', { className: 'ot-canvas-tools' },
+                    h('div', { className: 'ot-canvas-swatches' }, canvasColors.map(color => h('button', {
+                      key: color, type: 'button', 'aria-label': '画笔颜色 ' + color,
+                      className: 'ot-canvas-swatch' + (!canvasEraser && canvasBrushColor === color ? ' ot-canvas-swatch-active' : ''),
+                      style: { background: color }, onClick: () => { setCanvasBrushColor(color); setCanvasEraser(false) },
+                    }))),
+                    h('label', { className: 'ot-canvas-size' }, '笔刷 ', h('input', { type: 'range', min: 2, max: 36, value: canvasBrushSize, onChange: event => setCanvasBrushSize(Number(event.target.value)) })),
+                    h(Btn, { small: true, onClick: () => setCanvasEraser(previous => !previous), tone: canvasEraser ? 'primary' : undefined }, canvasEraser ? '橡皮中' : '橡皮'),
+                    h(Btn, { small: true, onClick: canvasUndo }, '撤销'),
+                    h(Btn, { small: true, onClick: canvasClear }, '清空'))),
+                h('div', { className: 'ot-canvas-zoom-bar' },
+                  h('span', { className: 'ot-canvas-zoom-title' }, '画布缩放'),
+                  h('button', { type: 'button', className: 'ot-canvas-zoom-btn', 'aria-label': '缩小画布', onClick: () => setCanvasZoom(previous => Math.max(0.5, Math.round((previous - 0.25) * 100) / 100)) }, '−'),
+                  h('span', { className: 'ot-canvas-zoom-label' }, Math.round(canvasZoom * 100) + '%'),
+                  h('button', { type: 'button', className: 'ot-canvas-zoom-btn', 'aria-label': '放大画布', onClick: () => setCanvasZoom(previous => Math.min(2, Math.round((previous + 0.25) * 100) / 100)) }, '+'),
+                  h('button', { type: 'button', className: 'ot-canvas-zoom-reset', onClick: () => setCanvasZoom(1) }, '适应窗口'),
+                  h('span', { className: 'ot-canvas-zoom-hint' }, '50%–200%；放大后可滚动查看细节')),
+                h('div', { className: 'ot-canvas-viewport' },
+                  h('div', { className: 'ot-canvas-stage', style: { width: Math.round(900 * canvasZoom) + 'px' } },
+                    h('canvas', {
+                      ref: canvasRef, width: 900, height: 560, className: 'ot-draw-canvas',
+                      'aria-label': '创作画板', onPointerDown: canvasStartDraw, onPointerMove: canvasMoveDraw,
+                      onPointerUp: canvasEndDraw, onPointerCancel: canvasEndDraw, onPointerLeave: canvasEndDraw,
+                    }))),
+                h('p', { className: 'ot-canvas-hint' }, '画板笔迹只作为你自己的“概念作品”底稿；不会读取、下载或拼贴「需求直达」里任何创作者的产品图片。'),
+                h('div', { className: 'ot-canvas-voice-row' },
+                  h(Btn, { small: true, tone: canvasVoiceListening ? 'primary' : undefined, icon: 'sparkle', onClick: startCanvasVoice }, canvasVoiceListening ? '停止语音' : '语音指令'),
+                  h('span', { className: 'ot-canvas-voice' }, canvasVoice || '点击语音说出指令，或直接输入文字；也可以用 Win+H 系统听写。')),
+                canvasPromptFields(1),
+                h('div', { className: 'ot-canvas-actions' },
+                  h(Btn, { tone: 'primary', icon: 'sparkle', disabled: canvasOptimizing || !canvasPrompt.trim(), onClick: () => { setCanvasStep(2); void optimizeCanvasPrompt() } }, canvasOptimizing ? '提示词插件优化中…' : '下一步 · 优化提示词'),
+                  h('button', { type: 'button', className: 'ot-link-btn', onClick: () => { setCanvasPrompt('我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'); setCanvasOptimized(''); setCanvasOptimizeSource(''); setCanvasConfirmed(false); setCanvasArtwork(''); setCanvasArtworkMode(''); setCanvasStep(1) } }, '填入示例'),
+                  h('span', { className: 'ot-canvas-source' }, '完成后自动进入下一步：优化提示词 → 生成成品 → 由你确认')),
+                canvasSettingsRow)),
+            canvasStep === 2 ? h('section', { className: 'ot-canvas-card ot-canvas-step-card' },
+              h('div', { className: 'ot-canvas-card-head' }, h('div', null, h('b', null, '02 · 提示词优化'), h('span', null, '调用已安装的提示词增强插件；优化完成后自动进入成品确认'))),
+              canvasPromptFields(2),
+              h('div', { className: 'ot-canvas-actions' },
+                h(Btn, { tone: 'primary', icon: 'sparkle', disabled: canvasOptimizing || !canvasPrompt.trim(), onClick: () => void optimizeCanvasPrompt() }, canvasOptimizing ? '提示词插件优化中…' : '调用提示词插件优化'),
+                h(Btn, { small: true, onClick: () => setCanvasStep(1) }, '返回画板'),
+                h('span', { className: 'ot-canvas-source' }, canvasOptimizeSource || '尚未优化 · 也可继续编辑提示词')),
+              canvasSettingsRow,
+              h('p', { className: 'ot-canvas-art-note' }, '优化完成 → 自动生成概念作品并跳到「成品确认」。接口不可用时会明确标注并回退内置规则。')) : null,
+            canvasStep === 3 ? h('section', { className: 'ot-canvas-card ot-canvas-final-card' },
+              h('div', { className: 'ot-canvas-card-head' },
+                h('div', null, h('b', null, '03 · 最终成品确认'), h('span', null, '请确认这张成品后，才可进入人才匹配')),
+                canvasArtworkMode ? h('span', { className: 'ot-canvas-mode' }, canvasArtworkMode) : null),
+              canvasArtwork
+                ? h('img', { className: 'ot-canvas-final-art', src: canvasArtwork, alt: '最终成品预览' })
+                : h('div', { className: 'ot-canvas-art-empty' }, h('b', null, '还没有最终成品'), h('span', null, '请先生成；生成后会自动进入本步。')),
+              h('div', { className: 'ot-canvas-final-meta' },
+                h('div', null, h('span', null, '需求标题'), h('b', null, canvasTitle || '未命名')),
+                h('div', null, h('span', null, '数量 / 预算'), h('b', null, (canvasQuantity || '—') + ' 件 · ¥' + (canvasBudget || '—') + '/件')),
+                h('div', null, h('span', null, '优化来源'), h('b', null, canvasOptimizeSource || '未优化')),
+                h('div', null, h('span', null, '创作依据'), h('b', null, canvasArtworkMode || '—'))),
+              h('details', { className: 'ot-canvas-prompt-details' },
+                h('summary', null, '查看优化后的提示词'),
+                h('p', null, canvasOptimized || canvasPrompt || '—')),
+              h('div', { className: 'ot-canvas-actions' },
+                h(Btn, { small: true, icon: 'target', disabled: canvasGenerating, onClick: () => void generateCanvasArt(false) }, canvasGenerating ? '生成中…' : '重新生成（草图 + 提示词）'),
+                h(Btn, { small: true, icon: 'sparkle', disabled: canvasGenerating, onClick: () => void generateCanvasArt(true) }, '仅用提示词重新生成'),
+                h(Btn, { small: true, onClick: () => setCanvasStep(2) }, '返回修改提示词'),
+                h(Btn, { small: true, icon: 'note', disabled: !canvasArtwork, onClick: downloadCanvasArtwork }, '下载 PNG')),
+              h('div', { className: 'ot-canvas-confirm-row' },
+                h('p', null, '确认前不会进入人才匹配。确认后你仍可在下一步返回修改。'),
+                h(Btn, { tone: 'primary', icon: 'check', disabled: !canvasArtwork || canvasGenerating, onClick: confirmCanvasArtwork }, '确认这张成品 · 进入下一步'))) : null,
+            canvasStep === 4 ? h('section', { className: 'ot-canvas-card ot-canvas-final-card' },
+              h('div', { className: 'ot-canvas-card-head' },
+                h('div', null, h('b', null, '04 · 确认送入人才匹配并开工'), h('span', null, '最终成品已确认，检查后送入')),
+                h('span', { className: 'ot-canvas-mode' }, '已确认 ✓')),
+              canvasArtwork ? h('img', { className: 'ot-canvas-final-art ot-canvas-final-art-sm', src: canvasArtwork, alt: '已确认的最终成品' }) : null,
+              h('div', { className: 'ot-canvas-send-summary' },
+                h('b', null, canvasTitle || '画板创作需求'),
+                h('p', null, canvasOptimized || canvasPrompt),
+                h('div', { className: 'ot-canvas-send-chips' },
+                  h('span', null, '数量 ' + (canvasQuantity || '—') + ' 件'),
+                  h('span', null, '预算 ¥' + (canvasBudget || '—') + '/件'),
+                  h('span', null, '默认 8 人团队 · 一句话快反'),
+                  h('span', null, '成品图作为需求参考图'))),
+              h('div', { className: 'ot-canvas-intake' },
+                h('div', { className: 'ot-canvas-intake-copy' }, h('b', null, '将写入需求池 + 当前需求，自动匹配并开工'), h('p', null, '接单适配 ≥80 分且开工前需求审核通过 → 直接进入工作区；否则打开预检供补齐。')),
+                h(Btn, { tone: 'primary', icon: 'target', disabled: canvasSending || canvasGenerating, onClick: () => void sendCanvasToTalent() }, canvasSending ? '正在匹配并开工…' : '确认无误 · 送入人才匹配并开工')),
+              h('div', { className: 'ot-canvas-actions' },
+                h(Btn, { small: true, onClick: () => setCanvasStep(3) }, '返回成品确认'),
+                h('span', { className: 'ot-canvas-source' }, '确认成品后才会显示本步。'))) : null),
+          h('aside', { className: 'ot-canvas-side' },
+            h('section', { className: 'ot-canvas-card ot-canvas-summary' },
+              h('div', { className: 'ot-canvas-card-head' }, h('div', null, h('b', null, '创作进度'), h('span', null, '完成一项自动到下一项'))),
+              h('div', { className: 'ot-canvas-progress-list' },
+                canvasSteps.map(item => h('button', {
+                  key: item.n, type: 'button', className: 'ot-canvas-progress-item' + (canvasStep === item.n ? ' ot-canvas-progress-active' : ''),
+                  onClick: () => goCanvasStep(item.n),
+                },
+                  h('span', { className: 'ot-canvas-progress-dot' }, (item.n === 1 ? Boolean(canvasPrompt.trim()) || canvasHasDrawing : item.n === 2 ? Boolean(canvasOptimized) : item.n === 3 ? Boolean(canvasArtwork) : canvasConfirmed) ? '✓' : item.n),
+                  h('span', null, h('b', null, item.label), h('small', null, item.hint))))),
+              h('div', { className: 'ot-canvas-mini-art' },
+                canvasArtwork ? h('img', { src: canvasArtwork, alt: '最终成品缩略图' }) : h('span', null, '最终成品会显示在这里')),
+              h('dl', { className: 'ot-canvas-summary-list' },
+                h('div', null, h('dt', null, '标题'), h('dd', null, canvasTitle || '—')),
+                h('div', null, h('dt', null, '画板笔迹'), h('dd', null, canvasHasDrawing ? '已画' : '未画（可仅用提示词）')),
+                h('div', null, h('dt', null, '提示词'), h('dd', null, canvasOptimized ? (canvasOptimizeSource || '已优化') : '待优化')),
+                h('div', null, h('dt', null, '最终成品'), h('dd', null, canvasArtwork ? (canvasArtworkMode || '已生成') : '待生成')),
+                h('div', null, h('dt', null, '用户确认'), h('dd', null, canvasConfirmed ? '已确认 ✓' : '未确认'))),
+              canvasNotice ? h('p', { className: 'ot-canvas-notice', role: 'status' }, canvasNotice) : null,
+              h('p', { className: 'ot-canvas-side-note' }, '边界：只用你的画板笔迹与提示词；不读取 / 下载 / 复制需求直达创作者的产品图。概念作品允许不完美、抽象。')))))
 
       const tabs = [
         ['project', t('tab.project'), 'chart'],
@@ -12481,6 +12586,70 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-canvas-steps li:before{content:counter(otc) ' · ';color:var(--ot-faint)}
 @media (max-width: 1020px){.ot-canvas-grid{grid-template-columns:1fr}}
 @media (max-width: 620px){.ot-canvas-fields{grid-template-columns:1fr}}
+
+/* creation wizard v2: zoom, step rail, final confirmation */
+.ot-canvas-wizard-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ot-canvas-auto-badge{font-size:9.5px;line-height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--ot-line-2);color:var(--ot-muted);background:var(--ot-card-2);white-space:nowrap}
+.ot-wizard-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.ot-wizard-step{display:flex;align-items:center;gap:8px;text-align:left;padding:9px 10px;border:1px solid var(--ot-line);border-radius:12px;background:var(--ot-card);color:var(--ot-muted);min-width:0}
+.ot-wizard-step:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 35%,var(--ot-line))}
+.ot-wizard-step-active{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--ot-card));color:var(--dsw-alias-label-primary);box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}
+.ot-wizard-step-done .ot-wizard-step-num{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 15%,transparent);color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 82%,var(--dsw-alias-label-primary));border-color:transparent}
+.ot-wizard-step-num{width:24px;height:24px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ot-line);background:var(--ot-card-2);font-size:10px;font-weight:600}
+.ot-wizard-step-active .ot-wizard-step-num{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-color:transparent}
+.ot-wizard-step-copy{display:flex;flex-direction:column;min-width:0;gap:1px}
+.ot-wizard-step-copy b{font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ot-wizard-step-copy small{font-size:8.5px;color:var(--ot-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ot-canvas-wizard-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:14px;align-items:start}
+.ot-canvas-wizard-main,.ot-canvas-side{min-width:0}
+.ot-canvas-step-panel{min-width:0}
+.ot-canvas-zoom-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 7px;border:1px solid var(--ot-line);border-radius:9px;background:var(--ot-card-2)}
+.ot-canvas-zoom-title{font-size:9.5px;font-weight:600;color:var(--ot-muted);margin-right:2px}
+.ot-canvas-zoom-btn{width:25px;height:25px;border-radius:7px;border:1px solid var(--ot-line-2);background:var(--ot-card);color:var(--dsw-alias-label-primary);font-size:15px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.ot-canvas-zoom-btn:hover{border-color:var(--dsw-alias-brand-primary)}
+.ot-canvas-zoom-reset{height:25px;padding:0 8px;border-radius:7px;border:1px solid var(--ot-line);background:var(--ot-card);color:var(--ot-muted);font-size:9.5px}
+.ot-canvas-zoom-label{font-size:10.5px;font-weight:600;min-width:42px;text-align:center;color:var(--dsw-alias-label-primary)}
+.ot-canvas-zoom-hint{font-size:8.5px;color:var(--ot-faint);margin-left:auto}
+.ot-canvas-viewport{overflow:auto;max-height:500px;border-radius:13px;background:#eee9e2;border:1px solid var(--ot-line-2);padding:8px;overscroll-behavior:contain}
+.ot-canvas-stage{margin:0 auto}
+.ot-canvas-stage .ot-draw-canvas{box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.ot-canvas-side .ot-canvas-card{position:sticky;top:8px}
+.ot-canvas-progress-list{display:flex;flex-direction:column;gap:5px}
+.ot-canvas-progress-item{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 7px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ot-muted)}
+.ot-canvas-progress-item:hover{background:var(--ot-card-2)}
+.ot-canvas-progress-active{background:var(--ot-card-2);border-color:var(--ot-line)}
+.ot-canvas-progress-dot{width:20px;height:20px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;background:var(--ot-card-2);border:1px solid var(--ot-line)}
+.ot-canvas-progress-active .ot-canvas-progress-dot{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-color:transparent}
+.ot-canvas-progress-item>span:last-child{display:flex;flex-direction:column;gap:0;min-width:0}
+.ot-canvas-progress-item b{font-size:10.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ot-canvas-progress-item small{font-size:8.5px;color:var(--ot-faint)}
+.ot-canvas-mini-art{margin-top:2px;border-radius:10px;overflow:hidden;border:1px solid var(--ot-line);background:var(--ot-card-2);min-height:74px;display:flex;align-items:center;justify-content:center}
+.ot-canvas-mini-art img{display:block;width:100%;height:auto;max-height:190px;object-fit:cover}
+.ot-canvas-mini-art span{font-size:9.5px;color:var(--ot-faint);padding:24px}
+.ot-canvas-summary-list{display:grid;grid-template-columns:1fr;gap:4px;margin:0}
+.ot-canvas-summary-list>div{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:1px dashed var(--ot-line);padding-bottom:3px}
+.ot-canvas-summary-list dt{font-size:9px;color:var(--ot-faint);flex:none}
+.ot-canvas-summary-list dd{margin:0;font-size:9.5px;color:var(--ot-muted);text-align:right;overflow-wrap:anywhere}
+.ot-canvas-side-note{font-size:9px;line-height:15px;color:var(--ot-faint);margin:0}
+.ot-canvas-final-card{gap:10px}
+.ot-canvas-final-art{display:block;width:100%;height:auto;max-height:430px;object-fit:contain;border-radius:13px;border:1px solid var(--ot-line-2);background:#f7f3ee;box-shadow:0 12px 32px rgba(0,0,0,.15)}
+.ot-canvas-final-art-sm{width:auto;max-width:100%;max-height:280px;margin:0 auto}
+.ot-canvas-final-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.ot-canvas-final-meta>div{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border:1px solid var(--ot-line);border-radius:8px;background:var(--ot-card-2);min-width:0}
+.ot-canvas-final-meta span{font-size:8.5px;color:var(--ot-faint)}
+.ot-canvas-final-meta b{font-size:10px;line-height:15px;font-weight:500;color:var(--ot-muted);overflow-wrap:anywhere}
+.ot-canvas-prompt-details{border:1px solid var(--ot-line);border-radius:9px;padding:6px 8px;background:var(--ot-card-2)}
+.ot-canvas-prompt-details summary{font-size:9.5px;color:var(--ot-muted);cursor:pointer}
+.ot-canvas-prompt-details p{font-size:10px;line-height:16px;color:var(--ot-muted);white-space:pre-wrap;margin:6px 0 0}
+.ot-canvas-confirm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 9px;border-radius:10px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 30%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 5%,var(--ot-card))}
+.ot-canvas-confirm-row p{font-size:9.5px;line-height:15px;color:var(--ot-muted);margin:0;flex:1;min-width:150px}
+.ot-canvas-send-summary{border:1px solid var(--ot-line);border-radius:10px;padding:8px 9px;background:var(--ot-card-2)}
+.ot-canvas-send-summary b{font-size:12px;display:block}
+.ot-canvas-send-summary p{font-size:10px;line-height:16px;color:var(--ot-muted);margin:3px 0 6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ot-canvas-send-chips{display:flex;flex-wrap:wrap;gap:4px}
+.ot-canvas-send-chips span{font-size:8.5px;line-height:19px;padding:0 7px;border-radius:999px;border:1px solid var(--ot-line);color:var(--ot-muted);background:var(--ot-card)}
+@media (max-width: 1050px){.ot-canvas-wizard-grid{grid-template-columns:1fr}.ot-canvas-side .ot-canvas-card{position:static}.ot-wizard-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width: 620px){.ot-wizard-steps{grid-template-columns:1fr}.ot-canvas-final-meta{grid-template-columns:1fr}}
 `
 
     /* ------------------------------------------------------------------ apply */

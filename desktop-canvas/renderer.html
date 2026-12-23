@@ -137,14 +137,17 @@
 
       <aside class="side-col">
         <section class="card mobile-card" id="mobileCard">
-          <div class="card-head"><div><b>多人共创 · 手机扫码</b><span>手机扫一扫，画完自动同步到电脑</span></div><span class="mobile-count" id="mobileCount">0 份</span></div>
+          <div class="card-head"><div><b>多人共创 · 微信扫码</b><span>打开微信扫一扫，画完自动同步到电脑</span></div><span class="mobile-count" id="mobileCount">0 份</span></div>
           <div class="mobile-join">
-            <div class="qr-box" id="qrBox"><img id="mobileQr" alt="手机扫码创作二维码"><span id="qrPlaceholder">正在生成二维码…</span></div>
+            <div class="qr-col">
+              <div class="qr-box" id="qrBox"><img id="mobileQr" alt="微信扫码创作二维码"><span id="qrPlaceholder">正在生成微信二维码…</span></div>
+              <div class="wechat-tag"><span class="wechat-glyph">微</span>微信扫一扫</div>
+            </div>
             <div class="mobile-join-copy">
               <div class="mobile-url-row"><code id="mobileUrl">正在准备手机创作地址…</code><button class="mini-btn" id="copyMobileUrl" type="button">复制链接</button></div>
-              <p class="mobile-hint" id="mobileHint">手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。</p>
-              <p class="mobile-help">扫码打不开？① 手机和电脑连同一 Wi-Fi；② 点「允许手机访问（防火墙）」并在 UAC 选「是」；③ 校园 / 访客 Wi-Fi 可能隔离设备 → 用手机热点让电脑连上后点「刷新二维码」。</p>
-              <div class="row"><button class="mini-btn" id="refreshMobile" type="button">刷新二维码</button><button class="mini-btn" id="zoomQrBtn" type="button">放大二维码</button><button class="mini-btn" id="allowFirewallBtn" type="button">允许手机访问（防火墙）</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
+              <p class="mobile-hint" id="mobileHint">打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。</p>
+              <p class="mobile-help">微信扫一扫打不开？① 手机和电脑连同一 Wi-Fi；② 点「允许手机访问（防火墙）」并在 UAC 选「是」；③ 校园 / 访客 Wi-Fi 可能隔离设备 → 用手机热点让电脑连上后点「刷新二维码」。若微信提示外部链接 / 安全提示，点「继续访问」；也可复制链接发到微信文件传输助手后用微信打开。</p>
+              <div class="row"><button class="mini-btn" id="refreshMobile" type="button">刷新二维码</button><button class="mini-btn" id="zoomQrBtn" type="button">放大微信二维码</button><button class="mini-btn" id="allowFirewallBtn" type="button">允许手机访问（防火墙）</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
             </div>
           </div>
           <div class="mobile-list" id="mobileList"></div>
@@ -173,10 +176,10 @@
   </div>
   <div class="qr-zoom-mask" id="qrZoomMask" hidden>
     <div class="qr-zoom-card" role="dialog" aria-modal="true" aria-label="放大手机共创二维码">
-      <div class="qr-zoom-head"><b>手机扫码共创</b><button class="mini-btn" id="qrZoomClose" type="button">关闭</button></div>
-      <img id="qrZoomImage" alt="手机扫码创作二维码（放大）">
+      <div class="qr-zoom-head"><b>微信扫一扫 · 手机共创</b><button class="mini-btn" id="qrZoomClose" type="button">关闭</button></div>
+      <img id="qrZoomImage" alt="微信扫码创作二维码（放大）">
       <code id="qrZoomUrl"></code>
-      <p>手机与电脑连同一 Wi-Fi；用手机相机或浏览器扫码，画完后提交即可同步到电脑画板。打不开时请允许防火墙，或让电脑连接手机热点后刷新二维码。</p>
+      <p>打开微信 → 扫一扫，扫描上方二维码；在微信内画完后提交即可同步到电脑画板。微信提示外部链接时选择「继续访问」；打不开时请允许防火墙，或让电脑连接手机热点后刷新二维码。</p>
     </div>
   </div>
   <script src="renderer.js"></script>

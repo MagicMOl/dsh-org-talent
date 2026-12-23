@@ -336,15 +336,15 @@ function renderMobile() {
   if (ready) {
     $('mobileQr').src = info.qr
     $('mobileUrl').textContent = info.url
-    $('qrBox').title = '点击放大二维码'
+    $('qrBox').title = '点击放大微信二维码'
     $('mobileHint').textContent = info.localOnly
       ? '未检测到局域网 IP。请确认电脑已连接 Wi-Fi / 热点后，点击「刷新二维码」；手机需要与电脑在同一局域网。'
-      : '手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。'
+      : '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
   } else {
     $('mobileQr').removeAttribute('src')
     $('mobileUrl').textContent = '正在准备手机创作地址…'
     $('qrBox').title = ''
-    $('mobileHint').textContent = '手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。'
+    $('mobileHint').textContent = '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
   }
   const list = mobileSortedList(state.mobileSubmissions)
   $('mobileCount').textContent = list.length + ' 份'
@@ -353,7 +353,7 @@ function renderMobile() {
         '<span class="mobile-thumb"><img src="' + sub.sketch + '" alt="' + escapeHtml(sub.nickname) + ' 的手机共创"></span>' +
         '<span class="mobile-item-body"><span class="mobile-item-top"><b>#' + sub.order + ' · ' + escapeHtml(sub.nickname || '手机创作者') + '</b><time>' + escapeHtml(mobileTime(sub.submittedAt)) + '</time></span>' +
         '<span class="mobile-item-prompt">' + escapeHtml(sub.prompt || '（只画了画，没有写文字）') + '</span></span></button>').join('')
-    : '<div class="mobile-empty">还没有手机提交。让朋友扫描上方二维码，画完点「提交到电脑画板」，就会按提交时间出现在这里。</div>'
+    : '<div class="mobile-empty">还没有微信提交。打开微信扫一扫上方二维码，画完点「提交到电脑画板」，就会按提交时间出现在这里。</div>'
   const preview = list.find(item => item.id === state.mobilePreviewId)
   $('mobilePreview').hidden = !preview
   if (preview) {
@@ -606,12 +606,12 @@ function render() {
     if (!url) { setNotice('手机共创地址还没准备好，请稍候。'); render(); return }
     try {
       await navigator.clipboard.writeText(url)
-      setNotice('手机创作链接已复制：' + url)
+      setNotice('微信创作链接已复制：' + url)
     } catch (error) { setNotice('复制失败，请手动选中链接复制：' + url) }
     render()
   })
   const openQrZoom = () => {
-    if (!state.mobileInfo || !state.mobileInfo.qr) { setNotice('二维码还在准备中，请稍候。'); render(); return }
+    if (!state.mobileInfo || !state.mobileInfo.qr) { setNotice('微信二维码还在准备中，请稍候。'); render(); return }
     state.qrZoom = true; render()
   }
   $('qrBox').addEventListener('click', openQrZoom)
@@ -625,7 +625,7 @@ function render() {
     setNotice('正在请求管理员授权以添加 Windows 防火墙入站规则（TCP 17891）；请在弹出的 UAC 提示中选择「是」。'); render()
     try {
       const result = await bridge.allowFirewall()
-      if (result && result.ok) setNotice('已添加防火墙规则（TCP 17891 入站）。请用手机重新打开二维码链接；如仍打不开，多半是 Wi-Fi 设备隔离：请开手机热点，让电脑连接后点「刷新二维码」。')
+      if (result && result.ok) setNotice('已添加防火墙规则（TCP 17891 入站）。请用微信重新扫一扫；如仍打不开，多半是 Wi-Fi 设备隔离：请开手机热点，让电脑连接后点「刷新二维码」。')
       else setNotice('未获得防火墙授权：' + ((result && result.error) || 'UAC 已取消或不可用') + '。可以用手机热点让电脑连接后点「刷新二维码」，或手动放行 TCP 17891。')
     } catch (error) { setNotice('添加防火墙规则失败：' + (error && error.message || '未知错误')) }
     button.disabled = false; button.textContent = '允许手机访问（防火墙）'
@@ -638,7 +638,7 @@ function render() {
         state.mobileInfo = info
         state.mobileSubmissions = mobileSortedList(info.submissions || [])
         state.mobilePreviewId = ''
-        setNotice('已刷新手机共创二维码；旧二维码已失效，请让手机重新扫码。')
+        setNotice('已刷新微信共创二维码；旧二维码已失效，请重新用微信扫一扫。')
       } else { setNotice('刷新二维码失败，请重试。') }
     } catch (error) { setNotice('刷新二维码失败：' + (error && error.message || '未知错误')) }
     render()

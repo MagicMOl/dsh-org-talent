@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.57.0 — 2026-12-23
+
+### 微信扫一扫共创 + 每日提交前核查
+- **微信扫描**：桌面画板共创卡片改为「多人共创 · 微信扫码」，QR 旁加「微信扫一扫」标识；手机页显示微信环境识别（微信内 / 建议用微信打开），并加入触摸事件回退（无 PointerEvent 的旧版微信内核也能绘画）。扫码流程仍是同一本地二维码，用微信「扫一扫」打开即可；若微信提示外部链接，选择「继续访问」，或复制链接发到微信文件传输助手后用微信打开。
+- **每日核查**：新增 `scripts/daily-check.mjs` 与 npm 脚本 `daily:check` / `verify`；核查项覆盖：package/manifest、必须文件、JS 与手机页内联脚本语法、JSON、版本一致性（CHANGELOG/README/PUBLISHING/docs/目录 YAML/SHA256SUMS）、手机共创端口/QR/防火墙/微信文案回检、插件桥接与三项入驻回检、README 截图存在、敏感信息扫描、临时目录隔离等；全部通过才适合提交 GitHub。
+- GitHub Actions `validate.yml` 增加每日核查步骤：每次 push / PR 自动再跑一遍；本地每天完成工作后执行 `npm run daily:check`（可加 `-- --report ../release/daily-check-report.md` 存档），通过后再提交 GitHub。
+- 新增 PUBLISHING.md「每日提交前核查」流程；今日已完成一次核查并存档报告。
+
 ## 1.56.1 — 2026-12-23
 
 ### 校核并修复「二维码用不了」

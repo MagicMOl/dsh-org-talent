@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+/**
+ * Magic 桌面画板 / 组织人才匹配 · 每日提交前核查
+ * 用法：npm run daily:check  （或 node scripts/daily-check.mjs）
+ * 可选：node scripts/daily-check.mjs --report ../release/daily-check-report.md
+ * 退出码 0 = 全部通过；1 = 有失败项（提交 GitHub 前必须修复）。
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const args = process.argv.slice(2)
+const reportIndex = args.indexOf('--report')
+const reportPath = reportIndex >= 0 && args[reportIndex + 1] ? path.resolve(process.cwd(), args[reportIndex + 1]) : ''
+const checks = []
+const warnings = []
+const at = new Date()
+function add(name, ok, detail = '', warn = false) {
+  checks.push({ name, ok: Boolean(ok), detail: String(detail || ''), warn: Boolean(warn) && !ok })
+  if (warn && !ok) warnings.push(name + (detail ? '：' + detail : ''))
+}
+function exists(rel) { return fs.existsSync(path.join(ROOT, rel)) }
+function read(rel) { return fs.readFileSync(path.join(ROOT, rel), 'utf8') }
+function tryJson(rel) {
+  try { JSON.parse(read(rel)); return true } catch (error) { return false }
+}
+function syntaxCheck(rel) {
+  try {
+    // Use inherited stdio so the check also works inside restricted local sandboxes
+    // where Node cannot create extra pipe handles for child processes.
+    execFileSync(process.execPath, ['--check', path.join(ROOT, rel)], { stdio: 'inherit' })
+    return { ok: true, detail: '' }
+  } catch (error) {
+    return { ok: false, detail: 'exit ' + String(error.status || '') + (error.message ? ' · ' + error.message : '') }
+  }
+}
+
+// 1) package.json / manifest
+let pkg = null
+try { pkg = JSON.parse(read('package.json')) } catch (error) {}
+add('package.json 可解析', Boolean(pkg), pkg ? '' : '无法解析')
+const version = pkg && pkg.version ? String(pkg.version) : ''
+add('版本号存在', /^\d+\.\d+\.\d+$/.test(version), version)
+if (pkg) {
+  add('dsh.bundle 已声明', Boolean(pkg.dsh && pkg.dsh.bundle), pkg.dsh && pkg.dsh.bundle ? '' : '缺少 dsh.bundle')
+  add('dsh.client 已声明', Boolean(pkg.dsh && pkg.dsh.client), pkg.dsh && pkg.dsh.client ? '' : '缺少 dsh.client')
+  add('package 不是 private', pkg.private !== true)
+  add('files 含 desktop-canvas', Array.isArray(pkg.files) && pkg.files.includes('desktop-canvas'))
+  add('files 含 scripts', Array.isArray(pkg.files) && pkg.files.includes('scripts'))
+  add('publishConfig 公开', Boolean(pkg.publishConfig && pkg.publishConfig.access === 'public'))
+  add('npm 脚本 daily:check 已声明', Boolean(pkg.scripts && pkg.scripts['daily:check']))
+}
+
+// 2) 必须文件
+const required = [
+  'index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'CHANGELOG.md', 'PUBLISHING.md',
+  'locale/en.json', 'locale/zh.json', 'docs/index.html',
+  'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html',
+  'desktop-canvas/mobile.html', 'desktop-canvas/styles.css', 'desktop-canvas/package.json',
+  'desktop-canvas/allow-firewall.ps1', 'desktop-canvas/logo-mark.png', 'desktop-canvas/logo-wordmark.png', 'desktop-canvas/icon.png',
+  'desktop-canvas/launch.vbs', 'desktop-canvas/launch.cmd', 'desktop-canvas/voice-listener.ps1',
+]
+for (const rel of required) add('存在：' + rel, exists(rel))
+
+// 3) JS 语法（含手机页内联脚本）
+for (const rel of ['index.js', 'client.js', 'scripts/daily-check.mjs', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js']) {
+  if (!exists(rel)) continue
+  const r = syntaxCheck(rel)
+  add('语法：' + rel, r.ok, r.detail)
+}
+if (exists('desktop-canvas/mobile.html')) {
+  const html = read('desktop-canvas/mobile.html')
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1])
+  let ok = scripts.length > 0
+  let detail = scripts.length ? '' : '没有内联脚本'
+  for (const source of scripts) {
+    try { new Function(source) } catch (error) { ok = false; detail = error.message; break }
+  }
+  add('语法：desktop-canvas/mobile.html 内联脚本', ok, detail)
+}
+
+// 4) JSON 资源
+for (const rel of ['package.json', 'package-lock.json', 'desktop-canvas/package.json', 'desktop-canvas/package-lock.json', 'locale/en.json', 'locale/zh.json']) {
+  if (exists(rel)) add('JSON：' + rel, tryJson(rel))
+}
+
+// 5) 版本一致性
+if (version) {
+  const changelog = exists('CHANGELOG.md') ? read('CHANGELOG.md') : ''
+  add('CHANGELOG 顶部为本版本', new RegExp('^##\\s+' + version.replace(/\./g, '\\.') + '\\b', 'm').test(changelog), version)
+  for (const rel of ['README.md', 'PUBLISHING.md', 'docs/index.html']) {
+    if (!exists(rel)) continue
+    add(rel + ' 含当前版本 ' + version, read(rel).includes(version))
+  }
+  const catalogPath = path.resolve(ROOT, '..', 'release', 'MagicMOl__dsh-org-talent.yml')
+  if (fs.existsSync(catalogPath)) {
+    const catalog = fs.readFileSync(catalogPath, 'utf8')
+    add('目录 YAML tarball 指向 v' + version, catalog.includes('/releases/download/v' + version + '/dsh-org-talent-' + version + '.tgz'), '目录 PR 的 tarball 需同步')
+    add('目录 YAML 未含旧版本号', !new RegExp('v1\\.(?:5[0-5]|56\\.0|56\\.1|56\\.2)\\b').test(catalog), '检查是否残留旧 v1.55/1.56 链接', true)
+  } else {
+    add('目录 YAML 校验', true, '未找到本地快照，跳过', true)
+  }
+  const sumsPath = path.resolve(ROOT, '..', 'release', 'SHA256SUMS.txt')
+  if (fs.existsSync(sumsPath)) {
+    add('SHA256SUMS 指向当前版本 tarball', fs.readFileSync(sumsPath, 'utf8').includes('dsh-org-talent-' + version + '.tgz'))
+  } else add('SHA256SUMS 校验', true, '尚未生成（打包后生成）', true)
+}
+
+// 6) 关键功能/资源回检
+if (exists('desktop-canvas/main.js')) {
+  const main = read('desktop-canvas/main.js')
+  add('桌面端手机共创服务端口 17891', main.includes('MOBILE_PORT') && main.includes('17891'))
+  add('桌面端允许防火墙 IPC', main.includes('mobile:allow-firewall') && exists('desktop-canvas/allow-firewall.ps1'))
+  add('桌面端 QR 生成依赖 qrcode', main.includes("require('qrcode')") && exists('desktop-canvas/package.json') && read('desktop-canvas/package.json').includes('qrcode'))
+}
+if (exists('desktop-canvas/renderer.html')) {
+  const html = read('desktop-canvas/renderer.html')
+  add('桌面端微信扫码文案', html.includes('微信扫一扫') && html.includes('多人共创 · 微信扫码'))
+  add('桌面端二维码放大与预览机制', html.includes('qrZoomMask') && html.includes('mobilePreview'))
+}
+if (exists('desktop-canvas/mobile.html')) {
+  const m = read('desktop-canvas/mobile.html')
+  add('手机页含绘画画布与提交接口', m.includes('id="board"') && m.includes('/api/mobile/submit'))
+  add('手机页微信环境识别与触控回退', m.includes('MicroMessenger') && m.includes('touchstart'))
+}
+if (exists('client.js')) {
+  const c = read('client.js')
+  add('插件画板标签已移除（仅桌面显示）', !/\[\s*'canvas'\s*,\s*'桌面画板'/.test(c))
+  add('插件保留桌面桥接引擎', c.includes("endpoint + '/events'") && c.includes('const applyCanvasIntake'))
+  add('需求直达制作者三项信息入驻', c.includes('制作者入驻 · 只需 3 项信息') && c.includes('normalizeXhsShopLink') && c.includes('directCreators'))
+  add('小红书链接校验白名单', c.includes('xiaohongshu.com') && c.includes('xhslink.com'))
+  add('个人创作模式与动态团队人数', c.includes('个人创作 · 灵感实现') && c.includes('canvasTeamSize'))
+  add('Magic Logo 品牌常量已内嵌', c.includes('CANVAS_BRAND_LOGO'))
+}
+
+// 7) README 截图引用全部存在
+if (exists('README.md')) {
+  const readme = read('README.md')
+  const refs = [...new Set([...readme.matchAll(/docs\/screenshots\/([A-Za-z0-9_.-]+)/g)].map(m => m[1]))]
+  const missing = refs.filter(file => !exists('docs/screenshots/' + file))
+  add('README 引用的截图存在 (' + refs.length + ')', missing.length === 0, missing.join(', '))
+}
+
+// 8) 敏感信息扫描（只扫源码/配置，不扫打包依赖与文档图片）
+const secretPatterns = [
+  /ghp_[A-Za-z0-9]{20,}/,
+  /github_pat_[A-Za-z0-9_]{20,}/,
+  /npm_[A-Za-z0-9]{20,}/,
+  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+]
+const scanFiles = ['client.js', 'index.js', 'README.md', 'PUBLISHING.md', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/mobile.html', 'desktop-canvas/allow-firewall.ps1', 'scripts/daily-check.mjs'].filter(exists)
+const leaks = []
+for (const rel of scanFiles) {
+  const text = read(rel)
+  for (const pattern of secretPatterns) if (pattern.test(text)) leaks.push(rel)
+}
+add('无明显密钥 / Token 泄漏', leaks.length === 0, [...new Set(leaks)].join(', '))
+
+// 9) 不把运行测试文件混入仓库
+for (const rel of ['desktop-canvas/node_modules', 'desktop-canvas/.userdata', '_flow_test', '_qr_test']) {
+  add('不含临时目录：' + rel, !exists(rel), '请移到仓库外', true)
+}
+if (exists('desktop-canvas')) {
+  add('desktop-canvas 为源码目录（不含 runtime / node_modules）', !exists('desktop-canvas/runtime') && !exists('desktop-canvas/node_modules'))
+}
+
+// 输出
+const failed = checks.filter(c => !c.ok && !c.warn)
+const skipped = checks.filter(c => !c.ok && c.warn)
+const passed = checks.filter(c => c.ok)
+const lines = []
+lines.push('# Magic 桌面画板 · 每日提交前核查', '')
+lines.push('- 时间：' + at.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }))
+lines.push('- 版本：' + (version || '未知'))
+lines.push('- 结果：' + (failed.length ? '❌ 未通过 (' + failed.length + ' 项失败)' : '✅ 通过 (' + passed.length + ' 项通过' + (skipped.length ? '，' + skipped.length + ' 项提醒' : '') + ')'))
+lines.push('')
+for (const c of checks) {
+  const mark = c.ok ? '✅' : c.warn ? '⚠️' : '❌'
+  lines.push('- ' + mark + ' ' + c.name + (c.detail ? ' — ' + c.detail : ''))
+}
+if (leaks.length) lines.push('', '**失败项必须在提交 GitHub 前修复。**')
+const output = lines.join('\n') + '\n'
+process.stdout.write(output)
+if (reportPath) {
+  try {
+    fs.mkdirSync(path.dirname(reportPath), { recursive: true })
+    fs.writeFileSync(reportPath, output, 'utf8')
+    console.log('Report written: ' + reportPath)
+  } catch (error) { console.error('Report write failed: ' + error.message) }
+}
+process.exitCode = failed.length ? 1 : 0

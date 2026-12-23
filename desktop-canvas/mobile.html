@@ -18,6 +18,8 @@
     .head h1{font-family:Georgia,"Songti SC",serif;font-size:28px;line-height:1.22;margin:6px 0 5px;color:#0d2a52;font-weight:700;letter-spacing:-.01em}
     .head p{margin:0 0 12px;font-size:12px;line-height:1.7;color:var(--muted)}
     .pill{display:inline-flex;align-items:center;gap:5px;padding:0 9px;height:24px;border-radius:999px;background:#e8f1ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:10px;font-weight:700;margin-bottom:10px}
+    .wxstate{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:#ecfdf5;border:1px solid #bbf7d0;color:#166534;font-size:10px;font-weight:700;margin-left:5px;margin-bottom:10px;vertical-align:top}
+    .wxstate:not(.in){background:#fff7e8;border-color:#f2d29c;color:#8a5a12}
     .card{width:100%;min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:11px;box-shadow:0 10px 30px rgba(37,99,235,.07);margin-bottom:12px}
     .tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
     .swatches{display:flex;gap:5px}
@@ -60,9 +62,9 @@
   <div class="wrap">
     <div class="brand"><img src="/mobile/logo-mark.png" alt="Magic 桌面画板"><div><b>Magic 桌面画板</b><small>CREATION BOARD · MOBILE</small></div></div>
     <div class="head">
-      <span class="pill">● 多人共创 · 手机端</span>
+      <span class="pill">● 多人共创 · 微信扫一扫</span><span class="wxstate" id="wechatState">正在检测微信环境…</span>
       <h1>扫一扫，把你的想法画出来。</h1>
-      <p>在手机上画一画、写一句想法，点击提交后会同步到电脑上的 Magic 桌面画板，并按<strong>提交时间</strong>自动排序保存。</p>
+      <p>用微信扫一扫打开本页：在手机上画一画、写一句想法，点击提交后会同步到电脑上的 Magic 桌面画板，并按<strong>提交时间</strong>自动排序保存。</p>
     </div>
 
     <div id="editor">
@@ -96,7 +98,7 @@
       <button class="again" id="againBtn" type="button">再画一张</button>
     </div>
 
-    <p class="foot">Magic 桌面画板 · 手机共创 · 作品只保存在这台电脑的本机数据里<br>Powered by Magic · Creation Board</p>
+    <p class="foot">Magic 桌面画板 · 微信扫一扫共创 · 作品只保存在这台电脑的本机数据里<br>Powered by Magic · Creation Board</p>
   </div>
 
   <script>
@@ -109,31 +111,54 @@
     var state = { color: '#7c5cbf', brush: 12, eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false }
     ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
 
-    function point(event) {
+    var wechatState = document.getElementById('wechatState')
+    if (wechatState) {
+      var inWechat = /MicroMessenger/i.test(navigator.userAgent || '')
+      wechatState.textContent = inWechat ? '● 微信内已打开 · 可以开始画了' : '● 建议用微信扫一扫打开本页'
+      wechatState.classList.toggle('in', inWechat)
+    }
+
+    function pointXY(clientX, clientY) {
       var rect = board.getBoundingClientRect()
-      return { x: (event.clientX - rect.left) * board.width / Math.max(1, rect.width), y: (event.clientY - rect.top) * board.height / Math.max(1, rect.height) }
+      return { x: (clientX - rect.left) * board.width / Math.max(1, rect.width), y: (clientY - rect.top) * board.height / Math.max(1, rect.height) }
     }
     function snapshot() { state.history = state.history.concat([board.toDataURL('image/png')]).slice(-8) }
-    board.addEventListener('pointerdown', function (event) {
-      event.preventDefault()
-      try { board.setPointerCapture(event.pointerId) } catch (e) {}
+    function startDraw(clientX, clientY) {
       snapshot()
-      var p = point(event)
+      var p = pointXY(clientX, clientY)
       ctx.beginPath(); ctx.moveTo(p.x, p.y)
       ctx.lineCap = 'round'; ctx.lineJoin = 'round'
       ctx.strokeStyle = state.eraser ? '#fffdf9' : state.color
       ctx.lineWidth = state.eraser ? Math.max(20, state.brush * 2.3) : state.brush
       state.drawing = true; state.pointer = p; state.hasDrawing = true
       document.getElementById('drawState').textContent = '已落笔，可以继续画'
-    })
-    board.addEventListener('pointermove', function (event) {
+    }
+    function moveDraw(clientX, clientY) {
       if (!state.drawing || !state.pointer) return
-      event.preventDefault()
-      var p = point(event)
+      var p = pointXY(clientX, clientY)
       ctx.lineTo(p.x, p.y); ctx.stroke(); state.pointer = p
-    })
+    }
     function endDraw() { state.drawing = false; state.pointer = null }
-    board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
+    if (window.PointerEvent) {
+      board.addEventListener('pointerdown', function (event) {
+        event.preventDefault()
+        try { board.setPointerCapture(event.pointerId) } catch (e) {}
+        startDraw(event.clientX, event.clientY)
+      })
+      board.addEventListener('pointermove', function (event) {
+        if (!state.drawing) return
+        event.preventDefault(); moveDraw(event.clientX, event.clientY)
+      })
+      board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
+    } else {
+      board.addEventListener('touchstart', function (event) {
+        event.preventDefault(); var t = event.changedTouches[0]; if (t) startDraw(t.clientX, t.clientY)
+      }, { passive: false })
+      board.addEventListener('touchmove', function (event) {
+        event.preventDefault(); var t = event.changedTouches[0]; if (t) moveDraw(t.clientX, t.clientY)
+      }, { passive: false })
+      board.addEventListener('touchend', endDraw, { passive: false }); board.addEventListener('touchcancel', endDraw, { passive: false })
+    }
 
     var swatches = document.getElementById('swatches')
     colors.forEach(function (color) {

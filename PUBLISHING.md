@@ -4,7 +4,7 @@ This package is ready for the DSH community plugin market. The public repository
 
 ## 0. What is already prepared
 
-- Public repository: <https://github.com/MagicMOl/dsh-org-talent>, branch `main`, tag `v1.56.1`.
+- Public repository: <https://github.com/MagicMOl/dsh-org-talent>, branch `main`, tag `v1.57.0`.
 - `package.json` declares `dsh.bundle` + `dsh.client`, `engines.dsh`, an MIT license, keywords, `files`, public publish config, and the matching `repository`/`homepage`.
 - `cordis.patch.yml` inserts the `org-talent` bundle row.
 - The package installs locally with `dsh plugin --profile desktop add <path>` and was verified in a DSH 0.2.2-rc.5 profile.
@@ -64,7 +64,7 @@ Requirements checked by the list: `dsh.bundle` in the repo's `package.json`, a r
 
   Only GitHub-hosted raster images; paths are relative to `screenshots.json` and must stay inside the package directory. Do not add fake screenshots.
 - **Catalog icon**: a square 180–512 px PNG/JPEG/WebP in the repository, declared as `icon:` in the catalog entry. SVG is not accepted by the catalog.
-- **GitHub Release tarball** (only if you skip npm): attach `npm pack` output to a release and add `tarball: https://github.com/MagicMOl/dsh-org-talent/releases/download/v1.56.1/dsh-org-talent-1.56.1.tgz`.
+- **GitHub Release tarball** (only if you skip npm): attach `npm pack` output to a release and add `tarball: https://github.com/MagicMOl/dsh-org-talent/releases/download/v1.57.0/dsh-org-talent-1.57.0.tgz`.
 
 ## 5. Verify before submitting
 
@@ -82,3 +82,13 @@ Then install the packed artifact into a clean profile and check:
 4. The plugin page shows the title, description and detail illustration.
 
 No part of this guide publishes automatically.
+
+## 每日提交前核查（Daily check before GitHub）
+
+每天完成工作后、提交 GitHub 前，在 `org-talent/` 下运行：
+
+```powershell
+npm run daily:check -- --report ..\release\daily-check-report.md
+```
+
+核查包含：package/manifest、必须文件、JS 与手机页内联脚本语法、JSON、版本一致性（CHANGELOG / README / PUBLISHING / docs / 目录 YAML / SHA256SUMS）、手机共创/微信扫码/防火墙/桥接/三项入驻回检、README 截图、敏感信息扫描、临时目录隔离。全部 ✅ 后再提交 GitHub 或发布 tag；`.github/workflows/validate.yml` 也会在每次 push / PR 自动运行同一核查。

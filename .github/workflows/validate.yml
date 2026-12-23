@@ -1,4 +1,4 @@
-name: Validate plugin package
+﻿name: Validate plugin package
 
 on:
   push:
@@ -16,6 +16,8 @@ jobs:
         run: |
           node --check index.js
           node --check client.js
+      - name: Daily pre-submit check
+        run: node scripts/daily-check.mjs
       - name: Validate JSON resources
         run: |
           node -e "for (const file of ['package.json','locale/en.json','locale/zh.json']) JSON.parse(require('fs').readFileSync(file, 'utf8'))"

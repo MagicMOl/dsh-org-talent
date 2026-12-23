@@ -43,7 +43,8 @@
   const state = {
     step: 1, zoom: 1, prompt: '', optimized: '', source: '', title: '', qty: '', budget: '',
     hasDrawing: false, art: '', mode: '', confirmed: false, notice: '', voice: '', listening: false,
-    color: '#7c5cbf', brush: 10, eraser: false, generating: false, sending: false,
+    color: '#7c5cbf', brush: 10, brushType: 'ink', eraser: false, generating: false, sending: false,
+    canvasMax: false, ref: null, draftStatus: '', restoringDraft: false,
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
     autoBold: true,
     purpose: 'personal',
@@ -70,7 +71,17 @@
     caseMiniHasArt: false,
     caseCurrentArt: null,
   }
-  const colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
+  const PALETTE = [
+    { name: '深紫', color: '#7c5cbf' }, { name: '丁香紫', color: '#c8a8e9' }, { name: '莓果', color: '#a94a6b' }, { name: '旧玫瑰粉', color: '#b7799a' },
+    { name: '玫瑰粉', color: '#d98da9' }, { name: '珊瑚橘', color: '#e07a5f' }, { name: '朱砂', color: '#c94b47' }, { name: '奶油黄', color: '#f2d58c' },
+    { name: '月光金', color: '#d29a63' }, { name: '金黄', color: '#e0aa54' }, { name: '赭石', color: '#b5653b' }, { name: '焦糖棕', color: '#8a5a3c' },
+    { name: '深棕', color: '#4b3a34' }, { name: '草绿', color: '#7fa650' }, { name: '薄荷绿', color: '#5e927e' }, { name: '松石青', color: '#4f9e9b' },
+    { name: '天蓝', color: '#5b9bd5' }, { name: '黛蓝', color: '#3d5a80' }, { name: '暖灰', color: '#8b8580' }, { name: '炭黑', color: '#2f2a28' },
+    { name: '奶油白', color: '#fffdf9' },
+  ]
+  const DRAFT_KEY = 'magic.canvas.draft.v1'
+  const brushEngine = window.MagicBrush.createBrushEngine({ getCtx: () => ctx, getState: () => state })
+  let draftTimer = null
   const steps = [
     { n: 1, label: '画板与指令', hint: '画一画 / 说出想法' },
     { n: 2, label: '提示词优化', hint: '六要素规则优化' },
@@ -104,10 +115,7 @@
     try { board.setPointerCapture(event.pointerId) } catch (error) {}
     const point = drawPoint(event)
     history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT)
-    ctx.beginPath(); ctx.moveTo(point.x, point.y)
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-    ctx.strokeStyle = state.eraser ? '#fffdf9' : state.color
-    ctx.lineWidth = state.eraser ? Math.max(18, state.brush * 2.2) : state.brush
+    brushEngine.begin(point)
     pointer = point
     state.hasDrawing = true
   })
@@ -115,9 +123,9 @@
     if (!pointer) return
     event.preventDefault()
     const point = drawPoint(event)
-    ctx.lineTo(point.x, point.y); ctx.stroke(); pointer = point
+    brushEngine.move(point); pointer = point
   })
-  const endDraw = () => { if (pointer) { pointer = null; invalidateCasePreview() } }
+  const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); invalidateCasePreview(); scheduleDraftSave() } }
   board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
 
   const LOCAL_ENHANCE_INTRO = '请围绕下面的想法自由创作，保持开放和随机性，不要套用固定案例、风格、构图或配色：'
@@ -812,13 +820,191 @@ async function exportCasePng(useModal) {
   }
 }
 
+  // ---- 1.60.0: palette / brush categories / reference tracing / draft / maximize ----
+  function brushDefs() { return (window.MagicBrush && window.MagicBrush.BRUSHES) || [{ id: 'ink', name: '钢笔', icon: '🖊️' }] }
+  function brushGroups() { return (window.MagicBrush && window.MagicBrush.BRUSH_GROUPS) || [{ id: 'ink', name: '着墨', ids: ['ink'] }] }
+  function brushGroupOf(id) { const groups = brushGroups(); return groups.find(group => group.ids.indexOf(id) !== -1) || groups.find(group => group.id === 'ink') || groups[0] }
+  function renderBrushTypes(groupId) {
+    const host = $('brushTypes'); if (!host) return
+    const group = brushGroups().find(item => item.id === groupId) || brushGroups()[0]
+    host.innerHTML = group.ids.map(id => {
+      const def = brushDefs().find(item => item.id === id) || { name: id, icon: '🖊️', hint: '' }
+      return '<button type="button" class="brush-chip" data-brush="' + id + '" title="' + escapeHtml(def.hint || def.name) + '">' + def.icon + ' ' + escapeHtml(def.name) + '</button>'
+    }).join('')
+    host.dataset.group = group.id
+  }
+  function syncBrushUI() {
+    for (const sw of document.querySelectorAll('#swatches .swatch')) sw.classList.toggle('active', !state.eraser && sw.dataset.color === state.color)
+    const cc = $('customColor')
+    if (cc && document.activeElement !== cc && /^#[0-9a-f]{6}$/i.test(state.color)) cc.value = state.color
+    const gid = brushGroupOf(state.brushType).id
+    if ($('brushTypes') && $('brushTypes').dataset.group !== gid) renderBrushTypes(gid)
+    for (const btn of document.querySelectorAll('#brushGroups .brush-group')) btn.classList.toggle('active', btn.dataset.group === gid)
+    for (const btn of document.querySelectorAll('#brushTypes .brush-chip')) btn.classList.toggle('active', btn.dataset.brush === state.brushType && !state.eraser)
+    const sizeInput = $('brushSize')
+    if (sizeInput && document.activeElement !== sizeInput) sizeInput.value = String(state.brush)
+    if ($('brushSizeLabel')) $('brushSizeLabel').textContent = String(state.brush)
+  }
+  function buildPaintTools() {
+    $('swatches').innerHTML = PALETTE.map(item => '<button type="button" class="swatch" data-color="' + item.color + '" title="' + escapeHtml(item.name) + ' ' + item.color + '" aria-label="画笔颜色 ' + escapeHtml(item.name) + '" style="background:' + item.color + '"></button>').join('')
+    $('brushGroups').innerHTML = brushGroups().map(group => '<button type="button" class="brush-group" data-group="' + group.id + '" title="' + escapeHtml(group.name) + '画笔">' + escapeHtml(group.name) + '</button>').join('')
+    const gid = brushGroupOf(state.brushType).id
+    renderBrushTypes(gid)
+    syncBrushUI()
+  }
+
+  function updateRefUI() {
+    const ref = state.ref
+    const overlay = $('refOverlay')
+    const controls = $('refControls')
+    if (!ref || !ref.dataUrl) {
+      if (overlay) { overlay.hidden = true; overlay.removeAttribute('src'); overlay.dataset.src = '' }
+      if (controls) controls.hidden = true
+      if ($('refUploadBtn')) $('refUploadBtn').textContent = '上传贴图照着画'
+      if ($('refStatus')) $('refStatus').textContent = '未上传 · 参考图只叠加在画布上辅助描摹，不会进入作品'
+      return
+    }
+    if (overlay) {
+      if (overlay.dataset.src !== ref.dataUrl) { overlay.src = ref.dataUrl; overlay.dataset.src = ref.dataUrl }
+      overlay.hidden = ref.visible === false
+      overlay.style.opacity = String(Math.max(0.1, Math.min(0.75, (Number(ref.opacity) || 35) / 100)))
+    }
+    if (controls) controls.hidden = false
+    if ($('refUploadBtn')) $('refUploadBtn').textContent = '更换参考图'
+    if ($('refStatus')) $('refStatus').textContent = (ref.name || '参考图') + ' · 仅描摹辅助，不进入作品'
+    if ($('refOpacity')) $('refOpacity').value = String(Number(ref.opacity) || 35)
+    if ($('refOpacityLabel')) $('refOpacityLabel').textContent = (Number(ref.opacity) || 35) + '%'
+    if ($('refToggleBtn')) $('refToggleBtn').textContent = ref.visible === false ? '显示' : '隐藏'
+  }
+  async function loadReferenceFile(file) {
+    if (!file) return
+    if (!file.type || !file.type.startsWith('image/')) { setNotice('参考图请选择 JPG / PNG / WebP 图片。'); render(); return }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result || ''))
+        reader.onerror = () => reject(new Error('读取图片失败'))
+        reader.readAsDataURL(file)
+      })
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('图片无法解析')); im.src = dataUrl
+      })
+      const maxDim = 1400
+      const naturalW = img.naturalWidth || img.width; const naturalH = img.naturalHeight || img.height
+      const scale = Math.min(1, maxDim / Math.max(1, naturalW, naturalH))
+      const w = Math.max(1, Math.round(naturalW * scale)); const h = Math.max(1, Math.round(naturalH * scale))
+      const off = document.createElement('canvas'); off.width = w; off.height = h
+      const octx = off.getContext('2d'); octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, w, h); octx.drawImage(img, 0, 0, w, h)
+      let stored = dataUrl
+      try { stored = off.toDataURL('image/jpeg', 0.84) } catch (error) {}
+      state.ref = { dataUrl: stored, name: file.name || '参考图', opacity: 35, visible: true }
+      updateRefUI()
+      setNotice('已上传参考图「' + (file.name || '图片') + '」：以半透明叠加在画布上，照着画即可；它只作为描摹辅助，不会进入你的作品或提交。')
+      scheduleDraftSave(); render()
+    } catch (error) {
+      setNotice('参考图上传失败：' + ((error && error.message) || '请换一张 JPG / PNG 图片重试')); render()
+    }
+  }
+
+  function draftTimeLabel(iso) {
+    const date = iso ? new Date(iso) : new Date()
+    const safe = Number.isNaN(date.getTime()) ? new Date() : date
+    return String(safe.getHours()).padStart(2, '0') + ':' + String(safe.getMinutes()).padStart(2, '0')
+  }
+  function updateDraftStatus(text, isError) {
+    state.draftStatus = text
+    const el = $('draftStatus'); if (!el) return
+    el.textContent = text
+    el.style.color = isError ? '#b91c1c' : ''
+  }
+  function buildDraftPayload() {
+    return {
+      v: 1, savedAt: new Date().toISOString(), board: board.toDataURL('image/png'), hasDrawing: Boolean(state.hasDrawing),
+      prompt: $('prompt1').value, title: $('titleInput').value, qty: $('qtyInput').value, budget: $('budgetInput').value,
+      purpose: state.purpose, color: state.color, brush: state.brush, brushType: state.brushType,
+      ref: state.ref ? { dataUrl: state.ref.dataUrl, name: state.ref.name || '参考图', opacity: state.ref.opacity || 35, visible: state.ref.visible !== false } : null,
+    }
+  }
+  function saveDraft(manual) {
+    if (state.restoringDraft) return false
+    try {
+      const payload = buildDraftPayload()
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
+      const t = draftTimeLabel(payload.savedAt)
+      updateDraftStatus('草稿已暂存 ' + t + (manual ? ' · 手动' : ' · 自动'))
+      if (manual) setNotice('已暂存草稿（' + t + '）：关闭或重新打开画板会自动恢复；清空画板后，自动暂存会覆盖它。')
+      return true
+    } catch (error) {
+      updateDraftStatus('暂存失败：本地存储空间不足或被禁用', true)
+      if (manual) setNotice('暂存失败：' + ((error && error.message) || '本地存储不可用'))
+      return false
+    }
+  }
+  function scheduleDraftSave() {
+    if (state.restoringDraft) return
+    clearTimeout(draftTimer)
+    draftTimer = setTimeout(() => { draftTimer = null; saveDraft(false) }, 500)
+  }
+  function restoreDraft() {
+    let raw = ''
+    try { raw = localStorage.getItem(DRAFT_KEY) || '' } catch (error) { return }
+    if (!raw) return
+    let d = null
+    try { d = JSON.parse(raw) } catch (error) { return }
+    if (!d || !d.board) return
+    const hasContent = Boolean(d.hasDrawing) || Boolean(String(d.prompt || '').trim()) || Boolean(String(d.title || '').trim()) || Boolean(d.ref && d.ref.dataUrl)
+    if (!hasContent) return
+    state.restoringDraft = true
+    const img = new Image()
+    img.onload = () => {
+      ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0)
+      state.hasDrawing = Boolean(d.hasDrawing)
+      $('prompt1').value = String(d.prompt || ''); syncPrompt(String(d.prompt || ''))
+      $('titleInput').value = String(d.title || ''); $('qtyInput').value = String(d.qty || ''); $('budgetInput').value = String(d.budget || '')
+      state.purpose = d.purpose === 'batch' ? 'batch' : 'personal'
+      state.color = /^#[0-9a-f]{6}$/i.test(String(d.color || '')) ? String(d.color) : '#7c5cbf'
+      state.brush = clamp(Number(d.brush) || 10, 2, 50)
+      state.brushType = brushDefs().some(item => item.id === d.brushType) ? d.brushType : 'ink'
+      state.eraser = false
+      state.ref = d.ref && d.ref.dataUrl ? { dataUrl: String(d.ref.dataUrl), name: String(d.ref.name || '参考图'), opacity: clamp(Number(d.ref.opacity) || 35, 10, 75), visible: d.ref.visible !== false } : null
+      readFields(); updateRefUI(); state.restoringDraft = false
+      render(); scheduleCasePreview()
+      const t = draftTimeLabel(d.savedAt)
+      setNotice('已恢复上次暂存草稿（' + t + '）：' + (state.hasDrawing ? '画作已回到画板，' : '') + '可继续修改；点「清空」可重新开始。')
+      updateDraftStatus('已恢复暂存 ' + t)
+    }
+    img.onerror = () => { state.restoringDraft = false; updateDraftStatus('上次草稿图片读取失败，已忽略', true) }
+    img.src = d.board
+  }
+  function toggleCanvasMax(force) {
+    state.canvasMax = typeof force === 'boolean' ? force : !state.canvasMax
+    if (state.canvasMax) state.zoom = 1
+    document.body.classList.toggle('canvas-focus', state.canvasMax && state.step === 1)
+    setNotice(state.canvasMax ? '已最大化画板：只保留画笔工具与画布，按 Esc 或点「还原画板」退出。' : '已还原画板布局。')
+    render()
+    if (state.canvasMax) requestAnimationFrame(() => { if (state.canvasMax) render() })
+  }
+
 function render() {
     const done = n => n === 1 ? Boolean(state.prompt.trim()) || state.hasDrawing : n === 2 ? Boolean(state.optimized) : n === 3 ? Boolean(state.art) : state.confirmed
+    if (state.step !== 1 && state.canvasMax) state.canvasMax = false
+    document.body.classList.toggle('canvas-focus', Boolean(state.canvasMax) && state.step === 1)
     $('stepRail').innerHTML = steps.map(item => '<button class="step' + (state.step === item.n ? ' active' : '') + (state.step > item.n || (state.step === 4 && item.n < 4) ? ' done' : '') + '" data-step="' + item.n + '"><span class="num">' + (state.step > item.n ? '✓' : item.n) + '</span><span><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
     for (let i = 1; i <= 4; i += 1) $('panel' + i).hidden = state.step !== i
     $('progressList').innerHTML = steps.map(item => '<button class="progress-item' + (state.step === item.n ? ' active' : '') + (done(item.n) ? ' done' : '') + '" data-step="' + item.n + '"><span class="p-dot">' + (done(item.n) ? '✓' : item.n) + '</span><span class="p-copy"><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
-    $('zoomLabel').textContent = Math.round(state.zoom * 100) + '%'
-    $('stage').style.width = Math.round(state.zoom * 100) + '%'
+    const vp = $('viewport')
+    if (state.canvasMax && state.step === 1 && vp) {
+      const availW = Math.max(320, vp.clientWidth - 16)
+      const availH = Math.max(200, vp.clientHeight - 16)
+      const fitW = Math.max(320, Math.min(availW, Math.floor(availH * 900 / 560)))
+      $('zoomLabel').textContent = '最大化'
+      $('stage').style.width = fitW + 'px'
+      $('stage').style.minWidth = '0'
+    } else {
+      $('zoomLabel').textContent = Math.round(state.zoom * 100) + '%'
+      $('stage').style.width = Math.round(state.zoom * 100) + '%'
+      $('stage').style.minWidth = ''
+    }
     $('summaryList').innerHTML = [
       ['创作目的', state.purpose === 'personal' ? '个人创作 · 不设生产指标' : '小批量生产 · 保留生产指标'],
       ['标题', state.title || '—'], ['画板笔迹', state.hasDrawing ? '已画' : '未画（可仅用提示词）'], ['提示词', state.optimized ? sourceLabel() : '待优化'],
@@ -829,7 +1015,9 @@ function render() {
     $('voiceBtn').textContent = state.listening ? '停止语音' : '语音指令'
     $('eraserBtn').classList.toggle('primary', state.eraser)
     $('eraserBtn').textContent = state.eraser ? '橡皮中' : '橡皮'
-    for (const sw of document.querySelectorAll('#swatches .swatch')) sw.classList.toggle('active', !state.eraser && sw.dataset.color === state.color)
+    syncBrushUI(); updateRefUI()
+    if ($('maxCanvasBtn')) $('maxCanvasBtn').textContent = state.canvasMax ? '↩ 还原画板' : '⛶ 最大化画板'
+    if ($('draftStatus') && state.draftStatus) { $('draftStatus').textContent = state.draftStatus; $('draftStatus').style.color = state.draftStatus.indexOf('失败') === 0 ? '#b91c1c' : '' }
     $('sourceStep2').textContent = sourceLabel()
     $('optimizeBtn').disabled = state.generating || Boolean(state.enhancePending) || !(($('prompt2').value || '').trim())
     $('optimizeBtn').textContent = state.enhancePending ? '提示词插件精修中…' : '调用提示词插件优化'
@@ -876,25 +1064,35 @@ function render() {
 }
 
   // events
-  $('swatches').innerHTML = colors.map(color => '<button type="button" class="swatch" data-color="' + color + '" title="画笔颜色 ' + color + '" style="background:' + color + '"></button>').join('')
-  $('swatches').addEventListener('click', event => { const target = event.target.closest('.swatch'); if (!target) return; state.color = target.dataset.color; state.eraser = false; render() })
-  $('brushSize').addEventListener('input', event => { state.brush = Number(event.target.value) })
-  $('eraserBtn').addEventListener('click', () => { state.eraser = !state.eraser; render() })
+  buildPaintTools(); updateRefUI()
+  $('swatches').addEventListener('click', event => { const target = event.target.closest('.swatch'); if (!target) return; state.color = target.dataset.color; state.eraser = false; render(); scheduleDraftSave() })
+  $('customColor').addEventListener('input', event => { state.color = event.target.value; state.eraser = false; render(); scheduleDraftSave() })
+  $('brushGroups').addEventListener('click', event => { const btn = event.target.closest('.brush-group'); if (!btn) return; const group = brushGroups().find(item => item.id === btn.dataset.group); if (!group) return; state.brushType = group.ids[0]; state.eraser = false; render(); scheduleDraftSave() })
+  $('brushTypes').addEventListener('click', event => { const btn = event.target.closest('.brush-chip'); if (!btn) return; state.brushType = btn.dataset.brush; state.eraser = false; render(); scheduleDraftSave() })
+  $('brushSize').addEventListener('input', event => { state.brush = Number(event.target.value); if ($('brushSizeLabel')) $('brushSizeLabel').textContent = String(state.brush); scheduleDraftSave() })
+  $('eraserBtn').addEventListener('click', () => { state.eraser = !state.eraser; render(); scheduleDraftSave() })
+  $('saveDraftBtn').addEventListener('click', () => { saveDraft(true); render() })
+  $('maxCanvasBtn').addEventListener('click', () => { toggleCanvasMax() })
+  $('refUploadBtn').addEventListener('click', () => { const input = $('refFile'); if (input) input.click() })
+  $('refFile').addEventListener('change', event => { const file = (event.target.files || [])[0]; event.target.value = ''; if (file) void loadReferenceFile(file) })
+  $('refOpacity').addEventListener('input', event => { if (!state.ref) return; state.ref.opacity = Number(event.target.value) || 35; updateRefUI(); scheduleDraftSave() })
+  $('refToggleBtn').addEventListener('click', () => { if (!state.ref) return; state.ref.visible = state.ref.visible === false; updateRefUI(); scheduleDraftSave() })
+  $('refRemoveBtn').addEventListener('click', () => { if (!state.ref) return; state.ref = null; updateRefUI(); setNotice('已移除参考图；你的画作不受影响。'); scheduleDraftSave(); render() })
   $('undoBtn').addEventListener('click', () => {
     const prev = history.pop(); if (!prev) { setNotice('没有可撤销的笔迹'); render(); return }
-    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview() }; img.src = prev
+    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview(); scheduleDraftSave() }; img.src = prev
     setNotice('已撤销上一笔'); render()
   })
-  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; setNotice('画板已清空'); invalidateCasePreview(); render() })
+  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; setNotice('画板已清空'); invalidateCasePreview(); scheduleDraftSave(); render() })
   $('zoomIn').addEventListener('click', () => { state.zoom = Math.min(2, Math.round((state.zoom + 0.25) * 100) / 100); render() })
   $('zoomOut').addEventListener('click', () => { state.zoom = Math.max(0.5, Math.round((state.zoom - 0.25) * 100) / 100); render() })
   $('zoomReset').addEventListener('click', () => { state.zoom = 1; render() })
-  $('prompt1').addEventListener('input', event => { readFields(); syncPrompt(event.target.value); render() })
+  $('prompt1').addEventListener('input', event => { readFields(); syncPrompt(event.target.value); render(); scheduleDraftSave() })
   $('prompt2').addEventListener('input', event => { syncPrompt(event.target.value); render() })
-  for (const id of ['titleInput', 'qtyInput', 'budgetInput']) $(id).addEventListener('input', () => { readFields(); state.confirmed = false; render() })
-  $('exampleBtn').addEventListener('click', () => { const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'; $('prompt1').value = demo; $('prompt2').value = demo; $('titleInput').value = '飞鸟耳机包 · 画板概念'; $('qtyInput').value = '300'; $('budgetInput').value = '180'; syncPrompt(demo); readFields(); state.step = 1; setNotice('已填入一只示例，仅作可编辑草稿；也可以清空后写任何创作想法。'); render() })
-  $('modePersonal').addEventListener('click', () => { state.purpose = 'personal'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「个人创作 · 灵感实现」：不要求数量 / 预算 / 交期等生产指标。'); render() })
-  $('modeBatch').addEventListener('click', () => { state.purpose = 'batch'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「小批量生产」：保留数量 / 预算 / 交期，用于匹配量产团队与工序。'); render() })
+  for (const id of ['titleInput', 'qtyInput', 'budgetInput']) $(id).addEventListener('input', () => { readFields(); state.confirmed = false; render(); scheduleDraftSave() })
+  $('exampleBtn').addEventListener('click', () => { const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'; $('prompt1').value = demo; $('prompt2').value = demo; $('titleInput').value = '飞鸟耳机包 · 画板概念'; $('qtyInput').value = '300'; $('budgetInput').value = '180'; syncPrompt(demo); readFields(); state.step = 1; setNotice('已填入一只示例，仅作可编辑草稿；也可以清空后写任何创作想法。'); render(); scheduleDraftSave() })
+  $('modePersonal').addEventListener('click', () => { state.purpose = 'personal'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「个人创作 · 灵感实现」：不要求数量 / 预算 / 交期等生产指标。'); render(); scheduleDraftSave() })
+  $('modeBatch').addEventListener('click', () => { state.purpose = 'batch'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「小批量生产」：保留数量 / 预算 / 交期，用于匹配量产团队与工序。'); render(); scheduleDraftSave() })
   $('nextBtn').addEventListener('click', () => { readFields(); const text = $('prompt1').value.trim(); if (!text) { setNotice('请先输入或说出指令。'); render(); return } state.prompt = text; state.step = 2; $('prompt2').value = text; setNotice('进入提示词优化：点击「调用提示词增强优化」，完成后自动生成最终成品。'); render(); setTimeout(() => { void optimize() }, 120) })
   $('optimizeBtn').addEventListener('click', () => { void optimize() })
   $('localExpandBtn').addEventListener('click', () => { void localExpand() })
@@ -1048,9 +1246,11 @@ function render() {
       if (!$('titleInput').value.trim()) $('titleInput').value = (sub.nickname || '手机创作者') + ' 的手机共创'
       readFields()
       state.step = 1; state.mobilePreviewId = ''
+      state.ref = null; updateRefUI()
       setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改。')
       invalidateCasePreview()
       render()
+      scheduleDraftSave()
     }
     img.onerror = () => { setNotice('手机共创图片载入失败'); render() }
     img.src = sub.sketch
@@ -1272,14 +1472,24 @@ function render() {
       }
     }
   }, 1000)
+  restoreDraft()
   loadMobileInfo()
   loadCaseTemplates()
 
+  window.addEventListener('resize', () => { if (state.canvasMax) render() })
+  window.addEventListener('beforeunload', () => {
+    if (draftTimer) { clearTimeout(draftTimer); draftTimer = null }
+    saveDraft(false)
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && draftTimer) { clearTimeout(draftTimer); draftTimer = null; saveDraft(false) }
+  })
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return
     if (state.caseOpen) { closeCaseAdapt(); return }
     if (state.qrZoom) { state.qrZoom = false; render(); return }
     if (state.mobilePreviewId) { state.mobilePreviewId = ''; render(); return }
+    if (state.canvasMax) { toggleCanvasMax(false); return }
     bridge.close()
   })
 

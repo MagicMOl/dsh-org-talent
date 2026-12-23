@@ -57,7 +57,7 @@ if (pkg) {
 const required = [
   'index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'CHANGELOG.md', 'PUBLISHING.md',
   'locale/en.json', 'locale/zh.json', 'docs/index.html',
-  'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html',
+  'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html', 'desktop-canvas/brush-engine.js',
   'desktop-canvas/mobile.html', 'desktop-canvas/styles.css', 'desktop-canvas/package.json',
   'desktop-canvas/allow-firewall.ps1', 'desktop-canvas/logo-mark.png', 'desktop-canvas/logo-wordmark.png', 'desktop-canvas/icon.png',
   'desktop-canvas/launch.vbs', 'desktop-canvas/launch.cmd', 'desktop-canvas/voice-listener.ps1', 'desktop-canvas/bin/README.md',
@@ -65,7 +65,7 @@ const required = [
 for (const rel of required) add('存在：' + rel, exists(rel))
 
 // 3) JS 语法（含手机页内联脚本）
-for (const rel of ['index.js', 'client.js', 'scripts/daily-check.mjs', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js']) {
+for (const rel of ['index.js', 'client.js', 'scripts/daily-check.mjs', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/brush-engine.js']) {
   if (!exists(rel)) continue
   const r = syntaxCheck(rel)
   add('语法：' + rel, r.ok, r.detail)
@@ -123,12 +123,19 @@ if (exists('desktop-canvas/renderer.html')) {
   add('桌面端微信扫码文案', html.includes('微信扫一扫') && html.includes('多人共创 · 微信扫码'))
   add('桌面端二维码放大与预览机制', html.includes('qrZoomMask') && html.includes('mobilePreview'))
   add('桌面端公网分享切换与口令展示', html.includes('公网分享 · 任意网络') && html.includes('publicPin') && html.includes('publicStopBtn'))
+  add('桌面画板：共享画笔引擎 / 7 类画笔 / 参考图 / 暂存 / 最大化', html.includes('brush-engine.js') && html.includes('brushGroups') && html.includes('refOverlay') && html.includes('saveDraftBtn') && html.includes('maxCanvasBtn'))
 }
 if (exists('desktop-canvas/mobile.html')) {
   const m = read('desktop-canvas/mobile.html')
   add('手机页含绘画画布与提交接口', m.includes('id="board"') && m.includes('/api/mobile/submit'))
   add('手机页微信环境识别与触控回退', m.includes('MicroMessenger') && m.includes('touchstart'))
   add('手机页公网口令闸门与验证接口', m.includes('id="pinInput"') && m.includes('/api/mobile/verify') && m.includes('accessExpired'))
+  add('手机画板：共享画笔引擎 / 4:5 加大画布 / 参考图 / 暂存 / 全屏', m.includes('/mobile/brush-engine.js') && m.includes('aspect-ratio:900/1125') && m.includes('refOverlay') && m.includes('saveDraftBtn') && m.includes('fullscreenBtn'))
+}
+if (exists('desktop-canvas/brush-engine.js')) {
+  const be = read('desktop-canvas/brush-engine.js')
+  add('画笔引擎：铅笔 / 钢笔 / 马克笔 / 水彩 / 油画 / 蜡笔 / 喷枪', ['铅笔', '钢笔', '马克笔', '水彩', '油画', '蜡笔', '喷枪'].every(name => be.includes(name)))
+  add('共享画笔引擎由手机服务提供', read('desktop-canvas/main.js').includes('/mobile/brush-engine.js'))
 }
 if (exists('client.js')) {
   const c = read('client.js')

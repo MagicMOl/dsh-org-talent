@@ -29,15 +29,39 @@
     <div class="layout">
       <div class="main-col">
         <section class="panel" id="panel1">
-          <section class="card">
+          <section class="card" id="drawCard">
             <div class="card-head">
               <div><b>01 · 画板与指令</b><span>用鼠标 / 触控笔直接画，或语音 / 文字说出想法</span></div>
               <div class="tools">
+                <button class="mini-btn max-btn" id="maxCanvasBtn" type="button" title="最大化画板；按 Esc 退出">⛶ 最大化画板</button>
+                <button class="mini-btn" id="saveDraftBtn" type="button" title="把当前画作、文字和参考图暂存到本机浏览器">暂存</button>
+                <button class="mini-btn" id="undoBtn" type="button" title="撤销上一笔（最多保留最近 50 步）">撤销</button>
+                <button class="mini-btn" id="clearBtn" type="button">清空</button>
+              </div>
+            </div>
+            <div class="paint-tools">
+              <div class="paint-row">
+                <span class="tool-label">颜色</span>
                 <div class="swatches" id="swatches"></div>
-                <label class="range-label">笔刷 <input type="range" id="brushSize" min="2" max="36" value="10"></label>
-                <button class="mini-btn" id="eraserBtn">橡皮</button>
-            <button class="mini-btn" id="undoBtn" title="撤销上一笔（最多保留最近 50 步）">撤销</button>
-                <button class="mini-btn" id="clearBtn">清空</button>
+                <label class="color-picker" title="自定义任意颜色"><input type="color" id="customColor" value="#7c5cbf" aria-label="自定义颜色"><span>自定义</span></label>
+              </div>
+              <div class="paint-row">
+                <span class="tool-label">画笔</span>
+                <div class="brush-groups" id="brushGroups"></div>
+                <div class="brush-types" id="brushTypes"></div>
+                <label class="range-label">大小 <input type="range" id="brushSize" min="2" max="50" value="10"><span class="range-value" id="brushSizeLabel">10</span></label>
+                <button class="mini-btn" id="eraserBtn" type="button">橡皮</button>
+              </div>
+              <div class="paint-row ref-row">
+                <span class="tool-label">参考图</span>
+                <input type="file" id="refFile" accept="image/*" hidden>
+                <button class="mini-btn" id="refUploadBtn" type="button">上传贴图照着画</button>
+                <span class="ref-status" id="refStatus">未上传 · 参考图只叠加在画布上辅助描摹，不会进入作品</span>
+                <span class="ref-controls" id="refControls" hidden>
+                  <label class="range-label">透明度 <input type="range" id="refOpacity" min="10" max="75" value="35"><span class="range-value" id="refOpacityLabel">35%</span></label>
+                  <button class="mini-btn" id="refToggleBtn" type="button">隐藏</button>
+                  <button class="mini-btn" id="refRemoveBtn" type="button">移除</button>
+                </span>
               </div>
             </div>
             <div class="zoom-bar">
@@ -48,8 +72,9 @@
               <button class="mini-btn" id="zoomReset">适应窗口</button>
               <button class="mini-btn case-entry-btn" id="openCaseTopBtn" type="button" title="把画板笔迹直接套进空白手机壳模板">图壳适配</button>
               <span class="zoom-hint">50%–200%；放大后可滚动查看细节</span>
+              <span class="draft-status" id="draftStatus">草稿自动暂存到本机浏览器</span>
             </div>
-            <div class="viewport" id="viewport"><div class="stage" id="stage"><canvas id="board" width="900" height="560" aria-label="创作画板"></canvas></div></div>
+            <div class="viewport" id="viewport"><div class="stage" id="stage"><div class="board-stack"><canvas id="board" width="900" height="560" aria-label="创作画板"></canvas><img id="refOverlay" class="ref-overlay" alt="参考图（仅描摹辅助）" hidden draggable="false"></div></div></div>
             <p class="hint">画板笔迹只作为你自己的「概念作品」底稿；不会读取、下载或拼贴「需求直达」里任何创作者的产品图片。</p>
             <div class="voice-row">
               <button class="mini-btn" id="voiceBtn">语音指令</button>
@@ -244,6 +269,7 @@
       </div>
     </div>
   </div>
+  <script src="brush-engine.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

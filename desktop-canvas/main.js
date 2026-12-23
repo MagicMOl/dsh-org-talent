@@ -493,6 +493,13 @@ function startMobileServer() {
       } catch (error) { res.writeHead(404); res.end() }
       return
     }
+    if (req.method === 'GET' && url.pathname === '/mobile/brush-engine.js') {
+      try {
+        const js = fs.readFileSync(path.join(__dirname, 'brush-engine.js'))
+        res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' }); res.end(js)
+      } catch (error) { res.writeHead(404); res.end() }
+      return
+    }
     if (req.method === 'GET' && url.pathname.startsWith('/m/')) {
       const token = decodeURIComponent(url.pathname.slice(3))
       const accessMode = publicTokenMode(token)

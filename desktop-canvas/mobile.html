@@ -32,7 +32,7 @@
     .range{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);font-weight:600}
     input[type=range]{width:78px;accent-color:var(--blue)}
     .board-wrap{position:relative;width:100%;max-width:100%;min-width:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#fffdf9;touch-action:none}
-    canvas{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:900/560;touch-action:none;cursor:crosshair;background:#fffdf9}
+    canvas{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:900/1125;touch-action:none;cursor:crosshair;background:#fffdf9}
     .board-hint{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--faint);line-height:1.6;margin:7px 2px 0}
     label.field{display:block;margin-bottom:10px}
     label.field span{display:block;font-size:11px;font-weight:700;color:#3d5c81;margin-bottom:4px}
@@ -67,6 +67,44 @@
     .access-expired p{margin:0 auto;font-size:12px;line-height:1.75;color:var(--muted);max-width:430px}
     .foot{text-align:center;font-size:9.5px;color:#93a6bf;line-height:1.7;padding:2px 8px}
     @media(min-width:720px){body{padding-top:24px}.card{padding:14px}.head h1{font-size:34px}}
+    /* === 1.60.0: palette, brush categories, reference tracing, draft, fullscreen === */
+    .paint-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+    .tools.top-actions{gap:6px}
+    .tool-label{font-size:10px;font-weight:700;color:#3d5c81;min-width:26px}
+    .paint-row .swatches{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+    .paint-row .swatch{width:22px;height:22px}
+    .color-picker{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);border:1px dashed var(--line2);border-radius:8px;padding:2px 4px;background:#f8fbff;white-space:nowrap}
+    .color-picker span{display:none}
+    .color-picker input{width:26px;height:26px;padding:0;border:0;background:transparent}
+    .brush-groups,.brush-types{display:flex;gap:5px;flex-wrap:wrap}
+    .brush-group,.brush-chip{height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:#1e4b8f;font-size:11px;font-weight:600;white-space:nowrap}
+    .brush-group.active{background:#12325c;border-color:#12325c;color:#fff}
+    .brush-chip.active{background:#dbeafe;border-color:#60a5fa;color:#174ea6;font-weight:800}
+    .range-value{font-size:10px;color:#1d4ed8;min-width:24px;display:inline-block;text-align:right;font-weight:700}
+    .brush-tip{font-size:10px;color:var(--faint);margin-left:2px}
+    .ref-row{gap:6px}
+    .ref-status{font-size:10px;color:var(--muted);flex:1;min-width:140px;line-height:1.5}
+    .ref-controls{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+    .ref-controls[hidden]{display:none}
+    .board-stack{position:relative;width:100%;line-height:0}
+    .ref-overlay{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;mix-blend-mode:multiply;z-index:3;opacity:.35;display:block}
+    .ref-overlay[hidden]{display:none}
+    .draft-line{display:flex;justify-content:space-between;gap:8px;font-size:10px;line-height:1.6;margin:7px 2px 0;color:#1d7a5b}
+    .draft-line #draftGlyph{color:var(--faint)}
+    .focus-exit-btn{display:none;margin-top:4px;height:42px;flex:none;width:100%}
+    #fullscreenBtn{background:#12325c;border-color:#12325c;color:#fff;font-weight:800}
+    .board-wrap{max-width:100%;margin:0 auto}
+    body.draw-focus{padding:0;overflow:hidden}
+    body.draw-focus .brand, body.draw-focus .head, body.draw-focus #gate, body.draw-focus #accessExpired, body.draw-focus #success, body.draw-focus .foot{display:none!important}
+    body.draw-focus .wrap{max-width:none}
+    body.draw-focus #editor{display:block!important}
+    body.draw-focus #formCard{display:none!important}
+    body.draw-focus #drawCard{position:fixed;inset:0;z-index:9999;margin:0;border-radius:0;border:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;overflow:auto;background:#fff;box-shadow:none}
+    body.draw-focus .board-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;background:#fffdf9}
+    body.draw-focus .board-stack{width:100%}
+    body.draw-focus #fullscreenBtn{background:#fff;color:#1e4b8f;border-color:var(--line2);font-weight:700}
+    body.draw-focus .focus-exit-btn{display:flex}
+    body.draw-focus .paint-row, body.draw-focus .tools{flex:none}
   </style>
 </head>
 <body>
@@ -95,18 +133,44 @@
       <p id="accessExpiredText">分享可能已到期、被主持人关闭，或口令已更换。请让主持人重新开启公网分享后再扫码。</p>
     </div>
     <div id="editor" style="display:none">
-      <div class="card">
-        <div class="tools">
-          <div class="swatches" id="swatches"></div>
-          <label class="range">笔刷 <input type="range" id="brushSize" min="3" max="38" value="12"></label>
+      <div class="card" id="drawCard">
+        <div class="tools top-actions">
+          <button class="tbtn" id="fullscreenBtn" type="button" title="全屏画板，画得更大更舒服">⛶ 全屏画</button>
+          <button class="tbtn" id="saveDraftBtn" type="button" title="把当前画作暂存到本机浏览器">暂存</button>
           <button class="tbtn" id="eraserBtn" type="button">橡皮</button>
-      <button class="tbtn" id="undoBtn" type="button" title="撤销上一笔（最多保留最近 50 步）">撤销</button>
+          <button class="tbtn" id="undoBtn" type="button" title="撤销上一笔（最多保留最近 50 步）">撤销</button>
           <button class="tbtn" id="clearBtn" type="button">清空</button>
         </div>
-        <div class="board-wrap"><canvas id="board" width="900" height="560" aria-label="手机创作画板"></canvas></div>
-        <div class="board-hint"><span>直接用手指在画板上涂画；支持撤销和清空</span><span id="drawState">还没开始画</span></div>
+        <div class="paint-row">
+          <span class="tool-label">颜色</span>
+          <div class="swatches" id="swatches"></div>
+          <label class="color-picker" title="自定义任意颜色"><input type="color" id="customColor" value="#7c5cbf" aria-label="自定义颜色"><span>自定义</span></label>
+        </div>
+        <div class="paint-row">
+          <span class="tool-label">画笔</span>
+          <div class="brush-groups" id="brushGroups"></div>
+          <div class="brush-types" id="brushTypes"></div>
+        </div>
+        <div class="paint-row">
+          <label class="range">大小 <input type="range" id="brushSize" min="3" max="50" value="12"><span class="range-value" id="brushSizeLabel">12</span></label>
+          <span class="brush-tip" id="brushTip">着墨 · 利落实线</span>
+        </div>
+        <div class="paint-row ref-row">
+          <input type="file" id="refFile" accept="image/*" hidden>
+          <button class="tbtn" id="refUploadBtn" type="button">上传贴图照着画</button>
+          <span class="ref-status" id="refStatus">未上传 · 参考图只叠加辅助描摹，不进入作品</span>
+          <span class="ref-controls" id="refControls" hidden>
+            <label class="range">透明度 <input type="range" id="refOpacity" min="10" max="75" value="35"><span class="range-value" id="refOpacityLabel">35%</span></label>
+            <button class="tbtn" id="refToggleBtn" type="button">隐藏</button>
+            <button class="tbtn" id="refRemoveBtn" type="button">移除</button>
+          </span>
+        </div>
+        <div class="board-wrap" id="boardWrap"><div class="board-stack"><canvas id="board" width="900" height="1125" aria-label="手机创作画板"></canvas><img id="refOverlay" class="ref-overlay" alt="参考图（仅描摹辅助）" hidden draggable="false"></div></div>
+        <div class="board-hint"><span>直接用手指在画板上涂画 · 参考图只辅助描摹，不会提交</span><span id="drawState">还没开始画</span></div>
+        <div class="draft-line"><span id="draftStatus">草稿会自动暂存到本机浏览器</span><span id="draftGlyph">本机草稿</span></div>
+        <button class="submit-btn focus-exit-btn" id="exitFocusBtn" type="button">✓ 收起画板 · 去写灵感 / 提交</button>
       </div>
-      <div class="card">
+      <div class="card" id="formCard">
         <label class="field"><span>你的昵称（可不填）</span><input class="input" id="nickname" maxlength="20" placeholder="手机创作者" autocomplete="off"></label>
         <label class="field"><span>想说的话 / 创作灵感（选填）</span><textarea class="textarea" id="prompt" maxlength="300" placeholder="例如：想做一个「月潮鲸歌」主题的手机壳，奶白底、鲸尾跃出海面、月牙落在潮汐上……"></textarea></label>
         <div class="submit-bar">
@@ -128,14 +192,27 @@
     <p class="foot">Magic 桌面画板 · 微信扫一扫共创 · 作品只保存在这台电脑的本机数据里<br>Powered by Magic · Creation Board</p>
   </div>
 
+  <script src="/mobile/brush-engine.js"></script>
   <script>
   (function () {
     'use strict'
     var token = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '')
-    var colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
+    var PALETTE = [
+      { name: '深紫', color: '#7c5cbf' }, { name: '丁香紫', color: '#c8a8e9' }, { name: '莓果', color: '#a94a6b' }, { name: '旧玫瑰粉', color: '#b7799a' },
+      { name: '玫瑰粉', color: '#d98da9' }, { name: '珊瑚橘', color: '#e07a5f' }, { name: '朱砂', color: '#c94b47' }, { name: '奶油黄', color: '#f2d58c' },
+      { name: '月光金', color: '#d29a63' }, { name: '金黄', color: '#e0aa54' }, { name: '赭石', color: '#b5653b' }, { name: '焦糖棕', color: '#8a5a3c' },
+      { name: '深棕', color: '#4b3a34' }, { name: '草绿', color: '#7fa650' }, { name: '薄荷绿', color: '#5e927e' }, { name: '松石青', color: '#4f9e9b' },
+      { name: '天蓝', color: '#5b9bd5' }, { name: '黛蓝', color: '#3d5a80' }, { name: '暖灰', color: '#8b8580' }, { name: '炭黑', color: '#2f2a28' },
+      { name: '奶油白', color: '#fffdf9' },
+    ]
+    var BRUSHES = window.MagicBrush.BRUSHES
+    var BRUSH_GROUPS = window.MagicBrush.BRUSH_GROUPS
     var board = document.getElementById('board')
     var ctx = board.getContext('2d')
-    var state = { color: '#7c5cbf', brush: 12, eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false }
+    var state = { color: '#7c5cbf', brush: 12, brushType: 'ink', eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false, ref: null, fullscreen: false, submitted: false, restoringDraft: false, draftStatus: '' }
+    var DRAFT_KEY = 'magic.mobile.draft.v1'
+    var draftTimer = null
+    var brushEngine = window.MagicBrush.createBrushEngine({ getCtx: function () { return ctx }, getState: function () { return state } })
     var pin = ''
     var accessMode = 'lan'
     ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
@@ -156,19 +233,16 @@
     function startDraw(clientX, clientY) {
       snapshot()
       var p = pointXY(clientX, clientY)
-      ctx.beginPath(); ctx.moveTo(p.x, p.y)
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-      ctx.strokeStyle = state.eraser ? '#fffdf9' : state.color
-      ctx.lineWidth = state.eraser ? Math.max(20, state.brush * 2.3) : state.brush
+      brushEngine.begin(p)
       state.drawing = true; state.pointer = p; state.hasDrawing = true
       document.getElementById('drawState').textContent = '已落笔，可以继续画'
     }
     function moveDraw(clientX, clientY) {
       if (!state.drawing || !state.pointer) return
       var p = pointXY(clientX, clientY)
-      ctx.lineTo(p.x, p.y); ctx.stroke(); state.pointer = p
+      brushEngine.move(p); state.pointer = p
     }
-    function endDraw() { state.drawing = false; state.pointer = null }
+    function endDraw() { if (state.drawing) { brushEngine.end(); scheduleDraftSave() } state.drawing = false; state.pointer = null }
     if (window.PointerEvent) {
       board.addEventListener('pointerdown', function (event) {
         event.preventDefault()
@@ -190,32 +264,237 @@
       board.addEventListener('touchend', endDraw, { passive: false }); board.addEventListener('touchcancel', endDraw, { passive: false })
     }
 
-    var swatches = document.getElementById('swatches')
-    colors.forEach(function (color) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.dataset.color = color; b.style.background = color; b.setAttribute('aria-label', '画笔颜色 ' + color)
-      if (color === state.color) b.classList.add('active')
-      b.addEventListener('click', function () {
-        state.color = color; state.eraser = false
-        Array.prototype.forEach.call(swatches.children, function (el) { el.classList.toggle('active', el.dataset.color === color) })
-        document.getElementById('eraserBtn').classList.remove('primary')
-      })
-      swatches.appendChild(b)
+    var swatchesEl = document.getElementById('swatches')
+    var brushGroupsEl = document.getElementById('brushGroups')
+    var brushTypesEl = document.getElementById('brushTypes')
+    function brushDef(id) { for (var i = 0; i < BRUSHES.length; i += 1) { if (BRUSHES[i].id === id) return BRUSHES[i] } return BRUSHES[1] }
+    function brushGroupOf(id) {
+      for (var i = 0; i < BRUSH_GROUPS.length; i += 1) { if (BRUSH_GROUPS[i].ids.indexOf(id) !== -1) return BRUSH_GROUPS[i] }
+      return BRUSH_GROUPS[1] || BRUSH_GROUPS[0]
+    }
+    function renderBrushTypes(groupId) {
+      var group = BRUSH_GROUPS[0]; for (var i = 0; i < BRUSH_GROUPS.length; i += 1) { if (BRUSH_GROUPS[i].id === groupId) group = BRUSH_GROUPS[i] }
+      brushTypesEl.innerHTML = group.ids.map(function (id) {
+        var def = brushDef(id); return '<button type="button" class="brush-chip" data-brush="' + id + '" title="' + (def.hint || def.name) + '">' + def.icon + ' ' + def.name + '</button>'
+      }).join('')
+      brushTypesEl.dataset.group = group.id
+    }
+    function syncBrushUI() {
+      Array.prototype.forEach.call(swatchesEl.children, function (el) { el.classList.toggle('active', !state.eraser && el.dataset.color === state.color) })
+      var cc = document.getElementById('customColor')
+      if (cc && document.activeElement !== cc && /^#[0-9a-f]{6}$/i.test(state.color)) cc.value = state.color
+      var gid = brushGroupOf(state.brushType).id
+      if (brushTypesEl.dataset.group !== gid) renderBrushTypes(gid)
+      Array.prototype.forEach.call(brushGroupsEl.children, function (el) { el.classList.toggle('active', el.dataset.group === gid) })
+      Array.prototype.forEach.call(brushTypesEl.children, function (el) { el.classList.toggle('active', el.dataset.brush === state.brushType && !state.eraser) })
+      var sizeInput = document.getElementById('brushSize')
+      if (sizeInput && document.activeElement !== sizeInput) sizeInput.value = String(state.brush)
+      var label = document.getElementById('brushSizeLabel'); if (label) label.textContent = String(state.brush)
+      var eraser = document.getElementById('eraserBtn'); if (eraser) { eraser.classList.toggle('primary', state.eraser); eraser.textContent = state.eraser ? '橡皮中' : '橡皮' }
+      var tip = document.getElementById('brushTip'); if (tip) { var def = brushDef(state.brushType); tip.textContent = state.eraser ? '橡皮 · 擦掉画作，不擦参考图' : (brushGroupOf(state.brushType).name + ' · ' + (def.hint || def.name)) }
+    }
+    function buildPaintTools() {
+      swatchesEl.innerHTML = PALETTE.map(function (item) {
+        return '<button type="button" class="swatch" data-color="' + item.color + '" title="' + item.name + ' ' + item.color + '" aria-label="画笔颜色 ' + item.name + '" style="background:' + item.color + '"></button>'
+      }).join('')
+      brushGroupsEl.innerHTML = BRUSH_GROUPS.map(function (group) { return '<button type="button" class="brush-group" data-group="' + group.id + '">' + group.name + '</button>' }).join('')
+      renderBrushTypes(brushGroupOf(state.brushType).id)
+      syncBrushUI()
+    }
+
+    function updateRefUI() {
+      var ref = state.ref; var overlay = document.getElementById('refOverlay'); var controls = document.getElementById('refControls')
+      if (!ref || !ref.dataUrl) {
+        if (overlay) { overlay.hidden = true; overlay.removeAttribute('src'); overlay.dataset.src = '' }
+        if (controls) controls.hidden = true
+        document.getElementById('refUploadBtn').textContent = '上传贴图照着画'
+        document.getElementById('refStatus').textContent = '未上传 · 仅辅助描摹，不进入作品'
+        return
+      }
+      if (overlay) {
+        if (overlay.dataset.src !== ref.dataUrl) { overlay.src = ref.dataUrl; overlay.dataset.src = ref.dataUrl }
+        overlay.hidden = ref.visible === false
+        overlay.style.opacity = String(Math.max(0.1, Math.min(0.75, (Number(ref.opacity) || 35) / 100)))
+      }
+      controls.hidden = false
+      document.getElementById('refUploadBtn').textContent = '更换参考图'
+      var refName = String(ref.name || '参考图'); if (refName.length > 18) refName = refName.slice(0, 17) + '…'
+      document.getElementById('refStatus').textContent = '参考图：' + refName + ' · 仅描摹辅助'
+      document.getElementById('refOpacity').value = String(Number(ref.opacity) || 35)
+      document.getElementById('refOpacityLabel').textContent = (Number(ref.opacity) || 35) + '%'
+      document.getElementById('refToggleBtn').textContent = ref.visible === false ? '显示' : '隐藏'
+    }
+    function loadReferenceFile(file) {
+      if (!file) return
+      if (!file.type || !file.type.startsWith('image/')) { showError('参考图请选择 JPG / PNG / WebP 图片。'); return }
+      var reader = new FileReader()
+      reader.onerror = function () { showError('读取参考图失败，请换一张图片重试。') }
+      reader.onload = function () {
+        var dataUrl = String(reader.result || '')
+        var img = new Image()
+        img.onerror = function () { showError('参考图无法解析，请换一张 JPG / PNG 图片重试。') }
+        img.onload = function () {
+          try {
+            var maxDim = 1200
+            var nw = img.naturalWidth || img.width; var nh = img.naturalHeight || img.height
+            var scale = Math.min(1, maxDim / Math.max(1, nw, nh))
+            var w = Math.max(1, Math.round(nw * scale)); var h = Math.max(1, Math.round(nh * scale))
+            var off = document.createElement('canvas'); off.width = w; off.height = h
+            var octx = off.getContext('2d'); octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, w, h); octx.drawImage(img, 0, 0, w, h)
+            var stored = dataUrl; try { stored = off.toDataURL('image/jpeg', 0.84) } catch (e) {}
+            state.ref = { dataUrl: stored, name: file.name || '参考图', opacity: 35, visible: true }
+            updateRefUI(); hideError(); scheduleDraftSave()
+            document.getElementById('drawState').textContent = '参考图已叠加 · 照着画即可'
+          } catch (e) { showError('参考图处理失败，请换一张图片重试。') }
+        }
+        img.src = dataUrl
+      }
+      reader.readAsDataURL(file)
+    }
+
+    function draftTimeLabel(iso) {
+      var d = iso ? new Date(iso) : new Date(); if (isNaN(d.getTime())) d = new Date()
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+    }
+    function updateDraftStatus(text, isError) {
+      state.draftStatus = text
+      var el = document.getElementById('draftStatus'); if (!el) return
+      el.textContent = text; el.style.color = isError ? '#b91c1c' : ''
+    }
+    function buildDraftPayload() {
+      return {
+        v: 1, savedAt: new Date().toISOString(), sketch: board.toDataURL('image/png'), hasDrawing: Boolean(state.hasDrawing),
+        prompt: document.getElementById('prompt').value, nickname: document.getElementById('nickname').value,
+        color: state.color, brush: state.brush, brushType: state.brushType,
+        ref: state.ref ? { dataUrl: state.ref.dataUrl, name: state.ref.name || '参考图', opacity: state.ref.opacity || 35, visible: state.ref.visible !== false } : null,
+      }
+    }
+    function saveDraft(manual) {
+      if (state.restoringDraft || state.submitted) return false
+      var payload = buildDraftPayload()
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
+      } catch (error) {
+        try {
+          payload.ref = null
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
+          updateDraftStatus('草稿已暂存 ' + draftTimeLabel(payload.savedAt) + '（参考图过大未暂存）', false)
+          if (manual) document.getElementById('drawState').textContent = '已暂存草稿 · 重新打开会自动恢复'
+          return true
+        } catch (retryError) {
+          updateDraftStatus('暂存失败：本机存储空间不足或被禁用', true)
+          if (manual) showError('暂存失败：本机存储空间不足或被禁用，请先提交或清理浏览器存储。')
+          return false
+        }
+      }
+      var t = draftTimeLabel(payload.savedAt)
+      updateDraftStatus('草稿已暂存 ' + t + (manual ? ' · 手动' : ' · 自动'), false)
+      if (manual) document.getElementById('drawState').textContent = '已暂存草稿 ' + t + ' · 重新打开会自动恢复'
+      return true
+    }
+    function scheduleDraftSave() {
+      if (state.restoringDraft || state.submitted) return
+      clearTimeout(draftTimer); draftTimer = setTimeout(function () { draftTimer = null; saveDraft(false) }, 500)
+    }
+    function restoreDraftOnce() {
+      if (state.draftRestored) return
+      state.draftRestored = true
+      var raw = ''
+      try { raw = localStorage.getItem(DRAFT_KEY) || '' } catch (e) { return }
+      if (!raw) return
+      var d = null; try { d = JSON.parse(raw) } catch (e) { return }
+      if (!d || !d.sketch) return
+      var hasContent = Boolean(d.hasDrawing) || Boolean(String(d.prompt || '').trim()) || Boolean(String(d.nickname || '').trim()) || Boolean(d.ref && d.ref.dataUrl)
+      if (!hasContent) return
+      state.restoringDraft = true
+      document.getElementById('prompt').value = String(d.prompt || '')
+      document.getElementById('nickname').value = String(d.nickname || '')
+      state.color = /^#[0-9a-f]{6}$/i.test(String(d.color || '')) ? String(d.color) : '#7c5cbf'
+      state.brush = Math.max(3, Math.min(50, Number(d.brush) || 12))
+      state.brushType = BRUSHES.some(function (b) { return b.id === d.brushType }) ? d.brushType : 'ink'
+      state.eraser = false
+      state.ref = d.ref && d.ref.dataUrl ? { dataUrl: String(d.ref.dataUrl), name: String(d.ref.name || '参考图'), opacity: Math.max(10, Math.min(75, Number(d.ref.opacity) || 35)), visible: d.ref.visible !== false } : null
+      var img = new Image()
+      img.onload = function () {
+        ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0)
+        state.hasDrawing = Boolean(d.hasDrawing); state.history = []
+        updateRefUI(); syncBrushUI(); state.restoringDraft = false
+        var t = draftTimeLabel(d.savedAt)
+        document.getElementById('drawState').textContent = '已恢复上次暂存 ' + t + ' · 继续画即可'
+        updateDraftStatus('已恢复上次暂存 ' + t + ' · 自动暂存继续开启')
+      }
+      img.onerror = function () { state.restoringDraft = false; updateDraftStatus('上次草稿读取失败，已忽略', true) }
+      img.src = d.sketch
+    }
+    function clearDraftAfterSubmit() {
+      state.submitted = true; clearTimeout(draftTimer); draftTimer = null
+      try { localStorage.removeItem(DRAFT_KEY) } catch (e) {}
+      updateDraftStatus('已提交 · 本机草稿已清除', false)
+    }
+    function setFullscreen(on) {
+      state.fullscreen = Boolean(on)
+      document.body.classList.toggle('draw-focus', state.fullscreen)
+      var btn = document.getElementById('fullscreenBtn')
+      if (btn) btn.textContent = state.fullscreen ? '↩ 收起全屏' : '⛶ 全屏画'
+      if (state.fullscreen) { try { window.scrollTo(0, 0) } catch (e) {} }
+    }
+
+    buildPaintTools(); updateRefUI(); syncBrushUI()
+    swatchesEl.addEventListener('click', function (event) {
+      var target = event.target.closest('.swatch'); if (!target) return
+      state.color = target.dataset.color; state.eraser = false; syncBrushUI(); scheduleDraftSave()
     })
-    document.getElementById('brushSize').addEventListener('input', function (event) { state.brush = Number(event.target.value) })
-    document.getElementById('eraserBtn').addEventListener('click', function (event) {
-      state.eraser = !state.eraser; event.target.classList.toggle('primary', state.eraser)
-      Array.prototype.forEach.call(swatches.children, function (el) { el.classList.toggle('active', !state.eraser && el.dataset.color === state.color) })
+    document.getElementById('customColor').addEventListener('input', function (event) {
+      state.color = event.target.value; state.eraser = false; syncBrushUI(); scheduleDraftSave()
+    })
+    brushGroupsEl.addEventListener('click', function (event) {
+      var btn = event.target.closest('.brush-group'); if (!btn) return
+      var group = BRUSH_GROUPS[0]; for (var i = 0; i < BRUSH_GROUPS.length; i += 1) { if (BRUSH_GROUPS[i].id === btn.dataset.group) group = BRUSH_GROUPS[i] }
+      state.brushType = group.ids[0]; state.eraser = false; syncBrushUI(); scheduleDraftSave()
+    })
+    brushTypesEl.addEventListener('click', function (event) {
+      var btn = event.target.closest('.brush-chip'); if (!btn) return
+      state.brushType = btn.dataset.brush; state.eraser = false; syncBrushUI(); scheduleDraftSave()
+    })
+    document.getElementById('brushSize').addEventListener('input', function (event) {
+      state.brush = Number(event.target.value); document.getElementById('brushSizeLabel').textContent = String(state.brush); scheduleDraftSave()
+    })
+    document.getElementById('eraserBtn').addEventListener('click', function () {
+      state.eraser = !state.eraser; syncBrushUI(); scheduleDraftSave()
     })
     document.getElementById('undoBtn').addEventListener('click', function () {
       var prev = state.history.pop()
       if (!prev) { showError('还没有可以撤销的笔迹'); return }
-      var img = new Image(); img.onload = function () { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0) }; img.src = prev
+      var img = new Image(); img.onload = function () { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); scheduleDraftSave() }; img.src = prev
       state.hasDrawing = true; hideError()
     })
     document.getElementById('clearBtn').addEventListener('click', function () {
       snapshot(); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
-      state.hasDrawing = false; document.getElementById('drawState').textContent = '画板已清空'; hideError()
+      state.hasDrawing = false; document.getElementById('drawState').textContent = '画板已清空'; hideError(); scheduleDraftSave()
     })
+    document.getElementById('saveDraftBtn').addEventListener('click', function () { hideError(); saveDraft(true) })
+    document.getElementById('fullscreenBtn').addEventListener('click', function () { setFullscreen(!state.fullscreen) })
+    document.getElementById('exitFocusBtn').addEventListener('click', function () {
+      setFullscreen(false)
+      try { document.getElementById('prompt').scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) {}
+    })
+    document.getElementById('refUploadBtn').addEventListener('click', function () { document.getElementById('refFile').click() })
+    document.getElementById('refFile').addEventListener('change', function (event) {
+      var file = (event.target.files || [])[0]; event.target.value = ''; if (file) loadReferenceFile(file)
+    })
+    document.getElementById('refOpacity').addEventListener('input', function (event) {
+      if (!state.ref) return; state.ref.opacity = Number(event.target.value) || 35; updateRefUI(); scheduleDraftSave()
+    })
+    document.getElementById('refToggleBtn').addEventListener('click', function () {
+      if (!state.ref) return; state.ref.visible = state.ref.visible === false; updateRefUI(); scheduleDraftSave()
+    })
+    document.getElementById('refRemoveBtn').addEventListener('click', function () {
+      if (!state.ref) return; state.ref = null; updateRefUI(); document.getElementById('drawState').textContent = '已移除参考图'; scheduleDraftSave()
+    })
+    document.getElementById('prompt').addEventListener('input', scheduleDraftSave)
+    document.getElementById('nickname').addEventListener('input', scheduleDraftSave)
+    window.addEventListener('pagehide', function () { if (draftTimer) { clearTimeout(draftTimer); draftTimer = null } saveDraft(false) })
+    document.addEventListener('visibilitychange', function () { if (document.hidden && draftTimer) { clearTimeout(draftTimer); draftTimer = null; saveDraft(false) } })
 
     var errorEl = document.getElementById('error')
     function showError(message) { errorEl.textContent = message; errorEl.classList.add('show') }
@@ -249,7 +528,7 @@
           gateEl.hidden = false; editorEl.style.display = 'none'
           setTimeout(function () { try { gatePinInput.focus() } catch (e) {} }, 120)
         } else {
-          gateEl.hidden = true; editorEl.style.display = ''
+          gateEl.hidden = true; editorEl.style.display = ''; restoreDraftOnce()
         }
       } catch (error) {
         showAccessExpired('这个公网画板已失效：' + (error && error.message || '分享已关闭') + '。请让主持人重新开启分享后再扫码。')
@@ -273,7 +552,7 @@
         var data = await response.json().catch(function () { return {} })
         if (response.ok && data.ok) {
           pin = value
-          gateEl.hidden = true; editorEl.style.display = ''
+          gateEl.hidden = true; editorEl.style.display = ''; restoreDraftOnce()
           hideError()
         } else if (response.status === 403) {
           showAccessExpired('公网分享已关闭、到期或更换了口令。请让主持人重新开启分享后再扫码。')
@@ -307,6 +586,7 @@
         document.getElementById('success').classList.add('show')
         document.getElementById('orderText').textContent = '第 ' + data.order + ' 位提交 · ' + formatTime(data.submittedAt || new Date().toISOString())
         document.getElementById('successText').textContent = '你的画和想法已经到达电脑端。当前共收到 ' + data.total + ' 份手机创作；可以让下一位朋友继续扫同一个二维码。'
+        setFullscreen(false); clearDraftAfterSubmit()
       } catch (error) {
         showError('提交失败：' + (error && error.message || '网络不可用') + '。请确认网络连接后再试。')
       } finally {
@@ -314,10 +594,13 @@
       }
     })
     document.getElementById('againBtn').addEventListener('click', function () {
-      snapshot(); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
-      state.hasDrawing = false; state.history = []
+      setFullscreen(false); clearTimeout(draftTimer); draftTimer = null
+      try { localStorage.removeItem(DRAFT_KEY) } catch (e) {}
+      ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
+      state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.submitted = false; state.draftRestored = true
       document.getElementById('prompt').value = ''
       document.getElementById('drawState').textContent = '还没开始画'
+      updateRefUI(); syncBrushUI(); updateDraftStatus('草稿会自动暂存到本机浏览器', false)
       document.getElementById('success').classList.remove('show'); document.getElementById('editor').style.display = ''
       hideError()
     })

@@ -81,6 +81,7 @@
   const ctx = board.getContext('2d')
   let pointer = null
   let history = []
+  const UNDO_LIMIT = 50
   let recognition = null
   let artSeq = 0
   const caseImageCache = {}
@@ -102,7 +103,7 @@
     event.preventDefault()
     try { board.setPointerCapture(event.pointerId) } catch (error) {}
     const point = drawPoint(event)
-    history = [...history, board.toDataURL('image/png')].slice(-8)
+    history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT)
     ctx.beginPath(); ctx.moveTo(point.x, point.y)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     ctx.strokeStyle = state.eraser ? '#fffdf9' : state.color
@@ -884,7 +885,7 @@ function render() {
     const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview() }; img.src = prev
     setNotice('已撤销上一笔'); render()
   })
-  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-8); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; setNotice('画板已清空'); invalidateCasePreview(); render() })
+  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; setNotice('画板已清空'); invalidateCasePreview(); render() })
   $('zoomIn').addEventListener('click', () => { state.zoom = Math.min(2, Math.round((state.zoom + 0.25) * 100) / 100); render() })
   $('zoomOut').addEventListener('click', () => { state.zoom = Math.max(0.5, Math.round((state.zoom - 0.25) * 100) / 100); render() })
   $('zoomReset').addEventListener('click', () => { state.zoom = 1; render() })
@@ -1035,6 +1036,7 @@ function render() {
     if (!sub || !sub.sketch) return
     const img = new Image()
     img.onload = () => {
+      history = []
       ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
       const scale = Math.min(board.width / img.width, board.height / img.height)
       const w = img.width * scale; const h = img.height * scale

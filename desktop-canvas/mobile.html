@@ -100,7 +100,7 @@
           <div class="swatches" id="swatches"></div>
           <label class="range">笔刷 <input type="range" id="brushSize" min="3" max="38" value="12"></label>
           <button class="tbtn" id="eraserBtn" type="button">橡皮</button>
-          <button class="tbtn" id="undoBtn" type="button">撤销</button>
+      <button class="tbtn" id="undoBtn" type="button" title="撤销上一笔（最多保留最近 50 步）">撤销</button>
           <button class="tbtn" id="clearBtn" type="button">清空</button>
         </div>
         <div class="board-wrap"><canvas id="board" width="900" height="560" aria-label="手机创作画板"></canvas></div>
@@ -151,7 +151,8 @@
       var rect = board.getBoundingClientRect()
       return { x: (clientX - rect.left) * board.width / Math.max(1, rect.width), y: (clientY - rect.top) * board.height / Math.max(1, rect.height) }
     }
-    function snapshot() { state.history = state.history.concat([board.toDataURL('image/png')]).slice(-8) }
+    var UNDO_LIMIT = 50
+    function snapshot() { state.history = state.history.concat([board.toDataURL('image/png')]).slice(-UNDO_LIMIT) }
     function startDraw(clientX, clientY) {
       snapshot()
       var p = pointXY(clientX, clientY)

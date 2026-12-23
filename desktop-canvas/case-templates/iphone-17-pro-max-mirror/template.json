@@ -1,0 +1,64 @@
+{
+  "id": "iphone-17-pro-max-mirror",
+  "name": "镜面贴纸壳 · 银色壳身空白壳型",
+  "version": "1.0.0",
+  "createdAt": "2026-12-23",
+  "canvas": {
+    "width": 1200,
+    "height": 1600
+  },
+  "files": {
+    "blankPoster": "template-blank.png",
+    "base": "template-base.png"
+  },
+  "printArea": {
+    "x": 291,
+    "y": 631,
+    "width": 462,
+    "height": 648,
+    "radius": 40
+  },
+  "safeArea": {
+    "x": 315,
+    "y": 655,
+    "width": 414,
+    "height": 600
+  },
+  "cameraZone": {
+    "x": 289,
+    "y": 353,
+    "width": 466,
+    "height": 258
+  },
+  "overlay": {
+    "fit": "contain",
+    "align": "center",
+    "defaultMaxWidth": 380,
+    "defaultMaxHeight": 440,
+    "preserveOriginalColors": true,
+    "preferredInput": "PNG with transparent background (trimmed to content); white backgrounds should be keyed out before overlay",
+    "note": "只叠加用户图案；模板保留手机本身的银色壳身，不再绘制奶油底。"
+  },
+  "theme": {
+    "caseBase": "silver",
+    "ink": "#7c5cbf",
+    "stickerWhite": "#fffdf6",
+    "leafGreen": "#5f794d"
+  },
+  "hardware": {
+    "modelHint": "iPhone 17 Pro Max 风格宽幅三摄 · 概念壳型",
+    "material": "银色壳身 / 透明亮面 · 镜面感 PC + TPU",
+    "views": [
+      "back",
+      "side"
+    ],
+    "note": "概念模板，不是工厂刀模；保留手机本身的银色壳身，只叠加用户图案；实际生产需按真实机型尺寸与开孔重新出稿打样。"
+  },
+  "notes": [
+    "模板保留手机本身的银色壳身，不绘制奶油面板；叠加层只有用户图案（透明底 PNG 或自动去白底）。",
+    "printArea 为图像像素坐标（原点左上角），建议把用户图案放入 safeArea 内居中；图案会直接出现在银色壳面上。",
+    "template-base.png 不含顶部标签与页脚，可直接用于程序叠图；template-blank.png 为带「镜面手机壳」标签的空白备用壳海报。",
+    "用户原画默认按 contain 等比缩放，不拉伸、不改色；线稿颜色可保留原画或按主题替换。",
+    "后续在画板内接入时，可按本 JSON 的 printArea/safeArea 叠加实时预览层。"
+  ]
+}

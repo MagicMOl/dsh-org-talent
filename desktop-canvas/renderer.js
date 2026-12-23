@@ -410,9 +410,10 @@ function renderLanDiag() {
   const fw = d.firewallRuleExists ? '已放行 ✓' : '未放行 ✗'
   const svc = d.selfTest ? '本机服务 ✓' : '本机自检 ✗'
   const ip = d.ip || (state.mobileInfo && state.mobileInfo.ip) || '—'
-  let text = '局域网自检：' + svc + ' · 防火墙 ' + fw + ' · 当前地址 ' + ip + ':' + (d.port || 17891)
-  if (!d.firewallRuleExists) text += '。点「局域网一键修复」会自动放行 17891（需在 UAC 选「是」）。'
-  else if (d.selfTest) text += '。本机服务正常；若微信仍打不开，多为当前 Wi-Fi 设备隔离或微信对 HTTP 私网地址的限制 → 点「公网分享 · 任意网络」自动 HTTPS 隧道，或让电脑连接手机热点后刷新二维码。'
+  const port = d.port || 17891
+  let text = '局域网自检：' + svc + ' · 防火墙 ' + fw + ' · 当前地址 ' + ip + ':' + port
+  if (!d.firewallRuleExists) text += '。点「局域网一键修复」会自动放行 ' + port + '（需在 UAC 选「是」）。'
+  else if (d.selfTest) text += '。本机与防火墙均正常；若微信仍扫不开，多为当前 Wi-Fi 设备隔离，或微信限制 HTTP 私网地址 → 点「局域网扫不开？切公网 HTTPS」自动使用 HTTPS 隧道，或让电脑连接手机热点后刷新二维码。'
   el.textContent = text
 }
 async function refreshLanDiag(autoRepair = true) {
@@ -447,7 +448,7 @@ function renderMobile() {
     $('mobileQr').removeAttribute('src')
     $('mobileUrl').textContent = '正在建立公网安全隧道…'
     $('mobileHint').textContent = '正在建立公网 HTTPS 隧道（优先 localhost.run，失败自动切换 Cloudflare；通常 8–20 秒），请保持联网。'
-    $('mobileHelp').textContent = '公网模式只开放手机创作页，不开放 DSH 桥接端口；系统会自动选择当前可用的 HTTPS 隧道。建立成功后会显示 6 位访问口令和 30 分钟倒计时。'
+    $('mobileHelp').textContent = '公网模式只开放手机创作页，不开放 DSH 桥接端口；系统会自动选择当前可用的 HTTPS 隧道。建立成功后会显示 6 位访问口令和 30 分钟倒计时。免费隧道首屏可能较慢（约 10–25 秒），请耐心等待，不要重复刷新。'
     $('qrPlaceholder').textContent = '正在建立公网隧道…'
   } else if (ready) {
     $('mobileQr').src = isPublic ? pub.qr : lan.qr
@@ -456,7 +457,7 @@ function renderMobile() {
     if (isPublic) {
       const providerLabel = pub.providerNote || (pub.provider === 'localhost.run' ? 'localhost.run SSH 备用隧道' : pub.provider === 'cloudflared' ? 'Cloudflare Quick Tunnel' : 'HTTPS 隧道')
       $('mobileHint').textContent = '公网分享已开启（' + providerLabel + '）：用微信扫一扫，任何网络（4G / 5G / 其他 Wi-Fi）都能打开；手机上需输入电脑显示的 6 位访问口令。'
-      $('mobileHelp').textContent = '系统自动选择可用 HTTPS 隧道：优先 localhost.run，Cloudflare 被限流时自动切换；两者都走加密 HTTPS。如微信提示外部链接，点「继续访问」。把链接和口令一起发给参与者即可；关闭分享或倒计时结束，链接和口令立即失效。'
+      $('mobileHelp').textContent = '系统自动选择可用 HTTPS 隧道：优先 localhost.run，Cloudflare 被限流时自动切换；两者都走加密 HTTPS。如微信提示外部链接，点「继续访问」；免费隧道首屏可能较慢（约 10–25 秒），请耐心等待，不要重复刷新。把链接和口令一起发给参与者即可；关闭分享或倒计时结束，链接和口令立即失效。'
     } else {
       $('mobileHint').textContent = lan.localOnly
         ? '未检测到局域网 IP。请确认电脑已连接 Wi-Fi / 热点后，点击「刷新二维码」；手机需要与电脑在同一局域网。'
@@ -505,7 +506,7 @@ function renderMobile() {
   renderLanDiag()
 }
 
-// 图壳适配：空白壳型模板 + 原画直接贴图（保留原画线条，等比居中放进印刷区）
+// 图壳适配：银色壳身空白模板 + 原画直接贴图（保留原画线条，只叠加图案，等比居中）
 function getCaseTemplate() { return (state.caseTemplates || [])[0] || null }
 function caseSourceLabel(source) {
   if (source === 'board') return '我的画板笔迹'
@@ -635,7 +636,7 @@ function renderCaseUI() {
   if (tpl) {
     if ($('caseMiniTitle')) $('caseMiniTitle').textContent = tpl.name || tpl.id
     if ($('caseMiniSub')) $('caseMiniSub').textContent = (tpl.hardware && tpl.hardware.modelHint) || '概念壳型'
-    if ($('caseTemplateDesc')) $('caseTemplateDesc').textContent = '当前壳型：' + (tpl.name || tpl.id) + ' · ' + ((tpl.hardware && tpl.hardware.modelHint) || '') + '（印刷区 ' + tpl.printArea.width + '×' + tpl.printArea.height + ' px）'
+    if ($('caseTemplateDesc')) $('caseTemplateDesc').textContent = '当前壳型：' + (tpl.name || tpl.id) + ' · ' + ((tpl.hardware && tpl.hardware.modelHint) || '') + '（图案区 ' + tpl.printArea.width + '×' + tpl.printArea.height + ' px；壳身保留银色）'
     const note = document.querySelector('.case-note')
     if (note) note.textContent = '模板：' + ((tpl.hardware && tpl.hardware.modelHint) || '概念壳型') + ' · ' + ((tpl.hardware && tpl.hardware.material) || '') + ' · 已清空图案的备用壳型'
   }
@@ -643,7 +644,7 @@ function renderCaseUI() {
   if ($('caseMiniHint')) {
     const src = miniCaseSource()
     $('caseMiniHint').textContent = src === 'board'
-      ? '实时显示：我的画板笔迹（自动裁边、居中放进空白印刷区）。打开后可拖动、缩放、换线稿颜色。'
+      ? '实时显示：我的画板笔迹（自动裁边、居中贴到银色壳面）。打开后可拖动、缩放、换线稿颜色。'
       : src ? ('实时显示：' + caseSourceLabel(src) + '。打开后可选其他来源、拖动 / 缩放 / 换色。')
         : '还没有可用原画：先在左侧画板上画几笔；手机提交的作品也会出现在这里。'
   }
@@ -1133,6 +1134,10 @@ function render() {
     render()
     scheduleCasePreview()
     void refreshLanDiag(false)
+  })
+  $('switchPublicBtn').addEventListener('click', () => {
+    const btn = $('mobileModePublic')
+    if (btn) btn.click()
   })
   $('mobileList').addEventListener('click', event => {
     const item = event.target.closest('[data-mobile-id]')

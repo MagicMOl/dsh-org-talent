@@ -1567,12 +1567,18 @@ function normalizeDirectCreator(raw) {
   const shop = normalizeXhsShopLink(raw.shopUrl)
   if (!name || !direction || !shop.ok) return null
   const avatar = typeof raw.avatar === 'string' && raw.avatar.startsWith('data:image/') ? raw.avatar.slice(0, 500000) : ''
+  const email = String(raw.email || '').trim().slice(0, 120)
+  const quote = String(raw.quote || '').trim().slice(0, 120)
+  const sampleAdvice = String(raw.sampleAdvice || '').trim().slice(0, 240)
   return {
     id: String(raw.id || ('maker-' + Date.now().toString(36))).slice(0, 60),
     name,
     avatar,
     direction,
     shopUrl: shop.url,
+    email,
+    quote,
+    sampleAdvice,
     platform: 'xiaohongshu',
     verification: 'experiment',
     createdAt: String(raw.createdAt || new Date().toISOString()),
@@ -4935,7 +4941,7 @@ const SEED = [
       const [directProfileOpen, setDirectProfileOpen] = useState(false)
       const [directProfileDraft, setDirectProfileDraft] = useState(null)
       const [creatorJoinOpen, setCreatorJoinOpen] = useState(false)
-      const [creatorJoinForm, setCreatorJoinForm] = useState({ name: '', avatar: '', direction: '', shopUrl: '' })
+      const [creatorJoinForm, setCreatorJoinForm] = useState({ name: '', avatar: '', direction: '', shopUrl: '', email: '', quote: '', sampleAdvice: '' })
       const [creatorJoinError, setCreatorJoinError] = useState('')
       const [directDeleteId, setDirectDeleteId] = useState('')
       const [directExpandedId, setDirectExpandedId] = useState('')
@@ -9370,7 +9376,7 @@ const SEED = [
         setNote('店铺资料已更新；后续邮件将发送到 ' + next.email)
       }
       const openCreatorJoin = () => {
-        setCreatorJoinForm({ name: '', avatar: '', direction: '', shopUrl: '' })
+        setCreatorJoinForm({ name: '', avatar: '', direction: '', shopUrl: '', email: '', quote: '', sampleAdvice: '' })
         setCreatorJoinError('')
         setCreatorJoinOpen(true)
       }
@@ -9398,14 +9404,21 @@ const SEED = [
         if (!direction) { setCreatorJoinError('请填写产品方向，例如：手作陶瓷碗具 / 石塑粘土冰箱贴。'); return }
         const shop = normalizeXhsShopLink(creatorJoinForm.shopUrl)
         if (!shop.ok) { setCreatorJoinError(shop.error); return }
+        const email = String(creatorJoinForm.email || '').trim()
+        if (!email) { setCreatorJoinError('请填写联系 / 回邮邮箱，方便需求方与你沟通报价与打样。'); return }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setCreatorJoinError('邮箱格式不正确，请填写有效邮箱，例如 hello@example.com。'); return }
+        const quote = String(creatorJoinForm.quote || '').trim()
+        if (!quote) { setCreatorJoinError('请填写参考报价，例如：¥69 起 / 件，按图案评估。'); return }
+        const sampleAdvice = String(creatorJoinForm.sampleAdvice || '').trim()
+        if (!sampleAdvice) { setCreatorJoinError('请填写打样建议，例如：建议先做 1 件 UV 打样，约 3–5 天；打样费 ¥50，可抵大货。'); return }
         const creator = normalizeDirectCreator({
           id: 'maker-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-          name, avatar: creatorJoinForm.avatar, direction, shopUrl: shop.url, createdAt: new Date().toISOString(),
+          name, avatar: creatorJoinForm.avatar, direction, shopUrl: shop.url, email, quote, sampleAdvice, createdAt: new Date().toISOString(),
         })
         if (!creator) { setCreatorJoinError('资料不完整，请检查后重试。'); return }
         setData(previous => ({ ...previous, directCreators: [...(previous.directCreators || []), creator].slice(-30) }))
         setCreatorJoinOpen(false)
-        setCreatorJoinForm({ name: '', avatar: '', direction: '', shopUrl: '' })
+        setCreatorJoinForm({ name: '', avatar: '', direction: '', shopUrl: '', email: '', quote: '', sampleAdvice: '' })
         setCreatorJoinError('')
         setNote('已加入需求直达：' + creator.name + ' · ' + creator.direction + '（小红书店铺）')
       }
@@ -9749,8 +9762,8 @@ const SEED = [
       },
         h('div', { className: 'ot-modal-head' },
           h('div', null,
-            h('h3', { className: 'ot-modal-title' }, '制作者入驻 · 只需 3 项信息'),
-            h('p', { className: 'ot-hint' }, '需求直达现在的制作者资料只保留：①昵称和头像 ②产品方向 ③店铺链接。')),
+            h('h3', { className: 'ot-modal-title' }, '制作者入驻 · 基础 3 项 + 联系 / 报价 / 打样'),
+            h('p', { className: 'ot-hint' }, '基础信息：①昵称和头像 ②产品方向 ③店铺链接；合作信息：④回邮邮箱 ⑤参考报价 ⑥打样建议。')),
           h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': '关闭', onClick: () => setCreatorJoinOpen(false) }, h(Icon, { name: 'close', size: 13 }))),
         h('div', { className: 'ot-creator-join-grid' },
           directField('① 制作者昵称 *', h('input', {
@@ -9771,8 +9784,20 @@ const SEED = [
           directField('③ 店铺链接 *（本期仅小红书店铺）', h('input', {
             className: 'ot-input', type: 'url', value: creatorJoinForm.shopUrl, placeholder: 'https://www.xiaohongshu.com/... 或 https://xhslink.com/...',
             onChange: event => updateCreatorJoin('shopUrl', event.target.value),
+          }), null, 'ot-direct-wide'),
+          directField('④ 回邮邮箱 *', h('input', {
+            className: 'ot-input', type: 'email', value: creatorJoinForm.email, placeholder: '例如：hello@example.com',
+            onChange: event => updateCreatorJoin('email', event.target.value),
+          }), null),
+          directField('⑤ 参考报价 *', h('input', {
+            className: 'ot-input', value: creatorJoinForm.quote, placeholder: '例如：¥69 起 / 件，按图案评估；或“面议”',
+            onChange: event => updateCreatorJoin('quote', event.target.value),
+          }), null),
+          directField('⑥ 打样建议 *', h('textarea', {
+            className: 'ot-textarea ot-creator-join-textarea', rows: 3, value: creatorJoinForm.sampleAdvice, placeholder: '例如：建议先做 1 件 UV 打样，约 3–5 天；打样费 ¥50，可抵大货；镜面/电镀工艺需先确认效果',
+            onChange: event => updateCreatorJoin('sampleAdvice', event.target.value),
           }), null, 'ot-direct-wide')),
-        h('p', { className: 'ot-creator-join-hint' }, '闭环实验期：只需要以上 3 项信息——昵称与头像、产品方向、店铺链接。店铺链接当前仅支持小红书（xiaohongshu.com / xhslink.com）；后续将开放经官方实名认证的其他平台店铺。'),
+        h('p', { className: 'ot-creator-join-hint' }, '基础 3 项 + 合作 3 项：昵称与头像、产品方向、店铺链接、回邮邮箱、参考报价、打样建议。店铺链接当前仅支持小红书（xiaohongshu.com / xhslink.com）；后续将开放经官方实名认证的其他平台店铺。'),
         creatorJoinError ? h('p', { className: 'ot-direct-error' }, creatorJoinError) : null,
         h('div', { className: 'ot-modal-actions' },
           h(Btn, { small: true, onClick: () => setCreatorJoinOpen(false) }, '取消'),
@@ -9783,8 +9808,8 @@ const SEED = [
           h('div', null,
             h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION · 实验 01'),
             h('h2', { className: 'ot-page-title' }, '需求直达'),
-            h('p', { className: 'ot-page-sub' }, '点击手工创作者头像，进入公开需求页；无需填写，项目完成后再一键适配。制作者入驻只需昵称和头像、产品方向、店铺链接三项。')),
-          h(Btn, { small: true, tone: 'primary', icon: 'users', onClick: openCreatorJoin }, '制作者入驻 · 只需 3 项')),
+            h('p', { className: 'ot-page-sub' }, '点击手工创作者头像，进入公开需求页；无需填写，项目完成后再一键适配。制作者入驻：基础 3 项（昵称和头像、产品方向、店铺链接）+ 合作 3 项（回邮邮箱、参考报价、打样建议）。')),
+          h(Btn, { small: true, tone: 'primary', icon: 'users', onClick: openCreatorJoin }, '制作者入驻 · 完善资料')),
         h('div', { className: 'ot-creator-gallery' },
           directCreators.map(profile => h('a', {
             key: profile.id, className: 'ot-creator-tile', href: PUBLIC_DIRECT_URL, target: '_blank', rel: 'noopener',
@@ -9807,10 +9832,14 @@ const SEED = [
             h('div', { className: 'ot-creator-tile-body' },
               h('div', { className: 'ot-creator-tile-title' }, h('h3', null, creator.name), h('span', null, '小红书店铺 · 实验期')),
               h('div', { className: 'ot-creator-tile-directions' }, h('span', null, creator.direction)),
+              h('div', { className: 'ot-creator-maker-meta' },
+                h('span', null, '回邮邮箱：', creator.email ? h('a', { href: 'mailto:' + creator.email }, creator.email) : '待补充'),
+                h('span', null, '参考报价：', creator.quote || '待补充'),
+                h('span', null, '打样建议：', creator.sampleAdvice || '待补充')),
               h('div', { className: 'ot-creator-shop-actions' },
                 h('a', { className: 'ot-creator-shop-link', href: creator.shopUrl, target: '_blank', rel: 'noopener' }, '访问小红书店铺 ↗'),
                 h('button', { type: 'button', className: 'ot-link-btn', onClick: () => removeCreatorJoin(creator.id) }, '移除')))))) : null,
-        h('p', { className: 'ot-direct-simple-note' }, '实验期开放 2 位手作创作者：Magic（手作陶瓷碗具）与 JiEDOU（文创定制）；也可以让新制作者点击右上角「制作者入驻 · 只需 3 项」加入。无需注册、无需绑定；项目制作完成后，在项目交付清单中一键适配创作者。制作者资料只保留昵称和头像、产品方向、店铺链接；本期先以小红书店铺链接完成闭环实验，后续开放经官方实名认证的店铺。'),
+        h('p', { className: 'ot-direct-simple-note' }, '实验期开放 2 位手作创作者：Magic（手作陶瓷碗具）与 JiEDOU（文创定制）；也可以让新制作者点击右上角「制作者入驻 · 完善资料」加入。无需注册、无需绑定；项目制作完成后，在项目交付清单中一键适配创作者。制作者资料：昵称和头像、产品方向、店铺链接，以及回邮邮箱、参考报价、打样建议；本期先以小红书店铺链接完成闭环实验，后续开放经官方实名认证的店铺。'),
         creatorJoinModal)
 
       const toggleProjectChecklist = (projectId, itemId) => {
@@ -13079,6 +13108,12 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-creator-join-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .ot-creator-join-hint{font-size:11px;line-height:1.65;color:var(--ot-muted);margin:10px 0 0}
 @media(max-width:640px){.ot-creator-join-grid{grid-template-columns:1fr}}
+
+/* direct maker onboarding: email, quote, sample advice */
+.ot-creator-maker-meta{display:flex;flex-direction:column;gap:3px;margin-top:5px;font-size:11px;line-height:1.6;color:var(--ot-muted);word-break:break-word}
+.ot-creator-maker-meta span{display:block}
+.ot-creator-maker-meta a{color:var(--dsw-alias-brand-primary);font-weight:600;text-decoration:none;border-bottom:1px dashed currentColor}
+.ot-creator-join-textarea{resize:vertical;min-height:70px;line-height:1.65;font-family:inherit}
 `
 
     /* ------------------------------------------------------------------ apply */

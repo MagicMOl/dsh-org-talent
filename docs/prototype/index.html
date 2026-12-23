@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>交互原型 · Org Talent Match</title>
-  <meta name="description" content="Org Talent Match 的可点击交互原型：项目导览、需求池、工作区、人才库、组织架构和人才匹配。示例数据，仅用于设计与交互评审。">
+  <meta name="description" content="Org Talent Match 的可点击交互原型：项目导览、人才匹配、工作区、人才库、组织架构和需求池。示例数据，仅用于设计与交互评审。">
   <link rel="canonical" href="https://magicmol.github.io/dsh-org-talent/prototype/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2325262a'/%3E%3Ccircle cx='23' cy='23' r='7' fill='%23e9e9e4'/%3E%3Ccircle cx='41' cy='23' r='7' fill='%23b9c3bb'/%3E%3Ccircle cx='32' cy='42' r='7' fill='%23b8afc1'/%3E%3C/svg%3E">
   <style>
@@ -12,8 +12,8 @@
     :root{
       --ink:#292a2f;
       --ink-soft:#4d5056;
-      --muted:#767a80;
-      --faint:#a9acb1;
+      --muted:#6a6e74;
+      --faint:#8b8e94;
       --line:rgba(41,42,47,.08);
       --line-2:rgba(41,42,47,.14);
       --edge:rgba(255,255,255,.72);
@@ -105,12 +105,12 @@
     .view.on{display:block;animation:viewin .32s cubic-bezier(.2,.7,.2,1) both}
     @keyframes viewin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
     .view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
-    .kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+    .kicker{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
     h1,h2,h3,p{margin-top:0}
-    h1{font-size:32px;letter-spacing:-.03em;line-height:1.2;margin-bottom:5px;font-weight:650}
-    h2{font-size:18px;letter-spacing:-.02em;margin-bottom:3px;font-weight:600}
+    h1{font-size:26px;letter-spacing:-.025em;line-height:1.25;margin-bottom:6px;font-weight:650}
+    h2{font-size:17px;letter-spacing:-.02em;margin-bottom:3px;font-weight:600}
     h3{font-size:13px;letter-spacing:-.005em;margin-bottom:2px;font-weight:600}
-    .sub{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:0}
+    .sub{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:0}
     .view-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:4px}
     .btn{
       display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -155,19 +155,19 @@
     .avatar.d{background:var(--amber);color:#f7f5f2}
     .member-id{min-width:0;flex:1;line-height:1.3}
     .member-id b{display:block;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .member-id span{display:block;font-size:9.5px;color:var(--faint)}
+    .member-id span{display:block;font-size:10px;color:var(--faint)}
     .gap-box{padding:9px 11px;border-radius:12px;border:1px solid rgba(170,144,115,.28);background:rgba(170,144,115,.09);font-size:10px;line-height:1.6;color:#7d6a50;margin-top:3px}
     .gap-box b{color:#6e5c42;font-weight:600}
     .covered{padding:8px 11px;border-radius:12px;border:1px solid rgba(111,127,115,.24);background:rgba(111,127,115,.08);font-size:10px;color:var(--sage)}
     .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
     .stat{padding:16px 18px;border-radius:18px;border:1px solid var(--edge);background:var(--glass-soft);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
-    .stat span{display:block;font-size:10px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .stat b{display:block;font-size:30px;font-weight:300;letter-spacing:-.02em;line-height:1.25;margin-top:2px;color:var(--ink)}
+    .stat span{display:block;font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat b{display:block;font-size:28px;font-weight:300;letter-spacing:-.02em;line-height:1.25;margin-top:2px;color:var(--ink)}
     .guide-grid{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,.92fr);gap:14px}
     .chart-row{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;margin-bottom:14px}
     .chart-card{padding:16px 18px;border-radius:20px;border:1px solid var(--edge);background:var(--glass-soft);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
     .chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
-    .chart-head b{font-size:12px;font-weight:600}
+    .chart-head b{font-size:12.5px;font-weight:600}
     .chart-head span{font-size:10px;color:var(--faint)}
     .donut-row{display:flex;align-items:center;gap:18px}
     .donut{position:relative;width:88px;height:88px;border-radius:50%;flex:none;background:conic-gradient(#b9bcc0 0 25%,#82948a 25% 70%,#8d8496 70% 100%)}
@@ -175,46 +175,46 @@
     .donut-center{position:absolute;inset:0;display:grid;place-items:center;z-index:1;text-align:center;line-height:1.1}
     .donut-center b{display:block;font-size:20px;font-weight:300;letter-spacing:-.02em}
     .donut-center span{display:block;font-size:9px;color:var(--faint)}
-    .legend{display:flex;flex-direction:column;gap:6px;font-size:10.5px;color:var(--muted);min-width:0}
+    .legend{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--muted);min-width:0}
     .legend div{display:flex;align-items:center;gap:7px;white-space:nowrap}
     .legend i{width:6px;height:6px;border-radius:50%;flex:none}
-    .legend b{margin-left:auto;font-weight:500;color:var(--ink-soft);font-size:10.5px}
+    .legend b{margin-left:auto;font-weight:500;color:var(--ink-soft);font-size:11px}
     .bars{display:flex;flex-direction:column;gap:9px}
-    .bar-row{display:grid;grid-template-columns:58px minmax(0,1fr) 20px;align-items:center;gap:9px;font-size:10px;color:var(--muted)}
+    .bar-row{display:grid;grid-template-columns:58px minmax(0,1fr) 20px;align-items:center;gap:9px;font-size:10.5px;color:var(--muted)}
     .bar-track{height:5px;border-radius:99px;background:rgba(41,42,47,.07);overflow:hidden}
     .bar-track i{display:block;height:100%;border-radius:99px;background:#9ba0a6}
     .bar-row b{text-align:right;font-size:10px;color:var(--faint);font-weight:500}
     .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
     .panel-head b{font-size:13px;font-weight:600}
-    .panel-head span{font-size:10px;color:var(--faint)}
+    .panel-head span{font-size:10.5px;color:var(--faint)}
     .alert-panel,.progress-panel{padding:16px 18px;border-radius:20px;border:1px solid var(--edge);background:var(--glass-soft);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);min-width:0}
     .alert-matrix{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.24)}
-    .alert-row{display:grid;grid-template-columns:minmax(0,1fr) 42px 42px 42px;align-items:center;gap:4px;padding:8px 10px;border-top:1px solid var(--line);font-size:10.5px}
+    .alert-row{display:grid;grid-template-columns:minmax(0,1fr) 42px 42px 42px;align-items:center;gap:4px;padding:8px 10px;border-top:1px solid var(--line);font-size:11px}
     .alert-row:first-child{border-top:0}
-    .alert-row.head{color:var(--faint);font-size:9.5px;background:rgba(41,42,47,.025)}
+    .alert-row.head{color:var(--faint);font-size:10px;background:rgba(41,42,47,.025)}
     .alert-row.head span:not(:first-child){text-align:center}
     .alert-row .p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
-    .alert-cell{justify-self:center;width:28px;height:23px;border-radius:7px;border:1px solid transparent;font-size:9.5px;font-weight:600;background:rgba(255,255,255,.4);color:var(--muted)}
+    .alert-cell{justify-self:center;width:28px;height:23px;border-radius:7px;border:1px solid transparent;font-size:10px;font-weight:600;background:rgba(255,255,255,.4);color:var(--muted)}
     .alert-cell[data-kind="blockers"]:not(:disabled){color:#8a6470;background:rgba(130,121,139,.10)}
     .alert-cell[data-kind="difficulties"]:not(:disabled){color:#7d6a50;background:rgba(170,144,115,.10)}
     .alert-cell[data-kind="changes"]:not(:disabled){color:#5f6f82;background:rgba(113,128,149,.10)}
     .alert-cell:disabled{color:var(--faint);background:transparent}
     .alert-cell:hover:not(:disabled){border-color:currentColor}
     .alert-summary{display:flex;flex-direction:column;gap:5px;margin-top:8px}
-    .alert-summary button{display:flex;flex-direction:column;gap:1px;width:100%;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.3);padding:6px 9px;text-align:left;font-size:9.5px;color:var(--muted);overflow:hidden}
+    .alert-summary button{display:flex;flex-direction:column;gap:1px;width:100%;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.3);padding:6px 9px;text-align:left;font-size:10px;color:var(--muted);overflow:hidden}
     .alert-summary button:hover{border-color:var(--line-2);background:rgba(255,255,255,.52)}
-    .alert-summary strong{font-size:10px;font-weight:600;color:var(--ink-soft)}
+    .alert-summary strong{font-size:10.5px;font-weight:600;color:var(--ink-soft)}
     .alert-summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
     .progress-list{display:flex;flex-direction:column;gap:6px}
-    .progress-item{display:grid;grid-template-columns:minmax(0,1fr) 62px 54px 22px;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line);font-size:10.5px}
+    .progress-item{display:grid;grid-template-columns:minmax(0,1fr) 62px 54px 22px;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line);font-size:11px}
     .progress-item:first-child{border-top:0;padding-top:0}
     .progress-item .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
-    .progress-item .meta{font-size:9.5px;color:var(--faint);white-space:nowrap}
+    .progress-item .meta{font-size:10px;color:var(--faint);white-space:nowrap}
     .mini-track{height:4px;border-radius:99px;background:rgba(41,42,47,.07);overflow:hidden}
     .mini-track i{display:block;height:100%;background:#9ba0a6;border-radius:99px}
     .progress-item b{font-size:10px;text-align:right;color:var(--faint);font-weight:500}
     .progress-item .done{color:var(--sage)}
-    .footnote{font-size:10px;color:var(--faint);margin-top:16px;line-height:1.6}
+    .footnote{font-size:10.5px;color:var(--faint);margin-top:16px;line-height:1.6}
     /* match */
     .match-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;align-items:start}
     .plan{padding:20px;border-radius:20px;border:1px solid var(--edge);background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
@@ -241,7 +241,7 @@
     .score b{font-size:44px;font-weight:300;letter-spacing:-.03em}
     .score span{display:block;font-size:9.5px;color:var(--faint);margin-top:2px}
     .result-meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:13px}
-    .meta-chip{font-size:10px;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.32);padding:4px 9px;border-radius:999px}
+    .meta-chip{font-size:10.5px;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.32);padding:4px 9px;border-radius:999px}
     .result-members{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .result-member{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.32);min-width:0}
     .result-member .member-id b{font-size:11px}
@@ -250,6 +250,7 @@
     .tag.new{color:#7d6a50;background:rgba(170,144,115,.1);border-color:rgba(170,144,115,.2)}
     .match-gap{padding:11px 13px;border-radius:12px;border:1px solid rgba(170,144,115,.28);background:rgba(170,144,115,.09);font-size:10.5px;line-height:1.65;color:#6e5c42;margin-top:12px}
     .match-gap b{color:#63533c;font-weight:600}
+    .result-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
     .empty-result{padding:56px 20px;text-align:center;border:1px dashed rgba(41,42,47,.16);border-radius:20px;background:rgba(255,255,255,.22);color:var(--muted);font-size:11.5px}
     .empty-result b{display:block;font-size:14px;color:var(--ink-soft);margin-bottom:4px;font-weight:500}
     .hidden{display:none!important}
@@ -299,8 +300,8 @@
     .avail::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sage);flex:none}
     .avail.busy{color:var(--faint)}
     .avail.busy::before{background:var(--amber)}
-    .talent .skill-chips .skill{font-size:9.5px;padding:3px 7px}
-    .talent-meta{display:flex;justify-content:space-between;font-size:9.5px;color:var(--faint);border-top:1px solid var(--line);padding-top:8px;margin-top:1px}
+    .talent .skill-chips .skill{font-size:10px;padding:3px 7px}
+    .talent-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);border-top:1px solid var(--line);padding-top:8px;margin-top:1px}
     /* org */
     .org-canvas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
     .dept{padding:16px;border-radius:18px;border:1px solid var(--edge);background:var(--glass-soft);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
@@ -389,11 +390,11 @@
 
     <nav class="tabs" role="tablist" aria-label="原型页面">
       <button class="tab" role="tab" id="tab-guide" aria-selected="true" aria-controls="view-guide" data-view="guide"><span class="tab-dot"></span>项目导览</button>
-      <button class="tab" role="tab" id="tab-req" aria-selected="false" aria-controls="view-req" data-view="req"><span class="tab-dot"></span>需求池</button>
+      <button class="tab" role="tab" id="tab-match" aria-selected="false" aria-controls="view-match" data-view="match"><span class="tab-dot"></span>人才匹配</button>
       <button class="tab" role="tab" id="tab-workspace" aria-selected="false" aria-controls="view-workspace" data-view="workspace"><span class="tab-dot"></span>工作区</button>
       <button class="tab" role="tab" id="tab-talent" aria-selected="false" aria-controls="view-talent" data-view="talent"><span class="tab-dot"></span>人才库</button>
       <button class="tab" role="tab" id="tab-org" aria-selected="false" aria-controls="view-org" data-view="org"><span class="tab-dot"></span>组织架构</button>
-      <button class="tab" role="tab" id="tab-match" aria-selected="false" aria-controls="view-match" data-view="match"><span class="tab-dot"></span>人才匹配</button>
+      <button class="tab" role="tab" id="tab-req" aria-selected="false" aria-controls="view-req" data-view="req"><span class="tab-dot"></span>需求池</button>
     </nav>
 
     <div class="app-body">
@@ -402,15 +403,18 @@
         <div class="view-head">
           <div>
             <div class="kicker">Project guide</div>
-            <h1 id="guide-title">企业知识库 Agent 项目组</h1>
-            <p class="sub" id="guide-sub">目标 5 人 · 需求覆盖 78% · 产品验收 林小满</p>
+            <h1 id="guide-title">项目导览</h1>
+            <p class="sub" id="guide-sub">当前项目：企业知识库 Agent 项目组 · 目标 5 人 · 需求覆盖 78% · 产品验收 林小满</p>
           </div>
           <div class="view-actions">
-            <button class="btn primary" type="button" data-open="demand">
+            <button class="btn primary" type="button" data-view-jump="match">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r=".8" fill="currentColor" stroke="none"/></svg>
+              去人才匹配
+            </button>
+            <button class="btn" type="button" data-open="demand">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>
               编辑需求
             </button>
-            <button class="btn" type="button" data-view-jump="match">去人才匹配</button>
           </div>
         </div>
 
@@ -633,6 +637,7 @@
                 <div class="result-meta"><span class="meta-chip">基础 4 人</span><span class="meta-chip">新增 0 人</span><span class="meta-chip">覆盖 78%</span><span class="meta-chip">目标 5 人</span></div>
                 <div class="result-members" id="match-members"></div>
                 <div class="match-gap"><b>欠缺算法工程师</b><br>算法设计 ≥Lv.4 · 当前团队最高 Lv.2。可由白露补位，但需先调整其项目容量。</div>
+                <div class="result-actions"><button class="btn small" type="button" data-view-jump="workspace">进入工作区</button></div>
               </div>
               <div class="result-card" style="padding:16px 20px">
                 <div class="result-head" style="margin-bottom:4px"><div><div class="kicker">Why this team</div><h2 style="font-size:14px">为什么是这组</h2></div></div>
@@ -781,8 +786,7 @@ Java ≥ Lv.4
 
     function renderGuide() {
       const project = projects[activeProject];
-      $('#guide-title').textContent = project.title;
-      $('#guide-sub').textContent = project.sub;
+      $('#guide-sub').textContent = `当前项目：${project.title} · ${project.sub}`;
       $('#guide-hero-title').textContent = project.title;
       $('#guide-status').textContent = project.status;
       $('#guide-hero-sub').textContent = `目标 ${project.size} 人 · 覆盖 ${project.coverage}% · ${project.skills.length} 项技能要求`;

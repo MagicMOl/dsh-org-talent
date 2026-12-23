@@ -134,7 +134,7 @@ if (exists('client.js')) {
   const c = read('client.js')
   add('插件画板标签已移除（仅桌面显示）', !/\[\s*'canvas'\s*,\s*'桌面画板'/.test(c))
   add('插件保留桌面桥接引擎', c.includes("endpoint + '/events'") && c.includes('const applyCanvasIntake'))
-  add('需求直达制作者三项信息入驻', c.includes('制作者入驻 · 只需 3 项信息') && c.includes('normalizeXhsShopLink') && c.includes('directCreators'))
+add('需求直达制作者六项信息入驻（含邮箱/报价/打样）', c.includes('制作者入驻 · 基础 3 项 + 联系 / 报价 / 打样') && c.includes('回邮邮箱') && c.includes('参考报价') && c.includes('打样建议') && c.includes('normalizeXhsShopLink') && c.includes('directCreators'))
   add('小红书链接校验白名单', c.includes('xiaohongshu.com') && c.includes('xhslink.com'))
   add('个人创作模式与动态团队人数', c.includes('个人创作 · 灵感实现') && c.includes('canvasTeamSize'))
   add('Magic Logo 品牌常量已内嵌', c.includes('CANVAS_BRAND_LOGO'))

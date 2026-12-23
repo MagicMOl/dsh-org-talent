@@ -155,7 +155,7 @@
               <div class="mobile-url-row"><code id="mobileUrl">正在准备手机创作地址…</code><button class="mini-btn" id="copyMobileUrl" type="button">复制链接</button></div>
               <p class="mobile-hint" id="mobileHint">打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。</p>
               <p class="mobile-help" id="mobileHelp">微信扫一扫打不开？① 手机和电脑连同一 Wi-Fi；② 点「允许手机访问（防火墙）」并在 UAC 选「是」；③ 校园 / 访客 Wi-Fi 可能隔离设备 → 用手机热点让电脑连上后点「刷新二维码」。若微信提示外部链接 / 安全提示，点「继续访问」；也可复制链接发到微信文件传输助手后用微信打开。</p>
-              <div class="row"><button class="mini-btn lan-only" id="refreshMobile" type="button">刷新二维码</button><button class="mini-btn" id="zoomQrBtn" type="button">放大微信二维码</button><button class="mini-btn lan-only" id="allowFirewallBtn" type="button">局域网一键修复</button><button class="mini-btn public-only" id="publicRotateBtn" type="button" hidden>换链接与口令</button><button class="mini-btn public-only" id="publicStopBtn" type="button" hidden>关闭公网分享</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
+              <div class="row"><button class="mini-btn lan-only" id="refreshMobile" type="button">刷新二维码</button><button class="mini-btn" id="zoomQrBtn" type="button">放大微信二维码</button><button class="mini-btn lan-only" id="allowFirewallBtn" type="button">局域网一键修复</button><button class="mini-btn lan-only" id="switchPublicBtn" type="button">局域网扫不开？切公网 HTTPS</button><button class="mini-btn public-only" id="publicRotateBtn" type="button" hidden>换链接与口令</button><button class="mini-btn public-only" id="publicStopBtn" type="button" hidden>关闭公网分享</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
             </div>
           </div>
           <p class="lan-diag" id="lanDiag" hidden>局域网自检：等待检查…</p>
@@ -177,11 +177,11 @@
             <div class="case-mini-copy">
               <b id="caseMiniTitle">加载壳型模板…</b>
               <span id="caseMiniSub">镜面贴纸壳 · 空白备用壳型</span>
-              <p id="caseMiniHint">画板笔迹自动裁边、居中放进空白印刷区；打开后可以拖动、缩放、换线稿颜色，也可以选择手机提交的作品来套壳。</p>
+            <p id="caseMiniHint">画板笔迹自动裁边、居中贴到手机壳银色背板；打开后可以拖动、缩放、换线稿颜色，也可以选择手机提交的作品来套壳。</p>
               <div class="case-mini-actions"><button class="btn primary small" id="openCaseBtn" type="button">打开图壳适配</button><button class="mini-btn" id="saveCaseQuickBtn" type="button">保存壳图</button></div>
             </div>
           </div>
-          <p class="case-note">模板：iPhone 17 Pro Max 风格宽幅三摄 · 透明亮面壳 / 奶油空白印刷区 · 已清空图案的备用壳型</p>
+          <p class="case-note">模板：iPhone 17 Pro Max 风格宽幅三摄 · 银色壳身 / 透明亮面 · 只叠加图案的备用壳型</p>
         </section>
         <section class="card side-card">
           <div class="card-head"><div><b>创作进度</b><span>完成一项自动到下一项</span></div></div>
@@ -238,7 +238,7 @@
           </select></label>
           <label class="case-field"><span>③ 原画大小 <b id="caseScaleLabel">100%</b></span><input type="range" id="caseScaleRange" min="55" max="145" value="100"></label>
           <div class="case-field"><span>④ 位置</span><div class="case-nudge-row"><button class="mini-btn" id="caseCenterBtn" type="button">居中</button><button class="mini-btn" id="caseResetBtn" type="button">重置大小与位置</button></div></div>
-          <div class="case-tip"><b>贴图规则</b><br>原画会自动裁掉透明 / 白底，按 contain 等比缩放并居中放进安全区，不拉伸。拖动或放大后，超出奶油面板的部分会被裁掉，不会盖住镜头。<br><span id="caseTemplateDesc"></span></div>
+          <div class="case-tip"><b>贴图规则</b><br>只把你画的图案叠上去，手机壳保留自身银色壳身（不铺奶油底）；原画自动裁掉透明 / 白底，按 contain 等比缩放居中，不拉伸。拖动或放大后，超出银色壳面的部分会被裁掉，不会盖住镜头。<br><span id="caseTemplateDesc"></span></div>
           <div class="case-actions"><button class="btn primary" id="caseSaveBtn" type="button">保存壳图 PNG（1200×1600）</button><span class="source" id="caseSaveStatus"></span></div>
         </div>
       </div>

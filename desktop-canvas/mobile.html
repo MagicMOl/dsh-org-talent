@@ -234,9 +234,15 @@
     }
     async function loadAccessConfig() {
       try {
-        var response = await fetch('/api/mobile/config?token=' + encodeURIComponent(token))
-        var data = await response.json().catch(function () { return {} })
-        if (!response.ok || !data.ok) throw new Error(data.error || '分享不可用')
+        var data = window.__MAGIC_ACCESS__ || null
+        if (!data) {
+          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+          var timer = controller ? setTimeout(function () { controller.abort() }, 20000) : null
+          var response = await fetch('/api/mobile/config?token=' + encodeURIComponent(token), controller ? { signal: controller.signal } : {})
+          if (timer) clearTimeout(timer)
+          data = await response.json().catch(function () { return {} })
+          if (!response.ok || !data.ok) throw new Error(data.error || '分享不可用')
+        }
         accessMode = data.mode || 'lan'
         if (data.pinRequired) {
           gateEl.hidden = false; editorEl.style.display = 'none'

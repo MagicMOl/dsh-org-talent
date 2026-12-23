@@ -39,7 +39,13 @@ let mobileSubmissions = []
 try {
   mobileSubmissions = JSON.parse(fs.readFileSync(mobileFile, 'utf8'))
   if (!Array.isArray(mobileSubmissions)) mobileSubmissions = []
-} catch (error) { mobileSubmissions = [] }
+} catch (error) {
+  try {
+    mobileSubmissions = JSON.parse(fs.readFileSync(mobileFile + '.bak', 'utf8'))
+    if (!Array.isArray(mobileSubmissions)) mobileSubmissions = []
+    console.log('[mobile] restored submissions from backup')
+  } catch (backupError) { mobileSubmissions = [] }
+}
 mobileSubmissions = mobileSubmissions.filter(item => item && item.id).map(item => ({
   ...item,
   seq: Number(item.seq) || ++mobileSeq,
@@ -489,9 +495,19 @@ function startMobileServer() {
     }
     if (req.method === 'GET' && url.pathname.startsWith('/m/')) {
       const token = decodeURIComponent(url.pathname.slice(3))
-      if (!publicTokenMode(token)) { res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' }); res.end('<h3>二维码已失效</h3><p>请在电脑画板上刷新二维码或重新开启分享后扫码。</p>'); return }
+      const accessMode = publicTokenMode(token)
+      if (!accessMode) { res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' }); res.end('<h3>二维码已失效</h3><p>请在电脑画板上刷新二维码或重新开启分享后扫码。</p>'); return }
       try {
-        const html = fs.readFileSync(path.join(__dirname, 'mobile.html'))
+        let html = fs.readFileSync(path.join(__dirname, 'mobile.html'), 'utf8')
+        // Inline access config: avoids an extra slow round-trip through public tunnels and prevents editor flashing before PIN gate.
+        const accessConfig = {
+          mode: accessMode,
+          pinRequired: accessMode === 'public',
+          expiresAt: accessMode === 'public' ? publicShare.expiresAt : 0,
+          ttlMinutes: accessMode === 'public' ? Math.max(1, Math.ceil((publicShare.expiresAt - Date.now()) / 60000)) : 0,
+        }
+        const inject = '<script>window.__MAGIC_ACCESS__ = ' + JSON.stringify(accessConfig).replace(/</g, '\\u003c') + ';</script>\n  '
+        if (html.includes('<script>')) html = html.replace('<script>', inject + '<script>')
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
           'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",

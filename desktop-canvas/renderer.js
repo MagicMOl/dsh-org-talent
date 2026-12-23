@@ -36,6 +36,7 @@
     bridgeStatus: async () => ({ ok: false, pending: 0 }), sendIntake: async () => ({ ok: false, error: 'bridge unavailable' }),
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
     startVoice: async () => ({ ok: false, error: '本地语音仅支持桌面小窗' }), stopVoice: async () => false, onVoiceEvent() { return () => {} },
+    mobileInfo: async () => ({ ok: false }), refreshMobile: async () => ({ ok: false }), getMobileSubmissions: async () => [], onMobileSubmitted() { return () => {} },
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
@@ -46,6 +47,9 @@
     autoBold: true,
     purpose: 'personal',
     enhancePending: null,
+    mobileInfo: null,
+    mobileSubmissions: [],
+    mobilePreviewId: '',
   }
   const colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
   const steps = [
@@ -314,9 +318,50 @@
     if (state.bridge.pending > 0) return { text: '等待 DSH「组织人才匹配」后台桥接读取（请确认 DSH 中已打开该面板）', cls: 'wait' }
     return { text: '已送出 · 等待 DSH 接收', cls: 'wait' }
   }
-  function bridgePill() { const info = bridgeLabel(); return '<span class="bridge-pill ' + info.cls + '">' + info.text + '</span>' }
+function bridgePill() { const info = bridgeLabel(); return '<span class="bridge-pill ' + info.cls + '">' + info.text + '</span>' }
 
-  function render() {
+function mobileSortedList(list) {
+  return [...(list || [])].sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime() || (Number(a.seq) || 0) - (Number(b.seq) || 0))
+}
+function mobileTime(iso) {
+  const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''
+  const pad = n => String(n).padStart(2, '0')
+  return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
+}
+function renderMobile() {
+  const info = state.mobileInfo
+  const ready = Boolean(info && info.ok && info.qr)
+  $('qrBox').classList.toggle('ready', ready)
+  if (ready) {
+    $('mobileQr').src = info.qr
+    $('mobileUrl').textContent = info.url
+    $('mobileHint').textContent = info.localOnly
+      ? '未检测到局域网 IP。请确认电脑已连接 Wi-Fi / 热点后，点击「刷新二维码」；手机需要与电脑在同一局域网。'
+      : '手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。'
+  } else {
+    $('mobileQr').removeAttribute('src')
+    $('mobileUrl').textContent = '正在准备手机创作地址…'
+    $('mobileHint').textContent = '手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。'
+  }
+  const list = mobileSortedList(state.mobileSubmissions)
+  $('mobileCount').textContent = list.length + ' 份'
+  $('mobileList').innerHTML = list.length
+    ? list.map(sub => '<button type="button" class="mobile-item" data-mobile-id="' + escapeHtml(sub.id) + '">' +
+        '<span class="mobile-thumb"><img src="' + sub.sketch + '" alt="' + escapeHtml(sub.nickname) + ' 的手机共创"></span>' +
+        '<span class="mobile-item-body"><span class="mobile-item-top"><b>#' + sub.order + ' · ' + escapeHtml(sub.nickname || '手机创作者') + '</b><time>' + escapeHtml(mobileTime(sub.submittedAt)) + '</time></span>' +
+        '<span class="mobile-item-prompt">' + escapeHtml(sub.prompt || '（只画了画，没有写文字）') + '</span></span></button>').join('')
+    : '<div class="mobile-empty">还没有手机提交。让朋友扫描上方二维码，画完点「提交到电脑画板」，就会按提交时间出现在这里。</div>'
+  const preview = list.find(item => item.id === state.mobilePreviewId)
+  $('mobilePreview').hidden = !preview
+  if (preview) {
+    $('mobilePreviewTitle').textContent = '#' + preview.order + ' · ' + (preview.nickname || '手机创作者')
+    $('mobilePreviewMeta').textContent = mobileTime(preview.submittedAt) + ' 提交'
+    $('mobilePreviewArt').innerHTML = '<img src="' + preview.sketch + '" alt="手机共创作品">'
+    $('mobilePreviewPrompt').textContent = preview.prompt || '（只画了画，没有写文字）'
+  }
+}
+
+function render() {
     const done = n => n === 1 ? Boolean(state.prompt.trim()) || state.hasDrawing : n === 2 ? Boolean(state.optimized) : n === 3 ? Boolean(state.art) : state.confirmed
     $('stepRail').innerHTML = steps.map(item => '<button class="step' + (state.step === item.n ? ' active' : '') + (state.step > item.n || (state.step === 4 && item.n < 4) ? ' done' : '') + '" data-step="' + item.n + '"><span class="num">' + (state.step > item.n ? '✓' : item.n) + '</span><span><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
     for (let i = 1; i <= 4; i += 1) $('panel' + i).hidden = state.step !== i
@@ -373,7 +418,8 @@
     $('notice').textContent = state.notice || ''
     $('pinBtn').classList.toggle('pinned', state.pinned)
     $('pinBtn').textContent = state.pinned ? '已置顶' : '置顶'
-  }
+    renderMobile()
+}
 
   // events
   $('swatches').innerHTML = colors.map(color => '<button type="button" class="swatch" data-color="' + color + '" title="画笔颜色 ' + color + '" style="background:' + color + '"></button>').join('')
@@ -505,6 +551,80 @@
   }
   bridge.onBridgeChanged(status => { if (status) { state.bridge = status; render() } })
   bridgePoll = setInterval(pollBridge, 1100); pollBridge()
+
+  // multi-user mobile collaboration: QR session + submissions sorted by submission time
+  async function loadMobileInfo() {
+    try {
+      const info = await bridge.mobileInfo()
+      if (info && info.ok) {
+        state.mobileInfo = info
+        state.mobileSubmissions = mobileSortedList(info.submissions || [])
+      } else {
+        state.mobileInfo = null
+      }
+    } catch (error) { state.mobileInfo = null }
+    render()
+  }
+  function loadMobileSubmission(sub) {
+    if (!sub || !sub.sketch) return
+    const img = new Image()
+    img.onload = () => {
+      ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
+      const scale = Math.min(board.width / img.width, board.height / img.height)
+      const w = img.width * scale; const h = img.height * scale
+      ctx.drawImage(img, (board.width - w) / 2, (board.height - h) / 2, w, h)
+      state.hasDrawing = true
+      state.enhancePending = null
+      const base = sub.prompt || state.prompt || ''
+      $('prompt1').value = base; syncPrompt(base); state.draft = base
+      if (!$('titleInput').value.trim()) $('titleInput').value = (sub.nickname || '手机创作者') + ' 的手机共创'
+      readFields()
+      state.step = 1; state.mobilePreviewId = ''
+      setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改。')
+      render()
+    }
+    img.onerror = () => { setNotice('手机共创图片载入失败'); render() }
+    img.src = sub.sketch
+  }
+  bridge.onMobileSubmitted(payload => {
+    if (!payload) return
+    if (Array.isArray(payload.submissions)) state.mobileSubmissions = mobileSortedList(payload.submissions)
+    if (payload.submission) setNotice('收到手机共创：' + (payload.submission.nickname || '手机创作者') + '（第 ' + payload.submission.order + ' 位）')
+    render()
+  })
+  $('copyMobileUrl').addEventListener('click', async () => {
+    const url = state.mobileInfo && state.mobileInfo.url
+    if (!url) { setNotice('手机共创地址还没准备好，请稍候。'); render(); return }
+    try {
+      await navigator.clipboard.writeText(url)
+      setNotice('手机创作链接已复制：' + url)
+    } catch (error) { setNotice('复制失败，请手动选中链接复制：' + url) }
+    render()
+  })
+  $('refreshMobile').addEventListener('click', async () => {
+    try {
+      const info = await bridge.refreshMobile()
+      if (info && info.ok) {
+        state.mobileInfo = info
+        state.mobileSubmissions = mobileSortedList(info.submissions || [])
+        state.mobilePreviewId = ''
+        setNotice('已刷新手机共创二维码；旧二维码已失效，请让手机重新扫码。')
+      } else { setNotice('刷新二维码失败，请重试。') }
+    } catch (error) { setNotice('刷新二维码失败：' + (error && error.message || '未知错误')) }
+    render()
+  })
+  $('mobileList').addEventListener('click', event => {
+    const item = event.target.closest('[data-mobile-id]')
+    if (!item) return
+    state.mobilePreviewId = item.dataset.mobileId
+    render()
+  })
+  $('mobilePreviewClose').addEventListener('click', () => { state.mobilePreviewId = ''; render() })
+  $('mobilePreviewLoad').addEventListener('click', () => {
+    const sub = mobileSortedList(state.mobileSubmissions).find(item => item.id === state.mobilePreviewId)
+    if (sub) loadMobileSubmission(sub)
+  })
+  loadMobileInfo()
 
   window.addEventListener('keydown', event => { if (event.key === 'Escape') bridge.close() })
 

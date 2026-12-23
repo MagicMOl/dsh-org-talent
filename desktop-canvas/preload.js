@@ -16,6 +16,14 @@ contextBridge.exposeInMainWorld('desktopBridge', {
     ipcRenderer.on('voice:event', listener)
     return () => ipcRenderer.removeListener('voice:event', listener)
   },
+  mobileInfo: () => ipcRenderer.invoke('mobile:info'),
+  refreshMobile: () => ipcRenderer.invoke('mobile:refresh'),
+  getMobileSubmissions: () => ipcRenderer.invoke('mobile:list'),
+  onMobileSubmitted: callback => {
+    const listener = (_event, data) => callback(data)
+    ipcRenderer.on('mobile:submitted', listener)
+    return () => ipcRenderer.removeListener('mobile:submitted', listener)
+  },
   onBridgeChanged: callback => {
     const listener = (_event, status) => callback(status)
     ipcRenderer.on('bridge:changed', listener)

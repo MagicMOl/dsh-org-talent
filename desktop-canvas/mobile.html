@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f9ff">
+  <title>Magic 桌面画板 · 手机共创</title>
+  <style>
+    :root{--ink:#12325c;--muted:#5b7392;--faint:#7b90ac;--blue:#2563eb;--blue-dark:#1d4ed8;--line:#dbe8fb;--line2:#bfd6f5;--bg:#f4f8ff;--card:#fff}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;width:100%;max-width:100%;overflow-x:hidden;background:radial-gradient(820px 480px at 95% -8%,rgba(59,130,246,.14),transparent 62%),radial-gradient(600px 460px at -10% 20%,rgba(125,211,252,.16),transparent 60%),linear-gradient(180deg,#f2f8ff,#fff 36%);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif}
+    body{padding:14px 12px calc(24px + env(safe-area-inset-bottom))}
+    .wrap{width:100%;max-width:680px;margin:0 auto}
+    .brand{display:flex;align-items:center;gap:10px;margin:4px 2px 12px}
+    .brand img{width:42px;height:42px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(37,99,235,.18))}
+    .brand b{display:block;font-size:16px;font-weight:800;letter-spacing:.01em}
+    .brand small{display:block;color:var(--faint);font-size:9px;letter-spacing:.12em;margin-top:1px}
+    .head h1{font-family:Georgia,"Songti SC",serif;font-size:28px;line-height:1.22;margin:6px 0 5px;color:#0d2a52;font-weight:700;letter-spacing:-.01em}
+    .head p{margin:0 0 12px;font-size:12px;line-height:1.7;color:var(--muted)}
+    .pill{display:inline-flex;align-items:center;gap:5px;padding:0 9px;height:24px;border-radius:999px;background:#e8f1ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:10px;font-weight:700;margin-bottom:10px}
+    .card{width:100%;min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:11px;box-shadow:0 10px 30px rgba(37,99,235,.07);margin-bottom:12px}
+    .tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+    .swatches{display:flex;gap:5px}
+    .swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0;box-shadow:inset 0 0 0 1px #bfd6f5}
+    .swatch.active{border-color:#1d4ed8;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+    .tbtn{height:31px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:#fff;color:#1e4b8f;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+    .tbtn:active{background:#eff6ff}
+    .tbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+    .tbtn:disabled{opacity:.45}
+    .range{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);font-weight:600}
+    input[type=range]{width:78px;accent-color:var(--blue)}
+    .board-wrap{position:relative;width:100%;max-width:100%;min-width:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#fffdf9;touch-action:none}
+    canvas{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:900/560;touch-action:none;cursor:crosshair;background:#fffdf9}
+    .board-hint{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--faint);line-height:1.6;margin:7px 2px 0}
+    label.field{display:block;margin-bottom:10px}
+    label.field span{display:block;font-size:11px;font-weight:700;color:#3d5c81;margin-bottom:4px}
+    .input,.textarea{width:100%;border:1px solid var(--line2);border-radius:11px;background:#f8fbff;color:var(--ink);padding:10px 11px;font:inherit;font-size:13px;outline:none}
+    .textarea{min-height:78px;resize:vertical;line-height:1.7;font-weight:600}
+    .input:focus,.textarea:focus{border-color:#60a5fa;box-shadow:0 0 0 3px rgba(37,99,235,.12);background:#fff}
+    .input::placeholder,.textarea::placeholder{color:#93a6bf;font-weight:400}
+    .submit-bar{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:2px}
+    .submit-btn{height:44px;padding:0 20px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(37,99,235,.24);flex:1;min-width:150px}
+    .submit-btn:active{background:var(--blue-dark)}
+    .submit-btn:disabled{opacity:.5}
+    .error{display:none;margin:8px 0 0;color:#b91c1c;font-size:11px;line-height:1.6;font-weight:600}
+    .error.show{display:block}
+    .tip{font-size:10px;line-height:1.65;color:var(--faint);margin:2px 2px 0}
+    .success{display:none;text-align:center;padding:30px 16px 26px}
+    .success.show{display:block}
+    .success .tick{width:62px;height:62px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:#e8f1ff;color:var(--blue);font-size:28px;font-weight:800;border:1px solid #bfdbfe}
+    .success h2{margin:0 0 5px;font-size:21px;color:#0d2a52}
+    .success p{margin:0 auto 12px;font-size:12px;line-height:1.75;color:var(--muted);max-width:420px}
+    .success .order{font-size:12px;font-weight:800;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;display:inline-flex;align-items:center;padding:5px 13px;margin-bottom:12px}
+    .success .again{height:42px;padding:0 18px;border-radius:11px;border:1px solid var(--line2);background:#fff;color:#1e4b8f;font-size:13px;font-weight:700}
+    .foot{text-align:center;font-size:9.5px;color:#93a6bf;line-height:1.7;padding:2px 8px}
+    @media(min-width:720px){body{padding-top:24px}.card{padding:14px}.head h1{font-size:34px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><img src="/mobile/logo-mark.png" alt="Magic 桌面画板"><div><b>Magic 桌面画板</b><small>CREATION BOARD · MOBILE</small></div></div>
+    <div class="head">
+      <span class="pill">● 多人共创 · 手机端</span>
+      <h1>扫一扫，把你的想法画出来。</h1>
+      <p>在手机上画一画、写一句想法，点击提交后会同步到电脑上的 Magic 桌面画板，并按<strong>提交时间</strong>自动排序保存。</p>
+    </div>
+
+    <div id="editor">
+      <div class="card">
+        <div class="tools">
+          <div class="swatches" id="swatches"></div>
+          <label class="range">笔刷 <input type="range" id="brushSize" min="3" max="38" value="12"></label>
+          <button class="tbtn" id="eraserBtn" type="button">橡皮</button>
+          <button class="tbtn" id="undoBtn" type="button">撤销</button>
+          <button class="tbtn" id="clearBtn" type="button">清空</button>
+        </div>
+        <div class="board-wrap"><canvas id="board" width="900" height="560" aria-label="手机创作画板"></canvas></div>
+        <div class="board-hint"><span>直接用手指在画板上涂画；支持撤销和清空</span><span id="drawState">还没开始画</span></div>
+      </div>
+      <div class="card">
+        <label class="field"><span>你的昵称（可不填）</span><input class="input" id="nickname" maxlength="20" placeholder="手机创作者" autocomplete="off"></label>
+        <label class="field"><span>想说的话 / 创作灵感（选填）</span><textarea class="textarea" id="prompt" maxlength="300" placeholder="例如：想做一个「月潮鲸歌」主题的手机壳，奶白底、鲸尾跃出海面、月牙落在潮汐上……"></textarea></label>
+        <div class="submit-bar">
+          <button class="submit-btn" id="submitBtn" type="button">画好了 · 提交到电脑画板</button>
+        </div>
+        <p class="error" id="error"></p>
+        <p class="tip">提交后作品会按提交时间排在电脑画板的多人共创列表里。请保持与电脑连接同一 Wi-Fi；本次为本地局域网实验，不经过外网。</p>
+      </div>
+    </div>
+
+    <div class="card success" id="success">
+      <div class="tick">✓</div>
+      <h2>已同步到电脑画板</h2>
+      <div class="order" id="orderText">第 1 位提交</div>
+      <p id="successText">你的画和想法已经到达电脑端。可以让下一位朋友继续扫同一个二维码创作。</p>
+      <button class="again" id="againBtn" type="button">再画一张</button>
+    </div>
+
+    <p class="foot">Magic 桌面画板 · 手机共创 · 作品只保存在这台电脑的本机数据里<br>Powered by Magic · Creation Board</p>
+  </div>
+
+  <script>
+  (function () {
+    'use strict'
+    var token = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '')
+    var colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
+    var board = document.getElementById('board')
+    var ctx = board.getContext('2d')
+    var state = { color: '#7c5cbf', brush: 12, eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false }
+    ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
+
+    function point(event) {
+      var rect = board.getBoundingClientRect()
+      return { x: (event.clientX - rect.left) * board.width / Math.max(1, rect.width), y: (event.clientY - rect.top) * board.height / Math.max(1, rect.height) }
+    }
+    function snapshot() { state.history = state.history.concat([board.toDataURL('image/png')]).slice(-8) }
+    board.addEventListener('pointerdown', function (event) {
+      event.preventDefault()
+      try { board.setPointerCapture(event.pointerId) } catch (e) {}
+      snapshot()
+      var p = point(event)
+      ctx.beginPath(); ctx.moveTo(p.x, p.y)
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+      ctx.strokeStyle = state.eraser ? '#fffdf9' : state.color
+      ctx.lineWidth = state.eraser ? Math.max(20, state.brush * 2.3) : state.brush
+      state.drawing = true; state.pointer = p; state.hasDrawing = true
+      document.getElementById('drawState').textContent = '已落笔，可以继续画'
+    })
+    board.addEventListener('pointermove', function (event) {
+      if (!state.drawing || !state.pointer) return
+      event.preventDefault()
+      var p = point(event)
+      ctx.lineTo(p.x, p.y); ctx.stroke(); state.pointer = p
+    })
+    function endDraw() { state.drawing = false; state.pointer = null }
+    board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
+
+    var swatches = document.getElementById('swatches')
+    colors.forEach(function (color) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.dataset.color = color; b.style.background = color; b.setAttribute('aria-label', '画笔颜色 ' + color)
+      if (color === state.color) b.classList.add('active')
+      b.addEventListener('click', function () {
+        state.color = color; state.eraser = false
+        Array.prototype.forEach.call(swatches.children, function (el) { el.classList.toggle('active', el.dataset.color === color) })
+        document.getElementById('eraserBtn').classList.remove('primary')
+      })
+      swatches.appendChild(b)
+    })
+    document.getElementById('brushSize').addEventListener('input', function (event) { state.brush = Number(event.target.value) })
+    document.getElementById('eraserBtn').addEventListener('click', function (event) {
+      state.eraser = !state.eraser; event.target.classList.toggle('primary', state.eraser)
+      Array.prototype.forEach.call(swatches.children, function (el) { el.classList.toggle('active', !state.eraser && el.dataset.color === state.color) })
+    })
+    document.getElementById('undoBtn').addEventListener('click', function () {
+      var prev = state.history.pop()
+      if (!prev) { showError('还没有可以撤销的笔迹'); return }
+      var img = new Image(); img.onload = function () { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0) }; img.src = prev
+      state.hasDrawing = true; hideError()
+    })
+    document.getElementById('clearBtn').addEventListener('click', function () {
+      snapshot(); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
+      state.hasDrawing = false; document.getElementById('drawState').textContent = '画板已清空'; hideError()
+    })
+
+    var errorEl = document.getElementById('error')
+    function showError(message) { errorEl.textContent = message; errorEl.classList.add('show') }
+    function hideError() { errorEl.classList.remove('show'); errorEl.textContent = '' }
+
+    function formatTime(iso) {
+      var d = new Date(iso); if (Number.isNaN(d.getTime())) return ''
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0')
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', async function () {
+      if (state.submitting) return
+      hideError()
+      var prompt = document.getElementById('prompt').value.trim()
+      var nickname = document.getElementById('nickname').value.trim() || '手机创作者'
+      if (!state.hasDrawing && !prompt) { showError('先画几笔，或者写一句你的想法，再提交吧。'); return }
+      var button = document.getElementById('submitBtn')
+      state.submitting = true; button.disabled = true; button.textContent = '正在同步到电脑画板…'
+      try {
+        var response = await fetch('/api/mobile/submit?token=' + encodeURIComponent(token), {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png') }),
+        })
+        var data = await response.json().catch(function () { return {} })
+        if (!response.ok || !data.ok) throw new Error(data.error || ('提交失败（HTTP ' + response.status + '）'))
+        document.getElementById('editor').style.display = 'none'
+        document.getElementById('success').classList.add('show')
+        document.getElementById('orderText').textContent = '第 ' + data.order + ' 位提交 · ' + formatTime(data.submittedAt || new Date().toISOString())
+        document.getElementById('successText').textContent = '你的画和想法已经到达电脑端。当前共收到 ' + data.total + ' 份手机创作；可以让下一位朋友继续扫同一个二维码。'
+      } catch (error) {
+        showError('提交失败：' + (error && error.message || '网络不可用') + '。请确认手机和电脑连接同一 Wi-Fi 后再试。')
+      } finally {
+        state.submitting = false; button.disabled = false; button.textContent = '画好了 · 提交到电脑画板'
+      }
+    })
+    document.getElementById('againBtn').addEventListener('click', function () {
+      snapshot(); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
+      state.hasDrawing = false; state.history = []
+      document.getElementById('prompt').value = ''
+      document.getElementById('drawState').textContent = '还没开始画'
+      document.getElementById('success').classList.remove('show'); document.getElementById('editor').style.display = ''
+      hideError()
+    })
+  })()
+  </script>
+</body>
+</html>

@@ -136,6 +136,18 @@
       </div>
 
       <aside class="side-col">
+        <section class="card mobile-card" id="mobileCard">
+          <div class="card-head"><div><b>多人共创 · 手机扫码</b><span>手机扫一扫，画完自动同步到电脑</span></div><span class="mobile-count" id="mobileCount">0 份</span></div>
+          <div class="mobile-join">
+            <div class="qr-box" id="qrBox"><img id="mobileQr" alt="手机扫码创作二维码"><span id="qrPlaceholder">正在生成二维码…</span></div>
+            <div class="mobile-join-copy">
+              <div class="mobile-url-row"><code id="mobileUrl">正在准备手机创作地址…</code><button class="mini-btn" id="copyMobileUrl" type="button">复制链接</button></div>
+              <p class="mobile-hint" id="mobileHint">手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。</p>
+              <div class="row"><button class="mini-btn" id="refreshMobile" type="button">刷新二维码</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
+            </div>
+          </div>
+          <div class="mobile-list" id="mobileList"></div>
+        </section>
         <section class="card side-card">
           <div class="card-head"><div><b>创作进度</b><span>完成一项自动到下一项</span></div></div>
           <div class="progress-list" id="progressList"></div>
@@ -147,6 +159,17 @@
       </aside>
     </div>
   </main>
+  <div class="mobile-preview-mask" id="mobilePreview" hidden>
+    <div class="mobile-preview-card" role="dialog" aria-modal="true" aria-label="手机共创作品预览">
+      <div class="mobile-preview-head">
+        <div><b id="mobilePreviewTitle">手机共创作品</b><span id="mobilePreviewMeta"></span></div>
+        <button class="mini-btn" id="mobilePreviewClose" type="button">关闭</button>
+      </div>
+      <div class="mobile-preview-art" id="mobilePreviewArt"></div>
+      <p class="mobile-preview-prompt" id="mobilePreviewPrompt"></p>
+      <div class="row mobile-preview-actions"><button class="btn primary small" id="mobilePreviewLoad" type="button">载入到我的画板</button><span class="source">载入后会替换当前画板笔迹与提示词，可继续修改。</span></div>
+    </div>
+  </div>
   <script src="renderer.js"></script>
 </body>
 </html>

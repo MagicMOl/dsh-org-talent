@@ -1547,6 +1547,38 @@ function normalizeCreatorProfile(raw) {
   }
 }
 
+function normalizeXhsShopLink(value) {
+  let link = String(value || '').trim()
+  if (!link) return { ok: false, error: '请填写店铺链接。' }
+  if (!/^https?:\/\//i.test(link)) link = 'https://' + link
+  let url
+  try { url = new URL(link) } catch (error) { return { ok: false, error: '店铺链接格式不正确，请粘贴完整的小红书店铺 / 主页链接。' } }
+  if (!['http:', 'https:'].includes(url.protocol)) return { ok: false, error: '仅支持 http / https 链接。' }
+  const host = url.hostname.toLowerCase().replace(/^www\./, '')
+  const allowed = ['xiaohongshu.com', 'xhslink.com'].some(domain => host === domain || host.endsWith('.' + domain))
+  if (!allowed) return { ok: false, error: '当前闭环实验仅支持小红书店铺链接（xiaohongshu.com / xhslink.com）；后续将开放经官方实名认证的其他平台店铺。' }
+  return { ok: true, url: url.toString(), platform: 'xiaohongshu' }
+}
+
+function normalizeDirectCreator(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const name = String(raw.name || '').trim().slice(0, 40)
+  const direction = String(raw.direction || '').trim().slice(0, 120)
+  const shop = normalizeXhsShopLink(raw.shopUrl)
+  if (!name || !direction || !shop.ok) return null
+  const avatar = typeof raw.avatar === 'string' && raw.avatar.startsWith('data:image/') ? raw.avatar.slice(0, 500000) : ''
+  return {
+    id: String(raw.id || ('maker-' + Date.now().toString(36))).slice(0, 60),
+    name,
+    avatar,
+    direction,
+    shopUrl: shop.url,
+    platform: 'xiaohongshu',
+    verification: 'experiment',
+    createdAt: String(raw.createdAt || new Date().toISOString()),
+  }
+}
+
 function normalizeDirectDemand(raw) {
   if (!raw || typeof raw !== 'object') return null
   const title = String(raw.title || '').trim().slice(0, 120)
@@ -2777,7 +2809,7 @@ const SEED = [
     }
 
     function defaultState() {
-      return { employees: seedEmployees(), plan: DEFAULT_PLAN, history: [], training: {}, trainingGoals: {}, projects: [], requirementPool: seedRequirementPool(), memos: {}, baseTeamIds: [], creatorProfile: normalizeCreatorProfile(), directDemands: [] }
+      return { employees: seedEmployees(), plan: DEFAULT_PLAN, history: [], training: {}, trainingGoals: {}, projects: [], requirementPool: seedRequirementPool(), memos: {}, baseTeamIds: [], creatorProfile: normalizeCreatorProfile(), directDemands: [], directCreators: [] }
     }
 
     function normalizeProject(raw) {
@@ -2930,6 +2962,7 @@ const SEED = [
           baseTeamIds,
           creatorProfile: normalizeCreatorProfile(raw.creatorProfile),
           directDemands: Array.isArray(raw.directDemands) ? raw.directDemands.map(normalizeDirectDemand).filter(Boolean).slice(0, 60) : [],
+          directCreators: Array.isArray(raw.directCreators) ? raw.directCreators.map(normalizeDirectCreator).filter(Boolean).slice(0, 30) : [],
         }
       } catch (error) {
         return defaultState()
@@ -4901,6 +4934,9 @@ const SEED = [
       const [directPreviewId, setDirectPreviewId] = useState('')
       const [directProfileOpen, setDirectProfileOpen] = useState(false)
       const [directProfileDraft, setDirectProfileDraft] = useState(null)
+      const [creatorJoinOpen, setCreatorJoinOpen] = useState(false)
+      const [creatorJoinForm, setCreatorJoinForm] = useState({ name: '', avatar: '', direction: '', shopUrl: '' })
+      const [creatorJoinError, setCreatorJoinError] = useState('')
       const [directDeleteId, setDirectDeleteId] = useState('')
       const [directExpandedId, setDirectExpandedId] = useState('')
       const [handoffProjectId, setHandoffProjectId] = useState('')
@@ -5019,8 +5055,8 @@ const SEED = [
       }
 
       useEffect(() => {
-        saveStored({ employees, plan, history, training, trainingGoals, projects: data.projects || [], requirementPool: data.requirementPool || [], memos: data.memos || {}, baseTeamIds: data.baseTeamIds || [], creatorProfile: data.creatorProfile || DEFAULT_CREATOR_PROFILE, directDemands: data.directDemands || [] })
-      }, [employees, plan, history, training, trainingGoals, data.projects, data.requirementPool, data.memos, data.baseTeamIds, data.creatorProfile, data.directDemands])
+        saveStored({ employees, plan, history, training, trainingGoals, projects: data.projects || [], requirementPool: data.requirementPool || [], memos: data.memos || {}, baseTeamIds: data.baseTeamIds || [], creatorProfile: data.creatorProfile || DEFAULT_CREATOR_PROFILE, directDemands: data.directDemands || [], directCreators: data.directCreators || [] })
+      }, [employees, plan, history, training, trainingGoals, data.projects, data.requirementPool, data.memos, data.baseTeamIds, data.creatorProfile, data.directDemands, data.directCreators])
 
       useEffect(() => {
         if (!note) return undefined
@@ -9333,6 +9369,50 @@ const SEED = [
         setDirectProfileOpen(false)
         setNote('店铺资料已更新；后续邮件将发送到 ' + next.email)
       }
+      const openCreatorJoin = () => {
+        setCreatorJoinForm({ name: '', avatar: '', direction: '', shopUrl: '' })
+        setCreatorJoinError('')
+        setCreatorJoinOpen(true)
+      }
+      const updateCreatorJoin = (key, value) => {
+        setCreatorJoinForm(previous => ({ ...previous, [key]: value }))
+        if (creatorJoinError) setCreatorJoinError('')
+      }
+      const handleCreatorJoinAvatar = async event => {
+        const file = (event.target.files || [])[0]
+        event.target.value = ''
+        if (!file) return
+        if (!file.type || !file.type.startsWith('image/')) { setCreatorJoinError('头像请选择 JPG / PNG / WebP 图片。'); return }
+        try {
+          const avatar = await compressDirectImage(file, 280)
+          setCreatorJoinForm(previous => ({ ...previous, avatar }))
+          setCreatorJoinError('')
+        } catch (error) {
+          setCreatorJoinError('头像处理失败，请换一张 JPG / PNG 图片重试。')
+        }
+      }
+      const submitCreatorJoin = () => {
+        const name = String(creatorJoinForm.name || '').trim()
+        const direction = String(creatorJoinForm.direction || '').trim()
+        if (!name) { setCreatorJoinError('请填写制作者昵称。'); return }
+        if (!direction) { setCreatorJoinError('请填写产品方向，例如：手作陶瓷碗具 / 石塑粘土冰箱贴。'); return }
+        const shop = normalizeXhsShopLink(creatorJoinForm.shopUrl)
+        if (!shop.ok) { setCreatorJoinError(shop.error); return }
+        const creator = normalizeDirectCreator({
+          id: 'maker-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          name, avatar: creatorJoinForm.avatar, direction, shopUrl: shop.url, createdAt: new Date().toISOString(),
+        })
+        if (!creator) { setCreatorJoinError('资料不完整，请检查后重试。'); return }
+        setData(previous => ({ ...previous, directCreators: [...(previous.directCreators || []), creator].slice(-30) }))
+        setCreatorJoinOpen(false)
+        setCreatorJoinForm({ name: '', avatar: '', direction: '', shopUrl: '' })
+        setCreatorJoinError('')
+        setNote('已加入需求直达：' + creator.name + ' · ' + creator.direction + '（小红书店铺）')
+      }
+      const removeCreatorJoin = creatorId => {
+        setData(previous => ({ ...previous, directCreators: (previous.directCreators || []).filter(item => item.id !== creatorId) }))
+        setNote('已从需求直达移除该制作者（本机数据）。')
+      }
       const formatDirectTime = value => {
         if (!value) return '—'
         const date = new Date(value)
@@ -9658,12 +9738,53 @@ const SEED = [
           h(Btn, { small: true, tone: 'primary', icon: 'check', onClick: saveDirectProfile }, '保存店铺资料')))) : null
 
       const directCreators = allCreatorProfiles()
+      const brandCreators = data.directCreators || []
+      const creatorJoinModal = creatorJoinOpen ? h('div', {
+        className: 'ot-modal-scrim',
+        onClick: () => setCreatorJoinOpen(false),
+      }, h('div', {
+        className: 'ot-modal ot-creator-join-modal',
+        role: 'dialog', 'aria-modal': 'true', 'aria-label': '制作者入驻',
+        onClick: event => event.stopPropagation(),
+      },
+        h('div', { className: 'ot-modal-head' },
+          h('div', null,
+            h('h3', { className: 'ot-modal-title' }, '制作者入驻 · 只需 3 项信息'),
+            h('p', { className: 'ot-hint' }, '需求直达现在的制作者资料只保留：①昵称和头像 ②产品方向 ③店铺链接。')),
+          h('button', { type: 'button', className: 'ot-icon-btn', 'aria-label': '关闭', onClick: () => setCreatorJoinOpen(false) }, h(Icon, { name: 'close', size: 13 }))),
+        h('div', { className: 'ot-creator-join-grid' },
+          directField('① 制作者昵称 *', h('input', {
+            className: 'ot-input', value: creatorJoinForm.name, placeholder: '例如：Magic / 小满手作',
+            onChange: event => updateCreatorJoin('name', event.target.value),
+          }), null),
+          directField('头像（昵称的视觉标识）', h('div', { className: 'ot-creator-join-avatar' },
+            creatorJoinForm.avatar
+              ? h('img', { src: creatorJoinForm.avatar, alt: '头像预览' })
+              : h('span', { className: 'ot-creator-avatar-fallback' }, String(creatorJoinForm.name || 'M').trim().slice(0, 1) || 'M'),
+            h('label', { className: 'ot-creator-join-upload' }, creatorJoinForm.avatar ? '更换头像' : '上传头像',
+              h('input', { type: 'file', accept: 'image/*', onChange: handleCreatorJoinAvatar })),
+            creatorJoinForm.avatar ? h('button', { type: 'button', className: 'ot-link-btn', onClick: () => updateCreatorJoin('avatar', '') }, '移除') : null), null),
+          directField('② 产品方向 *', h('input', {
+            className: 'ot-input', value: creatorJoinForm.direction, placeholder: '例如：手作陶瓷碗具 / 石塑粘土冰箱贴 / 飞鸟 IP 文创定制',
+            onChange: event => updateCreatorJoin('direction', event.target.value),
+          }), null, 'ot-direct-wide'),
+          directField('③ 店铺链接 *（本期仅小红书店铺）', h('input', {
+            className: 'ot-input', type: 'url', value: creatorJoinForm.shopUrl, placeholder: 'https://www.xiaohongshu.com/... 或 https://xhslink.com/...',
+            onChange: event => updateCreatorJoin('shopUrl', event.target.value),
+          }), null, 'ot-direct-wide')),
+        h('p', { className: 'ot-creator-join-hint' }, '闭环实验期：只需要以上 3 项信息——昵称与头像、产品方向、店铺链接。店铺链接当前仅支持小红书（xiaohongshu.com / xhslink.com）；后续将开放经官方实名认证的其他平台店铺。'),
+        creatorJoinError ? h('p', { className: 'ot-direct-error' }, creatorJoinError) : null,
+        h('div', { className: 'ot-modal-actions' },
+          h(Btn, { small: true, onClick: () => setCreatorJoinOpen(false) }, '取消'),
+          h(Btn, { small: true, tone: 'primary', icon: 'check', onClick: submitCreatorJoin }, '加入需求直达')))) : null
+
       const directView = h('div', { className: 'ot-pane ot-direct-simple' },
         h('div', { className: 'ot-direct-simple-head' },
           h('div', null,
             h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION · 实验 01'),
             h('h2', { className: 'ot-page-title' }, '需求直达'),
-            h('p', { className: 'ot-page-sub' }, '点击手工创作者头像，进入公开需求页；无需填写，项目完成后再一键适配。'))),
+            h('p', { className: 'ot-page-sub' }, '点击手工创作者头像，进入公开需求页；无需填写，项目完成后再一键适配。制作者入驻只需昵称和头像、产品方向、店铺链接三项。')),
+          h(Btn, { small: true, tone: 'primary', icon: 'users', onClick: openCreatorJoin }, '制作者入驻 · 只需 3 项')),
         h('div', { className: 'ot-creator-gallery' },
           directCreators.map(profile => h('a', {
             key: profile.id, className: 'ot-creator-tile', href: PUBLIC_DIRECT_URL, target: '_blank', rel: 'noopener',
@@ -9676,7 +9797,21 @@ const SEED = [
               h('div', { className: 'ot-creator-tile-title' }, h('h3', null, profile.name), h('span', null, profile.id === 'jiedou-custom' ? '文创定制' : '手作陶瓷碗具')),
               h('div', { className: 'ot-creator-tile-directions' }, profile.categories.filter(category => !category.includes('+')).map(category => h('span', { key: category }, category))),
               h('span', { className: 'ot-creator-tile-go' }, '打开公开创作者页 ', h(Icon, { name: 'arrow', size: 13 })))))),
-        h('p', { className: 'ot-direct-simple-note' }, '实验期开放 2 位手作创作者：Magic（手作陶瓷碗具）与 JiEDOU（文创定制）。无需注册、无需绑定；项目制作完成后，在项目交付清单中一键适配创作者。'))
+        brandCreators.length ? h('div', { className: 'ot-creator-gallery ot-creator-gallery-custom' },
+          brandCreators.map(creator => h('article', { key: creator.id, className: 'ot-creator-tile ot-creator-tile-custom' },
+            h('span', { className: 'ot-creator-avatar-wrap' },
+              creator.avatar
+                ? h('img', { className: 'ot-creator-avatar', src: creator.avatar, alt: creator.name })
+                : h('span', { className: 'ot-creator-avatar ot-creator-avatar-fallback' }, creator.name.slice(0, 1)),
+              h('span', { className: 'ot-creator-avatar-arrow' }, '↗')),
+            h('div', { className: 'ot-creator-tile-body' },
+              h('div', { className: 'ot-creator-tile-title' }, h('h3', null, creator.name), h('span', null, '小红书店铺 · 实验期')),
+              h('div', { className: 'ot-creator-tile-directions' }, h('span', null, creator.direction)),
+              h('div', { className: 'ot-creator-shop-actions' },
+                h('a', { className: 'ot-creator-shop-link', href: creator.shopUrl, target: '_blank', rel: 'noopener' }, '访问小红书店铺 ↗'),
+                h('button', { type: 'button', className: 'ot-link-btn', onClick: () => removeCreatorJoin(creator.id) }, '移除')))))) : null,
+        h('p', { className: 'ot-direct-simple-note' }, '实验期开放 2 位手作创作者：Magic（手作陶瓷碗具）与 JiEDOU（文创定制）；也可以让新制作者点击右上角「制作者入驻 · 只需 3 项」加入。无需注册、无需绑定；项目制作完成后，在项目交付清单中一键适配创作者。制作者资料只保留昵称和头像、产品方向、店铺链接；本期先以小红书店铺链接完成闭环实验，后续开放经官方实名认证的店铺。'),
+        creatorJoinModal)
 
       const toggleProjectChecklist = (projectId, itemId) => {
         setData(previous => ({
@@ -12921,6 +13056,24 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-canvas-brand>div{min-width:0}
 .ot-canvas-page .ot-page-kicker{letter-spacing:.12em}
 @media(max-width:760px){.ot-canvas-brand{gap:9px}.ot-canvas-brand-logo{width:46px;height:46px}}
+
+/* direct commission: three-field maker onboarding */
+.ot-direct-simple-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ot-creator-gallery-custom{margin-top:16px}
+.ot-creator-tile-custom{cursor:default}
+.ot-creator-avatar-fallback{display:inline-flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#fff;background:linear-gradient(135deg,#60a5fa,#2563eb);border:2px solid #bfdbfe;box-shadow:0 8px 22px rgba(37,99,235,.2)}
+.ot-creator-shop-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:2px}
+.ot-creator-shop-link{display:inline-flex;align-items:center;font-size:12px;font-weight:700;color:var(--dsw-alias-brand-primary);text-decoration:none;border-bottom:1px dashed currentColor;padding-bottom:1px}
+.ot-creator-shop-link:hover{opacity:.8}
+.ot-creator-join-modal{max-width:760px;width:min(760px,92vw)}
+.ot-creator-join-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ot-creator-join-avatar{display:flex;align-items:center;gap:9px;min-height:38px;flex-wrap:wrap}
+.ot-creator-join-avatar img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #bfdbfe}
+.ot-creator-join-avatar .ot-creator-avatar-fallback{width:42px;height:42px;font-size:18px;border-radius:50%;box-shadow:none}
+.ot-creator-join-upload{position:relative;display:inline-flex;align-items:center;height:30px;padding:0 10px;border:1px solid var(--ot-line-2);border-radius:8px;background:var(--ot-card-2);font-size:11px;cursor:pointer;overflow:hidden}
+.ot-creator-join-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ot-creator-join-hint{font-size:11px;line-height:1.65;color:var(--ot-muted);margin:10px 0 0}
+@media(max-width:640px){.ot-creator-join-grid{grid-template-columns:1fr}}
 `
 
     /* ------------------------------------------------------------------ apply */

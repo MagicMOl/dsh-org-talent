@@ -143,7 +143,8 @@
             <div class="mobile-join-copy">
               <div class="mobile-url-row"><code id="mobileUrl">正在准备手机创作地址…</code><button class="mini-btn" id="copyMobileUrl" type="button">复制链接</button></div>
               <p class="mobile-hint" id="mobileHint">手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。</p>
-              <div class="row"><button class="mini-btn" id="refreshMobile" type="button">刷新二维码</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
+              <p class="mobile-help">扫码打不开？① 手机和电脑连同一 Wi-Fi；② 点「允许手机访问（防火墙）」并在 UAC 选「是」；③ 校园 / 访客 Wi-Fi 可能隔离设备 → 用手机热点让电脑连上后点「刷新二维码」。</p>
+              <div class="row"><button class="mini-btn" id="refreshMobile" type="button">刷新二维码</button><button class="mini-btn" id="zoomQrBtn" type="button">放大二维码</button><button class="mini-btn" id="allowFirewallBtn" type="button">允许手机访问（防火墙）</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
             </div>
           </div>
           <div class="mobile-list" id="mobileList"></div>
@@ -168,6 +169,14 @@
       <div class="mobile-preview-art" id="mobilePreviewArt"></div>
       <p class="mobile-preview-prompt" id="mobilePreviewPrompt"></p>
       <div class="row mobile-preview-actions"><button class="btn primary small" id="mobilePreviewLoad" type="button">载入到我的画板</button><span class="source">载入后会替换当前画板笔迹与提示词，可继续修改。</span></div>
+    </div>
+  </div>
+  <div class="qr-zoom-mask" id="qrZoomMask" hidden>
+    <div class="qr-zoom-card" role="dialog" aria-modal="true" aria-label="放大手机共创二维码">
+      <div class="qr-zoom-head"><b>手机扫码共创</b><button class="mini-btn" id="qrZoomClose" type="button">关闭</button></div>
+      <img id="qrZoomImage" alt="手机扫码创作二维码（放大）">
+      <code id="qrZoomUrl"></code>
+      <p>手机与电脑连同一 Wi-Fi；用手机相机或浏览器扫码，画完后提交即可同步到电脑画板。打不开时请允许防火墙，或让电脑连接手机热点后刷新二维码。</p>
     </div>
   </div>
   <script src="renderer.js"></script>

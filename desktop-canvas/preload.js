@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('desktopBridge', {
   mobileInfo: () => ipcRenderer.invoke('mobile:info'),
   refreshMobile: () => ipcRenderer.invoke('mobile:refresh'),
   getMobileSubmissions: () => ipcRenderer.invoke('mobile:list'),
+  allowFirewall: () => ipcRenderer.invoke('mobile:allow-firewall'),
   onMobileSubmitted: callback => {
     const listener = (_event, data) => callback(data)
     ipcRenderer.on('mobile:submitted', listener)

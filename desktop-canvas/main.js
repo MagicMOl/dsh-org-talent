@@ -330,6 +330,25 @@ ipcMain.handle('bridge:status', () => bridgeStatus())
 ipcMain.handle('mobile:info', () => mobileInfo())
 ipcMain.handle('mobile:refresh', async () => { mobileToken = crypto.randomBytes(12).toString('hex'); return mobileInfo() })
 ipcMain.handle('mobile:list', () => mobileSubmissions)
+ipcMain.handle('mobile:allow-firewall', () => new Promise(resolve => {
+  const script = path.join(__dirname, 'allow-firewall.ps1')
+  const resultFile = path.join(userData, 'firewall-result.txt')
+  try { fs.unlinkSync(resultFile) } catch (error) {}
+  const psExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const escaped = script.replace(/'/g, "''")
+  const command = "Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','" + escaped + "'"
+  const child = spawn(psExe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  let stderr = ''
+  child.stderr.setEncoding('utf8')
+  child.stderr.on('data', chunk => { stderr += chunk })
+  child.on('error', error => resolve({ ok: false, error: error.message }))
+  child.on('close', () => {
+    let result = ''
+    try { result = fs.readFileSync(resultFile, 'utf8').trim() } catch (error) {}
+    if (result === 'ok') resolve({ ok: true })
+    else resolve({ ok: false, error: result.replace(/^error:\s*/, '') || stderr.trim() || '未获得管理员授权（UAC 被取消或不可用）' })
+  })
+}))
 ipcMain.handle('bridge:send', (event, payload) => {
   if (payload && payload.kind === 'enhance') {
     const item = {

@@ -36,7 +36,7 @@
     bridgeStatus: async () => ({ ok: false, pending: 0 }), sendIntake: async () => ({ ok: false, error: 'bridge unavailable' }),
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
     startVoice: async () => ({ ok: false, error: '本地语音仅支持桌面小窗' }), stopVoice: async () => false, onVoiceEvent() { return () => {} },
-    mobileInfo: async () => ({ ok: false }), refreshMobile: async () => ({ ok: false }), getMobileSubmissions: async () => [], onMobileSubmitted() { return () => {} },
+    mobileInfo: async () => ({ ok: false }), refreshMobile: async () => ({ ok: false }), getMobileSubmissions: async () => [], allowFirewall: async () => ({ ok: false }), onMobileSubmitted() { return () => {} },
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
@@ -50,6 +50,7 @@
     mobileInfo: null,
     mobileSubmissions: [],
     mobilePreviewId: '',
+    qrZoom: false,
   }
   const colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
   const steps = [
@@ -335,12 +336,14 @@ function renderMobile() {
   if (ready) {
     $('mobileQr').src = info.qr
     $('mobileUrl').textContent = info.url
+    $('qrBox').title = '点击放大二维码'
     $('mobileHint').textContent = info.localOnly
       ? '未检测到局域网 IP。请确认电脑已连接 Wi-Fi / 热点后，点击「刷新二维码」；手机需要与电脑在同一局域网。'
       : '手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。'
   } else {
     $('mobileQr').removeAttribute('src')
     $('mobileUrl').textContent = '正在准备手机创作地址…'
+    $('qrBox').title = ''
     $('mobileHint').textContent = '手机与电脑连接同一 Wi-Fi；扫码后在手机上画一画、写一句想法并提交，就会按提交时间出现在这里。'
   }
   const list = mobileSortedList(state.mobileSubmissions)
@@ -358,6 +361,12 @@ function renderMobile() {
     $('mobilePreviewMeta').textContent = mobileTime(preview.submittedAt) + ' 提交'
     $('mobilePreviewArt').innerHTML = '<img src="' + preview.sketch + '" alt="手机共创作品">'
     $('mobilePreviewPrompt').textContent = preview.prompt || '（只画了画，没有写文字）'
+  }
+  const zoomOpen = Boolean(state.qrZoom && ready)
+  $('qrZoomMask').hidden = !zoomOpen
+  if (zoomOpen) {
+    $('qrZoomImage').src = info.qr
+    $('qrZoomUrl').textContent = info.url
   }
 }
 
@@ -601,6 +610,27 @@ function render() {
     } catch (error) { setNotice('复制失败，请手动选中链接复制：' + url) }
     render()
   })
+  const openQrZoom = () => {
+    if (!state.mobileInfo || !state.mobileInfo.qr) { setNotice('二维码还在准备中，请稍候。'); render(); return }
+    state.qrZoom = true; render()
+  }
+  $('qrBox').addEventListener('click', openQrZoom)
+  $('zoomQrBtn').addEventListener('click', openQrZoom)
+  $('qrZoomClose').addEventListener('click', () => { state.qrZoom = false; render() })
+  $('qrZoomMask').addEventListener('click', event => { if (event.target === $('qrZoomMask')) { state.qrZoom = false; render() } })
+  $('allowFirewallBtn').addEventListener('click', async () => {
+    const button = $('allowFirewallBtn')
+    if (button.disabled) return
+    button.disabled = true; button.textContent = '等待管理员授权…'
+    setNotice('正在请求管理员授权以添加 Windows 防火墙入站规则（TCP 17891）；请在弹出的 UAC 提示中选择「是」。'); render()
+    try {
+      const result = await bridge.allowFirewall()
+      if (result && result.ok) setNotice('已添加防火墙规则（TCP 17891 入站）。请用手机重新打开二维码链接；如仍打不开，多半是 Wi-Fi 设备隔离：请开手机热点，让电脑连接后点「刷新二维码」。')
+      else setNotice('未获得防火墙授权：' + ((result && result.error) || 'UAC 已取消或不可用') + '。可以用手机热点让电脑连接后点「刷新二维码」，或手动放行 TCP 17891。')
+    } catch (error) { setNotice('添加防火墙规则失败：' + (error && error.message || '未知错误')) }
+    button.disabled = false; button.textContent = '允许手机访问（防火墙）'
+    render()
+  })
   $('refreshMobile').addEventListener('click', async () => {
     try {
       const info = await bridge.refreshMobile()
@@ -626,7 +656,12 @@ function render() {
   })
   loadMobileInfo()
 
-  window.addEventListener('keydown', event => { if (event.key === 'Escape') bridge.close() })
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return
+    if (state.qrZoom) { state.qrZoom = false; render(); return }
+    if (state.mobilePreviewId) { state.mobilePreviewId = ''; render(); return }
+    bridge.close()
+  })
 
   // self-test hook used by `electron . --smoke`
   window.__canvasSelfTest = async () => {

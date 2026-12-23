@@ -87,7 +87,7 @@
               <button class="btn small" id="localExpandBtn">备用：本地开放扩写</button>
               <span class="source" id="sourceStep2">尚未优化</span>
             </div>
-            <p class="hint">优化请求由桌面小窗通过 SSE 桥接交给 DSH「组织人才匹配」插件的后台桥接，再调用已安装的 dsh-prompt-rewriter（/api/prompt-enhance）；请在 DSH 左侧打开「组织人才匹配」面板（保持后台运行即可，画板本身只显示在本桌面小窗）。提示词完全由插件模型生成，不套用固定案例；接口不可用时只提示重试，不会自动替换你的原稿。</p>
+            <p class="hint">优化请求由桌面小窗通过 SSE 桥接交给 DSH「组织人才匹配」插件的后台桥接，再调用已安装的 dsh-prompt-rewriter（/api/prompt-enhance）；请在 DSH 左侧打开「组织人才匹配」面板（保持后台运行即可，画板本身只显示在本桌面小窗）。<strong>为了不等太久：点优化后会先在本机生成「即时初稿」，你可先查看／继续；插件返回后自动替换为插件版（已确认/送出则不会覆盖）。</strong>如果希望插件本身更快，可在 DSH「设置 → 提示词增强」打开「用哪个模型改写」，固定一个响应更快的模型。</p>
           </section>
         </section>
 
@@ -108,6 +108,7 @@
               <button class="btn small" id="backToOptimize">返回修改提示词</button>
               <button class="btn small" id="downloadPng">下载 PNG</button>
               <button class="btn small bold-toggle" id="autoBoldBtn" title="自动加粗提示词中的关键词、数字与分段">自动加粗重点：开</button>
+              <button class="btn small" id="cancelEnhanceBtn" hidden>取消插件精修（保留即时初稿）</button>
             </div>
             <div class="confirm-bar">
               <p>确认前不会进入人才匹配。确认后你仍可在下一步返回修改。</p>

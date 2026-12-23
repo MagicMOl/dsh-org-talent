@@ -47,6 +47,7 @@
     autoBold: true,
     purpose: 'personal',
     enhancePending: null,
+    enhanceStartedAt: 0,
     mobileInfo: null,
     mobileSubmissions: [],
     mobilePreviewId: '',
@@ -212,20 +213,33 @@
     const draft = $('prompt2').value.trim() || state.prompt.trim()
     if (!draft) { setNotice('请先输入指令。'); return false }
     state.prompt = draft; state.draft = draft; state.optimized = ''; state.confirmed = false; state.step = 2
-    state.source = '正在调用 DSH 提示词增强插件…'
+    state.source = '正在发送给 DSH 提示词增强插件…'
     $('sourceStep2').textContent = state.source
-    setNotice('已把草稿通过本机桥接发给 DSH 的提示词增强插件（dsh-prompt-rewriter）；等待插件模型返回…')
+    setNotice('正在发送到 DSH 提示词增强插件，并先为你生成「即时初稿」，不用干等…')
     render()
     try {
       const sent = await bridge.sendIntake({ kind: 'enhance', draft })
       if (!sent || !sent.ok) throw new Error((sent && sent.error) || '桥接发送失败')
-      state.enhancePending = { id: sent.id, draft }
-      setNotice('已发送给 DSH 提示词增强插件；正在等待模型返回（可能需要 1–2 分钟）。返回后会自动应用，无需重复点击。')
+      state.enhancePending = { id: sent.id, draft, provisional: true }
+      state.enhanceStartedAt = Date.now()
+      // 提速：不用干等模型，先用本地开放扩写生成即时初稿；插件返回后自动替换（已确认/送出则不覆盖）
+      const provisional = enhanceLocally(draft)
+      state.prompt = provisional; state.optimized = provisional
+      state.source = '即时初稿 · 本地开放扩写（DSH 提示词插件精修中…）'
+      state.confirmed = false; state.step = 3
+      $('prompt1').value = provisional; $('prompt2').value = provisional
       render()
+      await generate(false, provisional)
+      if (state.enhancePending && state.enhancePending.id === sent.id) {
+        state.source = '即时初稿 · 本地开放扩写（DSH 提示词插件精修中…）'
+        setNotice('即时初稿已生成，可先查看或继续；DSH 提示词插件正在后台精修，返回后会自动替换为插件版（已确认／送出则不会覆盖）。想更快可在 DSH「设置 → 提示词增强」固定一个更快的改写模型。')
+        render()
+      }
       window.setTimeout(() => {
         if (state.enhancePending && state.enhancePending.id === sent.id) {
-          state.source = '等待提示词增强插件返回…'
-          setNotice('仍在等待 DSH 提示词增强插件：请确认 DSH 已启动并打开过「组织人才匹配」面板（面板可保持在后台）；插件模型较慢时结果返回后会自动应用。也可以先点「备用：本地开放扩写」。')
+          const secs = Math.max(1, Math.round((Date.now() - state.enhanceStartedAt) / 1000))
+          state.source = '即时初稿 · 本地开放扩写（插件精修中 · 已等待 ' + secs + ' 秒…）'
+          setNotice('即时初稿已生成（可先查看／继续）；DSH 提示词插件仍在后台精修（已等待 ' + secs + ' 秒），返回后自动替换为插件版；已确认的成品不会被覆盖。')
           render()
         }
       }, 18000)
@@ -240,21 +254,38 @@
   }
   async function applyEnhanceAck(ack) {
     if (!state.enhancePending || !ack || ack.id !== state.enhancePending.id) return false
+    const pending = state.enhancePending
     state.enhancePending = null
-    if (!ack.ok || !String(ack.text || '').trim()) {
+    const elapsed = Math.max(0, Math.round((Date.now() - (state.enhanceStartedAt || Date.now())) / 1000))
+    const text = String(ack.text || '').trim()
+    if (!ack.ok || !text) {
+      if (pending.provisional && state.optimized) {
+        state.source = '即时初稿 · 本地开放扩写（插件精修失败，未替换）'
+        setNotice('提示词插件精修失败：' + (ack.error || '未返回结果') + '。已保留即时初稿，可点「调用提示词插件优化」重试。')
+        render()
+        return false
+      }
       state.source = '提示词增强插件暂不可用'; state.step = 2
       setNotice('提示词增强插件返回失败：' + (ack.error || '未返回结果') + '。可重试，或先点「备用：本地开放扩写」。')
       render()
       return false
     }
-    const text = String(ack.text).trim()
+    if (state.confirmed || state.sentId || state.step === 4) {
+      setNotice('提示词插件精修已返回（用时 ' + elapsed + ' 秒），但当前成品已由你确认／送出，未自动替换。如需采用插件版，请返回修改提示词后重新生成。')
+      render()
+      return false
+    }
     state.optimized = text; state.prompt = text
-    state.source = 'DSH 提示词增强插件' + (ack.ruleSet ? ' · ' + ack.ruleSet : '')
+    state.source = 'DSH 提示词增强插件' + (ack.ruleSet ? ' · ' + ack.ruleSet : '') + ' · 用时 ' + elapsed + ' 秒'
     state.confirmed = false; state.step = 3
     $('prompt1').value = text; $('prompt2').value = text
-    setNotice('提示词增强插件已完成优化（不套用固定案例 / 不追加限制），自动进入下一步并生成最终成品…')
+    setNotice((pending.provisional ? '插件精修完成' : '提示词增强插件已完成优化') + '（用时 ' + elapsed + ' 秒），' + (pending.provisional ? '已自动从即时初稿替换为插件版并重新生成最终成品。' : '自动进入下一步并生成最终成品…'))
     render()
     await generate(false, text)
+    if (pending.provisional) {
+      setNotice('插件精修完成（用时 ' + elapsed + ' 秒），已自动从即时初稿替换为插件版并生成最终成品。请确认成品后送入人才匹配。')
+      render()
+    }
     return true
   }
   async function localExpand() {
@@ -406,6 +437,7 @@ function render() {
       $('autoBoldBtn').textContent = state.autoBold ? '自动加粗重点：开' : '自动加粗重点：关'
       $('autoBoldBtn').classList.toggle('primary', state.autoBold)
     }
+    if ($('cancelEnhanceBtn')) $('cancelEnhanceBtn').hidden = !state.enhancePending
     // step 4
     $('sendArtWrap').innerHTML = state.art ? '<img class="final-art sm" src="' + state.art + '" alt="已确认的最终成品">' : ''
     $('sendTitle').textContent = state.title || '画板创作需求'
@@ -471,6 +503,13 @@ function render() {
   $('autoBoldBtn').addEventListener('click', () => {
     state.autoBold = !state.autoBold
     setNotice(state.autoBold ? '自动加粗已开启：提示词中的分段、关键词与数量会以粗体强调。' : '自动加粗已关闭：提示词使用普通字重显示。')
+    render()
+  })
+  $('cancelEnhanceBtn').addEventListener('click', () => {
+    if (!state.enhancePending) return
+    state.enhancePending = null
+    state.source = '即时初稿 · 本地开放扩写（已取消插件精修）'
+    setNotice('已取消等待插件精修，保留当前即时初稿；需要时可重新点「调用提示词插件优化」。')
     render()
   })
   $('minBtn').addEventListener('click', () => bridge.minimize())

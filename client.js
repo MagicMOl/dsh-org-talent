@@ -10699,9 +10699,14 @@ const SEED = [
               if (item && item.kind === 'enhance') {
                 // Desktop board asks DSH to run the real prompt-rewriter plugin for it.
                 try {
+                  let bridgeSessionId = ''
+                  try {
+                    const workspace = ctx.get('uiWorkspace')
+                    bridgeSessionId = String((workspace && (workspace.activeSessionId || workspace.currentSessionId)) || '')
+                  } catch (error) { bridgeSessionId = '' }
                   const enhanceResponse = await fetch('/api/prompt-enhance', {
                     method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify({ sessionId: '', draft: String(item.draft || ''), images: [], files: [], clientFilesSkipped: 0 }),
+                    body: JSON.stringify({ sessionId: bridgeSessionId, draft: String(item.draft || ''), images: [], files: [], clientFilesSkipped: 0 }),
                   })
                   const enhancePayload = await enhanceResponse.json().catch(() => ({}))
                   const ok = enhanceResponse.ok && enhancePayload && enhancePayload.ok === true && Boolean(String(enhancePayload.text || '').trim())

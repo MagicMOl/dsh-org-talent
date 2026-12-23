@@ -54,6 +54,17 @@
     .success p{margin:0 auto 12px;font-size:12px;line-height:1.75;color:var(--muted);max-width:420px}
     .success .order{font-size:12px;font-weight:800;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;display:inline-flex;align-items:center;padding:5px 13px;margin-bottom:12px}
     .success .again{height:42px;padding:0 18px;border-radius:11px;border:1px solid var(--line2);background:#fff;color:#1e4b8f;font-size:13px;font-weight:700}
+    .gate-card{padding:20px 16px 18px;text-align:left}
+    .gate-card h2{font-family:Georgia,"Songti SC",serif;font-size:22px;line-height:1.35;margin:8px 0 8px;color:#0d2a52}
+    .gate-card p{margin:0 0 12px;font-size:12px;line-height:1.75;color:var(--muted)}
+    .pin-input{display:block;width:100%;height:54px;margin:4px 0 12px;padding:0 14px;border:2px solid var(--line2);border-radius:12px;background:#f8fbff;color:#0d2a52;font:800 26px/1 Consolas,Menlo,monospace;letter-spacing:10px;text-align:center;outline:none}
+    .pin-input:focus{border-color:#60a5fa;box-shadow:0 0 0 3px rgba(37,99,235,.12);background:#fff}
+    .gate-card .submit-btn{width:100%;flex:none}
+    .access-expired{display:none;text-align:center;padding:28px 18px}
+    .access-expired.show{display:block}
+    .access-expired .tick{width:54px;height:54px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;background:#fff7e8;color:#aa6a16;border:1px solid #f2d29c;font-size:24px;font-weight:800}
+    .access-expired h2{margin:0 0 6px;font-size:19px;color:#0d2a52}
+    .access-expired p{margin:0 auto;font-size:12px;line-height:1.75;color:var(--muted);max-width:430px}
     .foot{text-align:center;font-size:9.5px;color:#93a6bf;line-height:1.7;padding:2px 8px}
     @media(min-width:720px){body{padding-top:24px}.card{padding:14px}.head h1{font-size:34px}}
   </style>
@@ -67,7 +78,23 @@
       <p>用微信扫一扫打开本页：在手机上画一画、写一句想法，点击提交后会同步到电脑上的 Magic 桌面画板，并按<strong>提交时间</strong>自动排序保存。</p>
     </div>
 
-    <div id="editor">
+    <div id="gate" hidden>
+      <div class="card gate-card">
+        <span class="pill">● 公网安全访问</span>
+        <h2>请输入电脑上显示的访问口令</h2>
+        <p>这个画板由主持人通过公网安全分享。请输入电脑画板「多人共创 · 微信扫码」旁显示的 <strong>6 位数字口令</strong>，验证通过后即可开始创作。</p>
+        <input class="pin-input" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="6 位数字口令" aria-label="6 位访问口令">
+        <button class="submit-btn" id="gateBtn" type="button">验证口令 · 进入画板</button>
+        <p class="error" id="gateError"></p>
+        <p class="tip">口令错误 5 分钟内最多可试 6 次。分享到期、主持人关闭分享或更换口令后，原链接和旧口令会失效。</p>
+      </div>
+    </div>
+    <div class="card access-expired" id="accessExpired" hidden>
+      <div class="tick">!</div>
+      <h2>这个公网画板已失效</h2>
+      <p id="accessExpiredText">分享可能已到期、被主持人关闭，或口令已更换。请让主持人重新开启公网分享后再扫码。</p>
+    </div>
+    <div id="editor" style="display:none">
       <div class="card">
         <div class="tools">
           <div class="swatches" id="swatches"></div>
@@ -109,6 +136,8 @@
     var board = document.getElementById('board')
     var ctx = board.getContext('2d')
     var state = { color: '#7c5cbf', brush: 12, eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false }
+    var pin = ''
+    var accessMode = 'lan'
     ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
 
     var wechatState = document.getElementById('wechatState')
@@ -191,6 +220,62 @@
     function showError(message) { errorEl.textContent = message; errorEl.classList.add('show') }
     function hideError() { errorEl.classList.remove('show'); errorEl.textContent = '' }
 
+    var gateEl = document.getElementById('gate')
+    var editorEl = document.getElementById('editor')
+    var accessExpiredEl = document.getElementById('accessExpired')
+    var gatePinInput = document.getElementById('pinInput')
+    var gateErrorEl = document.getElementById('gateError')
+    function showGateError(message) { gateErrorEl.textContent = message; gateErrorEl.classList.add('show') }
+    function showAccessExpired(message) {
+      gateEl.hidden = true
+      editorEl.style.display = 'none'
+      accessExpiredEl.hidden = false; accessExpiredEl.classList.add('show')
+      if (message) document.getElementById('accessExpiredText').textContent = message
+    }
+    async function loadAccessConfig() {
+      try {
+        var response = await fetch('/api/mobile/config?token=' + encodeURIComponent(token))
+        var data = await response.json().catch(function () { return {} })
+        if (!response.ok || !data.ok) throw new Error(data.error || '分享不可用')
+        accessMode = data.mode || 'lan'
+        if (data.pinRequired) {
+          gateEl.hidden = false; editorEl.style.display = 'none'
+          setTimeout(function () { try { gatePinInput.focus() } catch (e) {} }, 120)
+        } else {
+          gateEl.hidden = true; editorEl.style.display = ''
+        }
+      } catch (error) {
+        showAccessExpired('这个公网画板已失效：' + (error && error.message || '分享已关闭') + '。请让主持人重新开启分享后再扫码。')
+      }
+    }
+    gatePinInput.addEventListener('input', function () {
+      gatePinInput.value = gatePinInput.value.replace(/\D/g, '').slice(0, 6)
+    })
+    gatePinInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') document.getElementById('gateBtn').click()
+    })
+    document.getElementById('gateBtn').addEventListener('click', async function () {
+      var value = gatePinInput.value.trim()
+      var button = this
+      gateErrorEl.classList.remove('show'); gateErrorEl.textContent = ''
+      if (!/^\d{6}$/.test(value)) { showGateError('请输入电脑上显示的 6 位数字口令。'); return }
+      if (button.disabled) return
+      button.disabled = true; button.textContent = '正在验证口令…'
+      try {
+        var response = await fetch('/api/mobile/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token, pin: value }) })
+        var data = await response.json().catch(function () { return {} })
+        if (response.ok && data.ok) {
+          pin = value
+          gateEl.hidden = true; editorEl.style.display = ''
+          hideError()
+        } else if (response.status === 403) {
+          showAccessExpired('公网分享已关闭、到期或更换了口令。请让主持人重新开启分享后再扫码。')
+        } else showGateError(data.error || ('口令验证失败（HTTP ' + response.status + '）'))
+      } catch (error) { showGateError('验证失败：' + (error && error.message || '网络不可用') + '，请稍后重试。') }
+      finally { button.disabled = false; button.textContent = '验证口令 · 进入画板' }
+    })
+    loadAccessConfig()
+
     function formatTime(iso) {
       var d = new Date(iso); if (Number.isNaN(d.getTime())) return ''
       return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0')
@@ -207,7 +292,7 @@
       try {
         var response = await fetch('/api/mobile/submit?token=' + encodeURIComponent(token), {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png') }),
+          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png'), pin: pin }),
         })
         var data = await response.json().catch(function () { return {} })
         if (!response.ok || !data.ok) throw new Error(data.error || ('提交失败（HTTP ' + response.status + '）'))
@@ -216,7 +301,7 @@
         document.getElementById('orderText').textContent = '第 ' + data.order + ' 位提交 · ' + formatTime(data.submittedAt || new Date().toISOString())
         document.getElementById('successText').textContent = '你的画和想法已经到达电脑端。当前共收到 ' + data.total + ' 份手机创作；可以让下一位朋友继续扫同一个二维码。'
       } catch (error) {
-        showError('提交失败：' + (error && error.message || '网络不可用') + '。请确认手机和电脑连接同一 Wi-Fi 后再试。')
+        showError('提交失败：' + (error && error.message || '网络不可用') + '。请确认网络连接后再试。')
       } finally {
         state.submitting = false; button.disabled = false; button.textContent = '画好了 · 提交到电脑画板'
       }

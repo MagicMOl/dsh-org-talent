@@ -35,8 +35,9 @@
     minimize() {}, close() {}, togglePin: async () => false, windowState: async () => ({ alwaysOnTop: false }),
     bridgeStatus: async () => ({ ok: false, pending: 0 }), sendIntake: async () => ({ ok: false, error: 'bridge unavailable' }),
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
+    listCaseTemplates: async () => [],
     startVoice: async () => ({ ok: false, error: '本地语音仅支持桌面小窗' }), stopVoice: async () => false, onVoiceEvent() { return () => {} },
-    mobileInfo: async () => ({ ok: false }), refreshMobile: async () => ({ ok: false }), getMobileSubmissions: async () => [], allowFirewall: async () => ({ ok: false }), onMobileSubmitted() { return () => {} },
+    mobileInfo: async () => ({ ok: false }), refreshMobile: async () => ({ ok: false }), getMobileSubmissions: async () => [], allowFirewall: async () => ({ ok: false }), diagnoseLan: async () => null, repairLan: async () => null, mobilePublicInfo: async () => ({ ok: false }), startMobilePublic: async () => ({ ok: false }), stopMobilePublic: async () => ({ ok: false }), rotateMobilePublic: async () => ({ ok: false }), onMobilePublicChanged() { return () => {} }, onMobileSubmitted() { return () => {} },
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
@@ -52,6 +53,22 @@
     mobileSubmissions: [],
     mobilePreviewId: '',
     qrZoom: false,
+    mobileMode: 'lan',
+    publicShare: null,
+    lanDiag: null,
+    lanAutoRepairTried: false,
+    caseTemplates: [],
+    caseTemplatesLoaded: false,
+    caseOpen: false,
+    caseSource: 'board',
+    caseColor: 'original',
+    caseScale: 1,
+    caseOffX: 0,
+    caseOffY: 0,
+    caseSaving: false,
+    caseBoardRev: 0,
+    caseMiniHasArt: false,
+    caseCurrentArt: null,
   }
   const colors = ['#7c5cbf', '#b7799a', '#4b3a34', '#5e927e', '#d29a63', '#fffdf9']
   const steps = [
@@ -66,6 +83,13 @@
   let history = []
   let recognition = null
   let artSeq = 0
+  const caseImageCache = {}
+  let caseArtCache = null
+  let caseTintCache = null
+  let casePreviewTimer = null
+  let casePreviewSeq = 0
+  let caseModalSeq = 0
+  let caseDrag = null
 
   ctx.fillStyle = '#fffdf9'
   ctx.fillRect(0, 0, board.width, board.height)
@@ -92,19 +116,20 @@
     const point = drawPoint(event)
     ctx.lineTo(point.x, point.y); ctx.stroke(); pointer = point
   })
-  const endDraw = () => { pointer = null }
+  const endDraw = () => { if (pointer) { pointer = null; invalidateCasePreview() } }
   board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
 
+  const LOCAL_ENHANCE_INTRO = '请围绕下面的想法自由创作，保持开放和随机性，不要套用固定案例、风格、构图或配色：'
+  const LOCAL_ENHANCE_OUTRO = '可以从不同角度、材质、叙事或视觉语言展开，给出一个具体而完整的成品方案；鼓励尝试意想不到但自洽的选择，并简单说明你的创作选择。'
   function enhanceLocally(draft) {
-    const text = String(draft || '').trim()
+    let text = String(draft || '').trim()
     if (!text) return ''
-    return [
-      '请围绕下面的想法自由创作，保持开放和随机性，不要套用固定案例、风格、构图或配色：',
-      '',
-      text,
-      '',
-      '可以从不同角度、材质、叙事或视觉语言展开，给出一个具体而完整的成品方案；鼓励尝试意想不到但自洽的选择，并简单说明你的创作选择。',
-    ].join('\n')
+    // 幂等：重复点击优化 / 再次扩写时，先剥掉已有包装，避免提示词被套娃。
+    let guard = 0
+    while (guard < 5 && text.startsWith(LOCAL_ENHANCE_INTRO)) { text = text.slice(LOCAL_ENHANCE_INTRO.length).trim(); guard += 1 }
+    guard = 0
+    while (guard < 5 && text.endsWith(LOCAL_ENHANCE_OUTRO)) { text = text.slice(0, -LOCAL_ENHANCE_OUTRO.length).trim(); guard += 1 }
+    return [LOCAL_ENHANCE_INTRO, '', text, '', LOCAL_ENHANCE_OUTRO].join('\n')
   }
 
   async function buildArtwork(prompt, sketchDataUrl, promptOnly) {
@@ -210,6 +235,14 @@
   }
 
   async function optimize() {
+    if (state.enhancePending) {
+      setNotice('提示词插件正在精修当前草稿：可先查看即时初稿，或点「取消插件精修」后再重新优化。')
+      return false
+    }
+    if (state.generating) {
+      setNotice('正在生成成品，请稍候再优化。')
+      return false
+    }
     const draft = $('prompt2').value.trim() || state.prompt.trim()
     if (!draft) { setNotice('请先输入指令。'); return false }
     state.prompt = draft; state.draft = draft; state.optimized = ''; state.confirmed = false; state.step = 2
@@ -360,22 +393,92 @@ function mobileTime(iso) {
   const pad = n => String(n).padStart(2, '0')
   return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
 }
+function publicRemainText() {
+  const left = (state.publicShare && state.publicShare.expiresAt || 0) - Date.now()
+  if (left <= 0) return '已到期'
+  const total = Math.floor(left / 1000)
+  return '剩余 ' + String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0')
+}
+function renderLanDiag() {
+  const el = $('lanDiag')
+  if (!el) return
+  const isPublic = state.mobileMode === 'public'
+  el.hidden = isPublic
+  if (isPublic) return
+  const d = state.lanDiag
+  if (!d) { el.textContent = '局域网自检：等待检查…'; return }
+  const fw = d.firewallRuleExists ? '已放行 ✓' : '未放行 ✗'
+  const svc = d.selfTest ? '本机服务 ✓' : '本机自检 ✗'
+  const ip = d.ip || (state.mobileInfo && state.mobileInfo.ip) || '—'
+  let text = '局域网自检：' + svc + ' · 防火墙 ' + fw + ' · 当前地址 ' + ip + ':' + (d.port || 17891)
+  if (!d.firewallRuleExists) text += '。点「局域网一键修复」会自动放行 17891（需在 UAC 选「是」）。'
+  else if (d.selfTest) text += '。本机服务正常；若微信仍打不开，多为当前 Wi-Fi 设备隔离或微信对 HTTP 私网地址的限制 → 点「公网分享 · 任意网络」自动 HTTPS 隧道，或让电脑连接手机热点后刷新二维码。'
+  el.textContent = text
+}
+async function refreshLanDiag(autoRepair = true) {
+  try {
+    const diag = await bridge.diagnoseLan()
+    state.lanDiag = diag || null
+    renderMobile()
+    if (autoRepair && diag && diag.autoRepair !== false && !diag.firewallRuleExists && !state.lanAutoRepairTried) {
+      state.lanAutoRepairTried = true
+      setNotice('检测到 Windows 防火墙尚未放行 17891，正在请求管理员授权自动修复…'); render()
+      const repaired = await bridge.repairLan()
+      if (repaired) state.lanDiag = repaired
+      if (repaired && repaired.firewallRuleExists) setNotice('已自动放行局域网防火墙（TCP 17891）。请让手机在同一 Wi-Fi 下重新扫码；若仍打不开，请改用「公网分享 · 任意网络」或手机热点。')
+      else setNotice('局域网防火墙自动修复未完成：' + ((repaired && repaired.firewallError) || 'UAC 未授权') + '。可点「局域网一键修复」重试，或直接用「公网分享 · 任意网络」。')
+      render()
+    }
+  } catch (error) { state.lanDiag = null; renderMobile() }
+}
 function renderMobile() {
-  const info = state.mobileInfo
-  const ready = Boolean(info && info.ok && info.qr)
+  const isPublic = state.mobileMode === 'public'
+  const pub = state.publicShare || {}
+  const lan = state.mobileInfo
+  const ready = isPublic ? Boolean(pub.active && pub.qr) : Boolean(lan && lan.ok && lan.qr)
+  $('mobileModeLan').classList.toggle('active', !isPublic)
+  $('mobileModePublic').classList.toggle('active', isPublic)
+  document.querySelectorAll('.lan-only').forEach(element => { element.hidden = isPublic })
+  document.querySelectorAll('.public-only').forEach(element => { element.hidden = !isPublic || !pub.active })
+  $('publicGateRow').hidden = !(isPublic && pub.active)
+  $('publicSecurity').hidden = !isPublic
   $('qrBox').classList.toggle('ready', ready)
-  if (ready) {
-    $('mobileQr').src = info.qr
-    $('mobileUrl').textContent = info.url
+  if (isPublic && pub.starting) {
+    $('mobileQr').removeAttribute('src')
+    $('mobileUrl').textContent = '正在建立公网安全隧道…'
+    $('mobileHint').textContent = '正在建立公网 HTTPS 隧道（优先 localhost.run，失败自动切换 Cloudflare；通常 8–20 秒），请保持联网。'
+    $('mobileHelp').textContent = '公网模式只开放手机创作页，不开放 DSH 桥接端口；系统会自动选择当前可用的 HTTPS 隧道。建立成功后会显示 6 位访问口令和 30 分钟倒计时。'
+    $('qrPlaceholder').textContent = '正在建立公网隧道…'
+  } else if (ready) {
+    $('mobileQr').src = isPublic ? pub.qr : lan.qr
+    $('mobileUrl').textContent = isPublic ? pub.url : lan.url
     $('qrBox').title = '点击放大微信二维码'
-    $('mobileHint').textContent = info.localOnly
-      ? '未检测到局域网 IP。请确认电脑已连接 Wi-Fi / 热点后，点击「刷新二维码」；手机需要与电脑在同一局域网。'
-      : '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
+    if (isPublic) {
+      const providerLabel = pub.providerNote || (pub.provider === 'localhost.run' ? 'localhost.run SSH 备用隧道' : pub.provider === 'cloudflared' ? 'Cloudflare Quick Tunnel' : 'HTTPS 隧道')
+      $('mobileHint').textContent = '公网分享已开启（' + providerLabel + '）：用微信扫一扫，任何网络（4G / 5G / 其他 Wi-Fi）都能打开；手机上需输入电脑显示的 6 位访问口令。'
+      $('mobileHelp').textContent = '系统自动选择可用 HTTPS 隧道：优先 localhost.run，Cloudflare 被限流时自动切换；两者都走加密 HTTPS。如微信提示外部链接，点「继续访问」。把链接和口令一起发给参与者即可；关闭分享或倒计时结束，链接和口令立即失效。'
+    } else {
+      $('mobileHint').textContent = lan.localOnly
+        ? '未检测到局域网 IP。请确认电脑已连接 Wi-Fi / 热点后，点击「刷新二维码」；手机需要与电脑在同一局域网。'
+        : '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
+      $('mobileHelp').textContent = '微信扫一扫打不开？① 手机和电脑连同一 Wi-Fi；② 点「允许手机访问（防火墙）」并在 UAC 选「是」；③ 校园 / 访客 Wi-Fi 可能隔离设备 → 用手机热点让电脑连上后点「刷新二维码」。若微信提示外部链接 / 安全提示，点「继续访问」；也可复制链接发到微信文件传输助手后用微信打开。'
+    }
   } else {
     $('mobileQr').removeAttribute('src')
-    $('mobileUrl').textContent = '正在准备手机创作地址…'
+    $('mobileUrl').textContent = isPublic ? '公网分享尚未开启' : '正在准备手机创作地址…'
+    $('qrPlaceholder').textContent = isPublic ? '等待开启公网分享' : '正在生成微信二维码…'
     $('qrBox').title = ''
-    $('mobileHint').textContent = '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
+    if (isPublic) {
+      $('mobileHint').textContent = pub.error || '公网分享未开启。点击上方「公网分享 · 任意网络」开启，开启后手机无需和电脑连接同一个 Wi-Fi。'
+      $('mobileHelp').textContent = '公网模式自动选择可用 HTTPS 隧道（localhost.run ↔ Cloudflare），并需要 6 位访问口令。默认不开启；开启后 30 分钟自动关闭。若自动通道失败，请检查网络后重试，或先用局域网/手机热点。'
+    } else {
+      $('mobileHint').textContent = '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
+    }
+  }
+  if (isPublic && pub.active) {
+    $('publicPin').textContent = pub.pin || '------'
+    $('publicTimer').textContent = publicRemainText()
+    $('publicSubmissions').textContent = '本次 ' + (pub.submissions || 0) + ' / ' + (pub.maxSubmissions || 30) + ' 份'
   }
   const list = mobileSortedList(state.mobileSubmissions)
   $('mobileCount').textContent = list.length + ' 份'
@@ -396,8 +499,314 @@ function renderMobile() {
   const zoomOpen = Boolean(state.qrZoom && ready)
   $('qrZoomMask').hidden = !zoomOpen
   if (zoomOpen) {
-    $('qrZoomImage').src = info.qr
-    $('qrZoomUrl').textContent = info.url
+    $('qrZoomImage').src = isPublic ? pub.qr : lan.qr
+    $('qrZoomUrl').textContent = isPublic ? pub.url : lan.url
+  }
+  renderLanDiag()
+}
+
+// 图壳适配：空白壳型模板 + 原画直接贴图（保留原画线条，等比居中放进印刷区）
+function getCaseTemplate() { return (state.caseTemplates || [])[0] || null }
+function caseSourceLabel(source) {
+  if (source === 'board') return '我的画板笔迹'
+  const id = String(source || '').replace(/^mobile:/, '')
+  const sub = (state.mobileSubmissions || []).find(item => item.id === id)
+  return sub ? ('手机提交 #' + sub.order + ' · ' + (sub.nickname || '手机创作者')) : '手机提交作品'
+}
+function miniCaseSource() {
+  if (state.hasDrawing) return 'board'
+  const list = mobileSortedList(state.mobileSubmissions)
+  return list.length ? 'mobile:' + list[list.length - 1].id : ''
+}
+function caseSourceOptions() {
+  const options = []
+  if (state.hasDrawing) options.push({ value: 'board', label: '我的画板笔迹' })
+  for (const sub of mobileSortedList(state.mobileSubmissions)) {
+    options.push({ value: 'mobile:' + sub.id, label: '手机提交 #' + sub.order + ' · ' + (sub.nickname || '手机创作者') })
+  }
+  if (!options.length) options.push({ value: 'board', label: '我的画板笔迹（还没有画）' })
+  return options
+}
+function caseSourceKey(source) { return source === 'board' ? 'board:' + state.caseBoardRev : String(source || '') }
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('图片载入失败'))
+    img.src = src
+  })
+}
+function extractArtworkFromCanvas(sourceCanvas) {
+  const w = sourceCanvas.width; const h = sourceCanvas.height
+  const work = document.createElement('canvas'); work.width = w; work.height = h
+  const wc = work.getContext('2d', { willReadFrequently: true })
+  wc.drawImage(sourceCanvas, 0, 0)
+  const pixels = wc.getImageData(0, 0, w, h)
+  const d = pixels.data
+  const bg = [d[0], d[1], d[2]]
+  let minX = w; let minY = h; let maxX = -1; let maxY = -1
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = (y * w + x) * 4
+      const diff = Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]))
+      if (diff <= 5) { d[i + 3] = 0; continue }
+      const alpha = Math.min(255, Math.round((diff - 5) * 255 / 26))
+      d[i + 3] = alpha
+      if (alpha > 24) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+  if (maxX < 0) return null
+  const pad = 5
+  minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad)
+  maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad)
+  wc.putImageData(pixels, 0, 0)
+  const cw = maxX - minX + 1; const ch = maxY - minY + 1
+  const out = document.createElement('canvas'); out.width = cw; out.height = ch
+  out.getContext('2d').drawImage(work, minX, minY, cw, ch, 0, 0, cw, ch)
+  return out
+}
+async function loadCaseSourceArt(source) {
+  const key = caseSourceKey(source)
+  if (caseArtCache && caseArtCache.key === key) return caseArtCache.canvas
+  let sourceCanvas = null
+  if (source === 'board') {
+    if (!state.hasDrawing) return null
+    sourceCanvas = board
+  } else if (String(source).startsWith('mobile:')) {
+    const id = String(source).slice(7)
+    const sub = (state.mobileSubmissions || []).find(item => item.id === id)
+    if (!sub || !sub.sketch) return null
+    const img = await loadImageElement(sub.sketch)
+    sourceCanvas = document.createElement('canvas'); sourceCanvas.width = 900; sourceCanvas.height = 560
+    const c = sourceCanvas.getContext('2d'); c.fillStyle = '#fffdf9'; c.fillRect(0, 0, 900, 560)
+    const scale = Math.min(900 / img.width, 560 / img.height)
+    const dw = img.width * scale; const dh = img.height * scale
+    c.drawImage(img, (900 - dw) / 2, (560 - dh) / 2, dw, dh)
+  } else return null
+  const art = extractArtworkFromCanvas(sourceCanvas)
+  if (art) caseArtCache = { key, canvas: art }
+  return art
+}
+function tintedCaseArt(art, color) {
+  if (!art || !color || color === 'original') return art
+  if (caseTintCache && caseTintCache.source === art && caseTintCache.color === color) return caseTintCache.canvas
+  const canvas = document.createElement('canvas'); canvas.width = art.width; canvas.height = art.height
+  const c = canvas.getContext('2d'); c.drawImage(art, 0, 0)
+  c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, canvas.width, canvas.height)
+  caseTintCache = { source: art, color, canvas }
+  return canvas
+}
+function caseLayout(tpl, art, scaleValue) {
+  const safe = tpl.safeArea
+  const overlay = tpl.overlay || {}
+  const maxW = Math.min(overlay.defaultMaxWidth || 360, safe.width - 24)
+  const maxH = Math.min(overlay.defaultMaxHeight || 420, safe.height - 24)
+  const fit = Math.min(maxW / art.width, maxH / art.height)
+  const w = art.width * fit * scaleValue; const h = art.height * fit * scaleValue
+  return { w, h, cx: safe.x + safe.width / 2 + state.caseOffX, cy: safe.y + safe.height / 2 + state.caseOffY }
+}
+function renderCaseCanvas(target, outWidth, tpl, art, options) {
+  const tw = tpl.canvas.width; const th = tpl.canvas.height; const p = outWidth / tw; const outH = Math.round(th * p)
+  if (target.width !== outWidth || target.height !== outH) { target.width = outWidth; target.height = outH }
+  const c = target.getContext('2d')
+  c.clearRect(0, 0, outWidth, outH); c.fillStyle = '#f5f5f4'; c.fillRect(0, 0, outWidth, outH)
+  const base = caseImageCache[tpl.id]
+  if (base && base.complete && base.naturalWidth) c.drawImage(base, 0, 0, outWidth, outH)
+  if (!art) return null
+  const layout = caseLayout(tpl, art, options.scale)
+  const drawArt = tintedCaseArt(art, options.color || 'original')
+  const pa = tpl.printArea
+  c.save(); c.beginPath()
+  if (typeof c.roundRect === 'function') c.roundRect(pa.x * p, pa.y * p, pa.width * p, pa.height * p, Math.min(pa.radius || 0, pa.width / 2, pa.height / 2) * p)
+  else c.rect(pa.x * p, pa.y * p, pa.width * p, pa.height * p)
+  c.clip()
+  c.drawImage(drawArt, (layout.cx - layout.w / 2) * p, (layout.cy - layout.h / 2) * p, layout.w * p, layout.h * p)
+  c.restore()
+  return layout
+}
+function renderCaseUI() {
+  const tpl = getCaseTemplate()
+  if ($('caseTemplateBadge')) $('caseTemplateBadge').textContent = state.caseTemplates.length ? (state.caseTemplates.length + ' 个壳型') : (state.caseTemplatesLoaded ? '0 个壳型' : '加载中…')
+  if (tpl) {
+    if ($('caseMiniTitle')) $('caseMiniTitle').textContent = tpl.name || tpl.id
+    if ($('caseMiniSub')) $('caseMiniSub').textContent = (tpl.hardware && tpl.hardware.modelHint) || '概念壳型'
+    if ($('caseTemplateDesc')) $('caseTemplateDesc').textContent = '当前壳型：' + (tpl.name || tpl.id) + ' · ' + ((tpl.hardware && tpl.hardware.modelHint) || '') + '（印刷区 ' + tpl.printArea.width + '×' + tpl.printArea.height + ' px）'
+    const note = document.querySelector('.case-note')
+    if (note) note.textContent = '模板：' + ((tpl.hardware && tpl.hardware.modelHint) || '概念壳型') + ' · ' + ((tpl.hardware && tpl.hardware.material) || '') + ' · 已清空图案的备用壳型'
+  }
+  if ($('caseMiniEmpty')) $('caseMiniEmpty').hidden = Boolean(state.caseMiniHasArt)
+  if ($('caseMiniHint')) {
+    const src = miniCaseSource()
+    $('caseMiniHint').textContent = src === 'board'
+      ? '实时显示：我的画板笔迹（自动裁边、居中放进空白印刷区）。打开后可拖动、缩放、换线稿颜色。'
+      : src ? ('实时显示：' + caseSourceLabel(src) + '。打开后可选其他来源、拖动 / 缩放 / 换色。')
+        : '还没有可用原画：先在左侧画板上画几笔；手机提交的作品也会出现在这里。'
+  }
+  if ($('caseMask')) $('caseMask').hidden = !state.caseOpen
+  if (state.caseOpen) { renderCaseSources(); syncCaseControls() }
+}
+function renderCaseSources() {
+  const select = $('caseSourceSelect'); if (!select) return
+  const options = caseSourceOptions()
+  if (!options.some(option => option.value === state.caseSource)) {
+    const preferred = miniCaseSource()
+    state.caseSource = options.some(option => option.value === preferred) ? preferred : options[0].value
+  }
+  select.innerHTML = options.map(option => '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</option>').join('')
+  select.value = state.caseSource
+}
+function syncCaseControls() {
+  if ($('caseColorSelect')) $('caseColorSelect').value = state.caseColor
+  if ($('caseSourceSelect') && [...$('caseSourceSelect').options].some(option => option.value === state.caseSource)) $('caseSourceSelect').value = state.caseSource
+  if ($('caseScaleRange')) $('caseScaleRange').value = String(Math.round(state.caseScale * 100))
+  if ($('caseScaleLabel')) $('caseScaleLabel').textContent = Math.round(state.caseScale * 100) + '%'
+}
+function updateCaseMeta(tpl, art, layout) {
+  if ($('caseSourceMeta')) $('caseSourceMeta').textContent = '来源：' + caseSourceLabel(state.caseSource)
+  if ($('caseArtBoxMeta')) $('caseArtBoxMeta').textContent = art && layout ? ('原画裁边 ' + art.width + '×' + art.height + ' → 壳面 ' + Math.round(layout.w) + '×' + Math.round(layout.h) + ' px') : '没有可贴图的笔迹'
+}
+function drawCaseModalFromCurrent() {
+  const tpl = getCaseTemplate(); if (!tpl || !state.caseOpen) return
+  const art = state.caseCurrentArt
+  const layout = renderCaseCanvas($('casePreview'), 600, tpl, art, { scale: state.caseScale, offsetX: state.caseOffX, offsetY: state.caseOffY, color: state.caseColor })
+  updateCaseMeta(tpl, art, layout)
+  if ($('caseSaveBtn')) $('caseSaveBtn').disabled = !art || state.caseSaving
+  if ($('caseSaveStatus') && !art) $('caseSaveStatus').textContent = '这个来源没有可贴图的笔迹（例如只提交了文字）。'
+}
+async function loadCaseModalArt() {
+  const tpl = getCaseTemplate(); if (!tpl || !state.caseOpen) return
+  const seq = ++caseModalSeq
+  state.caseCurrentArt = null
+  renderCaseCanvas($('casePreview'), 600, tpl, null, {})
+  $('caseSaveStatus').textContent = '正在读取原画…'
+  $('caseSourceMeta').textContent = '来源：' + caseSourceLabel(state.caseSource)
+  $('caseArtBoxMeta').textContent = '读取中…'
+  $('caseSaveBtn').disabled = true
+  let art = null
+  try { art = await loadCaseSourceArt(state.caseSource) } catch (error) { art = null }
+  if (seq !== caseModalSeq || !state.caseOpen) return
+  state.caseCurrentArt = art
+  $('caseSaveStatus').textContent = art ? '' : '这个来源没有可贴图的笔迹（例如只提交了文字）。'
+  $('caseSaveBtn').disabled = !art || state.caseSaving
+  drawCaseModalFromCurrent()
+}
+async function openCaseAdapt(options = {}) {
+  const tpl = getCaseTemplate()
+  if (!tpl) { setNotice(state.caseTemplatesLoaded ? '还没有可用壳型模板（case-templates 缺失）。' : '壳型模板还在加载，请稍候再试。'); render(); return }
+  if (!state.hasDrawing && !(state.mobileSubmissions || []).length) { setNotice('先在画板上画几笔，或等手机提交作品后再来套壳。'); render(); return }
+  state.qrZoom = false; state.mobilePreviewId = ''
+  const optionsList = caseSourceOptions()
+  let source = options.sourceKey || state.caseSource || miniCaseSource() || 'board'
+  if (!optionsList.some(option => option.value === source)) source = miniCaseSource() || optionsList[optionsList.length - 1].value
+  state.caseOpen = true; state.caseSource = source; state.caseColor = 'original'
+  state.caseScale = 1; state.caseOffX = 0; state.caseOffY = 0; state.caseSaving = false; state.caseCurrentArt = null
+  render()
+  await loadCaseModalArt()
+}
+function closeCaseAdapt() {
+  if (!state.caseOpen) return
+  state.caseOpen = false; state.caseSaving = false; state.caseCurrentArt = null; caseDrag = null; caseModalSeq += 1
+  render()
+}
+function scheduleCasePreview() {
+  clearTimeout(casePreviewTimer)
+  casePreviewTimer = setTimeout(() => { void refreshCaseMini() }, 170)
+}
+function invalidateCasePreview() {
+  state.caseBoardRev = (state.caseBoardRev || 0) + 1
+  caseArtCache = null; caseTintCache = null
+  scheduleCasePreview()
+}
+async function refreshCaseMini() {
+  const tpl = getCaseTemplate(); if (!tpl) return
+  const base = caseImageCache[tpl.id]
+  if (!base || !base.complete || !base.naturalWidth) {
+    if (base && !base._caseWaiting) {
+      base._caseWaiting = true
+      base.addEventListener('load', () => { base._caseWaiting = false; scheduleCasePreview() }, { once: true })
+    }
+    return
+  }
+  const src = miniCaseSource()
+  const seq = ++casePreviewSeq
+  let art = null
+  try { art = src ? await loadCaseSourceArt(src) : null } catch (error) { art = null }
+  if (seq !== casePreviewSeq) return
+  renderCaseCanvas($('caseMini'), 360, tpl, art, { scale: 1, offsetX: 0, offsetY: 0, color: 'original' })
+  state.caseMiniHasArt = Boolean(art)
+  $('caseMiniEmpty').hidden = Boolean(art)
+  renderCaseUI()
+}
+async function loadCaseTemplates() {
+  try {
+    const list = await bridge.listCaseTemplates()
+    state.caseTemplates = Array.isArray(list) ? list : []
+  } catch (error) { state.caseTemplates = [] }
+  state.caseTemplatesLoaded = true
+  for (const tpl of state.caseTemplates) {
+    if (!caseImageCache[tpl.id] && tpl.baseDataUrl) {
+      const img = new Image(); img.src = tpl.baseDataUrl; caseImageCache[tpl.id] = img
+    }
+  }
+  renderCaseUI()
+  scheduleCasePreview()
+}
+async function exportCasePng(useModal) {
+  if (state.caseSaving) return
+  const tpl = getCaseTemplate()
+  if (!tpl) { setNotice('还没有可用壳型模板。'); render(); return }
+  let art = useModal ? state.caseCurrentArt : await loadCaseSourceArt(miniCaseSource())
+  if (!art) {
+    const msg = '还没有可贴图的笔迹：先在画板上画几笔，或选择有图画的作品。'
+    if (useModal && $('caseSaveStatus')) $('caseSaveStatus').textContent = msg
+    setNotice(msg); render(); return
+  }
+  state.caseSaving = true
+  if (useModal) {
+    $('caseSaveBtn').disabled = true; $('caseSaveBtn').textContent = '正在渲染 1200×1600 壳图…'
+    $('caseSaveStatus').textContent = '正在生成高清壳图并打开保存对话框…'
+  } else {
+    $('saveCaseQuickBtn').disabled = true; $('saveCaseQuickBtn').textContent = '保存中…'
+    setNotice('正在保存图壳适配壳图…'); render()
+  }
+  try {
+    const out = document.createElement('canvas')
+    const settings = useModal
+      ? { scale: state.caseScale, offsetX: state.caseOffX, offsetY: state.caseOffY, color: state.caseColor }
+      : { scale: 1, offsetX: 0, offsetY: 0, color: 'original' }
+    renderCaseCanvas(out, 1200, tpl, art, settings)
+    const dataUrl = out.toDataURL('image/png')
+    const rawName = '图壳适配-' + (tpl.name || '镜面手机壳') + '-' + (state.title || '画板创作')
+    const fileName = rawName.replace(/[\\/:*?"<>|\s·]+/g, '-').replace(/-+/g, '-').slice(0, 60)
+    const res = await bridge.savePng(dataUrl, fileName)
+    if (res && res.ok) {
+      state.caseSaving = false
+      if (useModal) { state.caseOpen = false; caseModalSeq += 1 }
+      else { $('saveCaseQuickBtn').disabled = false; $('saveCaseQuickBtn').textContent = '保存壳图' }
+      setNotice('壳图已保存：' + res.path); render()
+      return
+    }
+    if (!res || !res.canceled) {
+      const msg = '壳图保存失败：' + ((res && res.error) || '未知错误')
+      if (useModal && $('caseSaveStatus')) $('caseSaveStatus').textContent = msg
+      setNotice(msg)
+    } else if (useModal && $('caseSaveStatus')) $('caseSaveStatus').textContent = '已取消保存。'
+  } catch (error) {
+    const msg = '壳图保存失败：' + (error && error.message || '未知错误')
+    if (useModal && $('caseSaveStatus')) $('caseSaveStatus').textContent = msg
+    setNotice(msg)
+  }
+  state.caseSaving = false
+  if (useModal) {
+    if ($('caseSaveBtn')) { $('caseSaveBtn').disabled = !state.caseCurrentArt; $('caseSaveBtn').textContent = '保存壳图 PNG（1200×1600）' }
+  } else {
+    if ($('saveCaseQuickBtn')) { $('saveCaseQuickBtn').disabled = false; $('saveCaseQuickBtn').textContent = '保存壳图' }
+    render()
   }
 }
 
@@ -420,7 +829,8 @@ function render() {
     $('eraserBtn').textContent = state.eraser ? '橡皮中' : '橡皮'
     for (const sw of document.querySelectorAll('#swatches .swatch')) sw.classList.toggle('active', !state.eraser && sw.dataset.color === state.color)
     $('sourceStep2').textContent = sourceLabel()
-    $('optimizeBtn').disabled = state.generating || !(($('prompt2').value || '').trim())
+    $('optimizeBtn').disabled = state.generating || Boolean(state.enhancePending) || !(($('prompt2').value || '').trim())
+    $('optimizeBtn').textContent = state.enhancePending ? '提示词插件精修中…' : '调用提示词插件优化'
     $('nextBtn').disabled = !($('prompt1').value || '').trim() || state.generating
     $('confirmBtn').disabled = !state.art || state.generating
     $('sendBtn').disabled = state.sending || state.generating || !state.confirmed || !state.art
@@ -460,6 +870,7 @@ function render() {
     $('pinBtn').classList.toggle('pinned', state.pinned)
     $('pinBtn').textContent = state.pinned ? '已置顶' : '置顶'
     renderMobile()
+    renderCaseUI()
 }
 
   // events
@@ -469,10 +880,10 @@ function render() {
   $('eraserBtn').addEventListener('click', () => { state.eraser = !state.eraser; render() })
   $('undoBtn').addEventListener('click', () => {
     const prev = history.pop(); if (!prev) { setNotice('没有可撤销的笔迹'); render(); return }
-    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0) }; img.src = prev
+    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview() }; img.src = prev
     setNotice('已撤销上一笔'); render()
   })
-  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-8); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; setNotice('画板已清空'); render() })
+  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-8); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; setNotice('画板已清空'); invalidateCasePreview(); render() })
   $('zoomIn').addEventListener('click', () => { state.zoom = Math.min(2, Math.round((state.zoom + 0.25) * 100) / 100); render() })
   $('zoomOut').addEventListener('click', () => { state.zoom = Math.max(0.5, Math.round((state.zoom - 0.25) * 100) / 100); render() })
   $('zoomReset').addEventListener('click', () => { state.zoom = 1; render() })
@@ -611,7 +1022,13 @@ function render() {
         state.mobileInfo = null
       }
     } catch (error) { state.mobileInfo = null }
+    try {
+      const publicInfo = await bridge.mobilePublicInfo()
+      if (publicInfo && publicInfo.ok) state.publicShare = publicInfo
+    } catch (error) {}
     render()
+    scheduleCasePreview()
+    void refreshLanDiag(true)
   }
   function loadMobileSubmission(sub) {
     if (!sub || !sub.sketch) return
@@ -629,6 +1046,7 @@ function render() {
       readFields()
       state.step = 1; state.mobilePreviewId = ''
       setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改。')
+      invalidateCasePreview()
       render()
     }
     img.onerror = () => { setNotice('手机共创图片载入失败'); render() }
@@ -639,18 +1057,44 @@ function render() {
     if (Array.isArray(payload.submissions)) state.mobileSubmissions = mobileSortedList(payload.submissions)
     if (payload.submission) setNotice('收到手机共创：' + (payload.submission.nickname || '手机创作者') + '（第 ' + payload.submission.order + ' 位）')
     render()
+    scheduleCasePreview()
   })
-  $('copyMobileUrl').addEventListener('click', async () => {
-    const url = state.mobileInfo && state.mobileInfo.url
-    if (!url) { setNotice('手机共创地址还没准备好，请稍候。'); render(); return }
+  // 自动修复：若实时 IPC 偶发丢失（例如系统休眠、窗口重载），定期向主进程对账手机提交列表。
+  let mobileSyncBusy = false
+  async function syncMobileSubmissions() {
+    if (mobileSyncBusy || state.mobilePreviewId) return
+    mobileSyncBusy = true
     try {
-      await navigator.clipboard.writeText(url)
-      setNotice('微信创作链接已复制：' + url)
-    } catch (error) { setNotice('复制失败，请手动选中链接复制：' + url) }
+      const list = await bridge.getMobileSubmissions()
+      if (Array.isArray(list)) {
+        const sorted = mobileSortedList(list)
+        const sig = items => items.map(item => item.id + ':' + item.order + ':' + item.submittedAt).join('|')
+        if (sig(sorted) !== sig(state.mobileSubmissions)) {
+          state.mobileSubmissions = sorted
+          render()
+          scheduleCasePreview()
+        }
+      }
+    } catch (error) {} finally { mobileSyncBusy = false }
+  }
+  setInterval(() => { void syncMobileSubmissions() }, 3500)
+  window.addEventListener('focus', () => { void syncMobileSubmissions() })
+  $('copyMobileUrl').addEventListener('click', async () => {
+    const isPublic = state.mobileMode === 'public'
+    const pub = state.publicShare || {}
+    const url = isPublic ? (pub.active ? pub.url : '') : (state.mobileInfo && state.mobileInfo.url)
+    if (!url) { setNotice(isPublic ? '公网分享还没开启或已关闭。' : '手机共创地址还没准备好，请稍候。'); render(); return }
+    const text = isPublic ? url + '\n访问口令：' + (pub.pin || '') : url
+    try {
+      await navigator.clipboard.writeText(text)
+      setNotice(isPublic ? '公网链接和访问口令已复制；请把两者一起发给参与者。' : '微信创作链接已复制：' + url)
+    } catch (error) { setNotice('复制失败，请手动选中链接复制：' + text) }
     render()
   })
   const openQrZoom = () => {
-    if (!state.mobileInfo || !state.mobileInfo.qr) { setNotice('微信二维码还在准备中，请稍候。'); render(); return }
+    const isPublic = state.mobileMode === 'public'
+    const info = isPublic ? state.publicShare : state.mobileInfo
+    if (!info || !info.qr || (isPublic && !info.active)) { setNotice(isPublic ? '公网二维码还没准备好；如显示失败请重新开启公网分享。' : '微信二维码还在准备中，请稍候。'); render(); return }
     state.qrZoom = true; render()
   }
   $('qrBox').addEventListener('click', openQrZoom)
@@ -660,14 +1104,20 @@ function render() {
   $('allowFirewallBtn').addEventListener('click', async () => {
     const button = $('allowFirewallBtn')
     if (button.disabled) return
-    button.disabled = true; button.textContent = '等待管理员授权…'
-    setNotice('正在请求管理员授权以添加 Windows 防火墙入站规则（TCP 17891）；请在弹出的 UAC 提示中选择「是」。'); render()
+    button.disabled = true; button.textContent = '正在自检 / 请求授权…'
+    setNotice('正在自检局域网（本机服务 + 防火墙）；如防火墙未放行，请在弹出的 UAC 提示中选择「是」。'); render()
     try {
-      const result = await bridge.allowFirewall()
-      if (result && result.ok) setNotice('已添加防火墙规则（TCP 17891 入站）。请用微信重新扫一扫；如仍打不开，多半是 Wi-Fi 设备隔离：请开手机热点，让电脑连接后点「刷新二维码」。')
-      else setNotice('未获得防火墙授权：' + ((result && result.error) || 'UAC 已取消或不可用') + '。可以用手机热点让电脑连接后点「刷新二维码」，或手动放行 TCP 17891。')
-    } catch (error) { setNotice('添加防火墙规则失败：' + (error && error.message || '未知错误')) }
-    button.disabled = false; button.textContent = '允许手机访问（防火墙）'
+      let result = await bridge.repairLan()
+      if (result) state.lanDiag = result
+      if (result && result.firewallRuleExists && result.selfTest) {
+        setNotice((result.firewallAttempted ? '已完成局域网修复：' : '局域网自检通过：') + '防火墙已放行 TCP 17891，本机 LAN 服务自检通过。请手机在同一 Wi-Fi 下重新扫码；若微信仍打不开，多为 Wi-Fi 设备隔离或微信对 HTTP 私网地址的限制 → 改用「公网分享 · 任意网络」或手机热点。')
+      } else if (result && !result.firewallRuleExists) {
+        setNotice('局域网防火墙尚未放行 17891：' + (result.firewallError || 'UAC 未授权或防火墙策略阻止') + '。可再点一次并在 UAC 选「是」，或直接用「公网分享 · 任意网络」。')
+      } else {
+        setNotice('局域网自检结果：本机 LAN 服务不可达（端口 17891），防火墙 ' + (result && result.firewallRuleExists ? '已放行' : '未放行') + '。请点「刷新二维码」重试，或重启画板。')
+      }
+    } catch (error) { setNotice('局域网修复失败：' + (error && error.message || '未知错误')) }
+    button.disabled = false; button.textContent = '局域网一键修复'
     render()
   })
   $('refreshMobile').addEventListener('click', async () => {
@@ -681,6 +1131,8 @@ function render() {
       } else { setNotice('刷新二维码失败，请重试。') }
     } catch (error) { setNotice('刷新二维码失败：' + (error && error.message || '未知错误')) }
     render()
+    scheduleCasePreview()
+    void refreshLanDiag(false)
   })
   $('mobileList').addEventListener('click', event => {
     const item = event.target.closest('[data-mobile-id]')
@@ -693,10 +1145,132 @@ function render() {
     const sub = mobileSortedList(state.mobileSubmissions).find(item => item.id === state.mobilePreviewId)
     if (sub) loadMobileSubmission(sub)
   })
+  // 图壳适配：入口、弹层、拖动、换色、保存
+  const openCase = (options = {}) => { void openCaseAdapt(options) }
+  $('openCaseTopBtn').addEventListener('click', () => openCase())
+  $('openCaseBtn').addEventListener('click', () => openCase())
+  $('caseMiniBtn').addEventListener('click', () => openCase())
+  $('openCaseFromArt').addEventListener('click', () => openCase())
+  $('mobilePreviewCase').addEventListener('click', () => {
+    const id = state.mobilePreviewId
+    if (!id) return
+    state.mobilePreviewId = ''
+    openCase({ sourceKey: 'mobile:' + id })
+  })
+  $('caseCloseBtn').addEventListener('click', closeCaseAdapt)
+  $('caseMask').addEventListener('click', event => { if (event.target === $('caseMask')) closeCaseAdapt() })
+  $('caseSourceSelect').addEventListener('change', event => {
+    state.caseSource = event.target.value; state.caseScale = 1; state.caseOffX = 0; state.caseOffY = 0
+    state.caseCurrentArt = null; state.caseSaving = false
+    syncCaseControls()
+    void loadCaseModalArt()
+  })
+  $('caseColorSelect').addEventListener('change', event => { state.caseColor = event.target.value; drawCaseModalFromCurrent() })
+  $('caseScaleRange').addEventListener('input', event => {
+    state.caseScale = Number(event.target.value) / 100
+    $('caseScaleLabel').textContent = Math.round(state.caseScale * 100) + '%'
+    drawCaseModalFromCurrent()
+  })
+  $('caseCenterBtn').addEventListener('click', () => { state.caseOffX = 0; state.caseOffY = 0; drawCaseModalFromCurrent() })
+  $('caseResetBtn').addEventListener('click', () => { state.caseScale = 1; state.caseOffX = 0; state.caseOffY = 0; syncCaseControls(); drawCaseModalFromCurrent() })
+  $('caseSaveBtn').addEventListener('click', () => { void exportCasePng(true) })
+  $('saveCaseQuickBtn').addEventListener('click', () => { void exportCasePng(false) })
+  const casePreviewCanvas = $('casePreview')
+  casePreviewCanvas.addEventListener('pointerdown', event => {
+    if (!state.caseOpen || !state.caseCurrentArt) return
+    event.preventDefault()
+    try { casePreviewCanvas.setPointerCapture(event.pointerId) } catch (error) {}
+    caseDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseX: state.caseOffX, baseY: state.caseOffY }
+    casePreviewCanvas.classList.add('dragging')
+  })
+  casePreviewCanvas.addEventListener('pointermove', event => {
+    if (!caseDrag || !state.caseOpen) return
+    event.preventDefault()
+    const rect = casePreviewCanvas.getBoundingClientRect()
+    const factor = 1200 / Math.max(1, rect.width)
+    state.caseOffX = clamp(caseDrag.baseX + (event.clientX - caseDrag.startX) * factor, -380, 380)
+    state.caseOffY = clamp(caseDrag.baseY + (event.clientY - caseDrag.startY) * factor, -480, 480)
+    drawCaseModalFromCurrent()
+  })
+  const endCaseDrag = () => {
+    if (!caseDrag) return
+    caseDrag = null; casePreviewCanvas.classList.remove('dragging')
+    if (state.caseOpen) drawCaseModalFromCurrent()
+  }
+  casePreviewCanvas.addEventListener('pointerup', endCaseDrag); casePreviewCanvas.addEventListener('pointercancel', endCaseDrag)
+  // public sharing mode (Cloudflare quick tunnel) with explicit opt-in, PIN and auto-expiry
+  $('mobileModePublic').addEventListener('click', async () => {
+    const pub = state.publicShare || {}
+    if (state.mobileMode === 'public' && (pub.active || pub.starting)) return
+    state.mobileMode = 'public'
+    state.publicShare = { ...pub, active: false, starting: true, error: '' }
+    setNotice('正在建立公网安全隧道（自动选择可用 HTTPS 通道）并确认可访问，请稍候…'); render()
+    try {
+      const info = await bridge.startMobilePublic()
+      if (info) state.publicShare = info
+      if (info && info.ok && info.active) setNotice('公网分享已开启：用微信扫一扫二维码（任何网络均可），并输入电脑上显示的 6 位访问口令；30 分钟后自动关闭。')
+      else setNotice('公网分享开启失败：' + ((info && info.error) || '未知错误'))
+    } catch (error) {
+      state.publicShare = { ...(state.publicShare || {}), active: false, starting: false, error: error && error.message || '未知错误' }
+      setNotice('公网分享开启失败：' + (error && error.message || '未知错误'))
+    }
+    render()
+  })
+  $('mobileModeLan').addEventListener('click', async () => {
+    if (state.mobileMode === 'lan') return
+    const pub = state.publicShare || {}
+    if (pub.active || pub.starting) {
+      try { const info = await bridge.stopMobilePublic(); if (info) state.publicShare = info } catch (error) {}
+    }
+    state.mobileMode = 'lan'; state.qrZoom = false
+    setNotice('已切回局域网二维码；公网链接与口令已失效。'); render()
+    void refreshLanDiag(false)
+  })
+  $('publicStopBtn').addEventListener('click', async () => {
+    try {
+      const info = await bridge.stopMobilePublic()
+      state.publicShare = info || { ...(state.publicShare || {}), active: false }
+      state.mobileMode = 'lan'; state.qrZoom = false
+      setNotice('已关闭公网分享；公网链接与口令立即失效，已切回局域网。')
+    } catch (error) { setNotice('关闭公网分享失败：' + (error && error.message || '未知错误')) }
+    render()
+  })
+  $('publicRotateBtn').addEventListener('click', async () => {
+    try {
+      const info = await bridge.rotateMobilePublic()
+      if (info && info.active) {
+        state.publicShare = info; state.qrZoom = false
+        setNotice('已更换公网链接与 6 位口令；旧二维码和旧口令立即失效，请重新扫码并发送新口令。')
+      } else setNotice('更换失败：' + ((info && info.error) || '公网分享未开启'))
+    } catch (error) { setNotice('更换失败：' + (error && error.message || '未知错误')) }
+    render()
+  })
+  bridge.onMobilePublicChanged(info => {
+    if (!info) return
+    state.publicShare = info
+    if (!info.active && !info.starting && state.mobileMode === 'public' && info.error && (info.error.includes('到期') || info.error.includes('断开'))) {
+      state.mobileMode = 'lan'; state.qrZoom = false
+      setNotice(info.error)
+    }
+    render()
+  })
+  setInterval(() => {
+    if (state.mobileMode === 'public' && state.publicShare && state.publicShare.active) {
+      const timer = $('publicTimer'); if (timer) timer.textContent = publicRemainText()
+      if (Date.now() >= state.publicShare.expiresAt) {
+        state.publicShare = { ...state.publicShare, active: false, qr: '', url: '', pin: '' }
+        state.mobileMode = 'lan'; state.qrZoom = false
+        setNotice('公网分享已到期，已自动关闭；链接与口令已失效。')
+        render()
+      }
+    }
+  }, 1000)
   loadMobileInfo()
+  loadCaseTemplates()
 
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return
+    if (state.caseOpen) { closeCaseAdapt(); return }
     if (state.qrZoom) { state.qrZoom = false; render(); return }
     if (state.mobilePreviewId) { state.mobilePreviewId = ''; render(); return }
     bridge.close()
@@ -717,6 +1291,8 @@ function render() {
     const send = (type, x, y) => board.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', buttons: 1 }))
     send('pointerdown', rect.left + 80, rect.top + 80); send('pointermove', rect.left + 200, rect.top + 180); send('pointerup', rect.left + 200, rect.top + 180)
     state.hasDrawing = true
+    await wait(500)
+    result.caseAdapt = { templates: state.caseTemplates.length, miniHasArt: state.caseMiniHasArt, templateId: getCaseTemplate() ? getCaseTemplate().id : '' }
     state.step = 2; $('prompt2').value = demo; render()
     $('localExpandBtn').click()
     await wait(2200)

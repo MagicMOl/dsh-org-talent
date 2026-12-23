@@ -60,7 +60,7 @@ const required = [
   'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html',
   'desktop-canvas/mobile.html', 'desktop-canvas/styles.css', 'desktop-canvas/package.json',
   'desktop-canvas/allow-firewall.ps1', 'desktop-canvas/logo-mark.png', 'desktop-canvas/logo-wordmark.png', 'desktop-canvas/icon.png',
-  'desktop-canvas/launch.vbs', 'desktop-canvas/launch.cmd', 'desktop-canvas/voice-listener.ps1',
+  'desktop-canvas/launch.vbs', 'desktop-canvas/launch.cmd', 'desktop-canvas/voice-listener.ps1', 'desktop-canvas/bin/README.md',
 ]
 for (const rel of required) add('存在：' + rel, exists(rel))
 
@@ -114,16 +114,21 @@ if (exists('desktop-canvas/main.js')) {
   add('桌面端手机共创服务端口 17891', main.includes('MOBILE_PORT') && main.includes('17891'))
   add('桌面端允许防火墙 IPC', main.includes('mobile:allow-firewall') && exists('desktop-canvas/allow-firewall.ps1'))
   add('桌面端 QR 生成依赖 qrcode', main.includes("require('qrcode')") && exists('desktop-canvas/package.json') && read('desktop-canvas/package.json').includes('qrcode'))
+  add('公网分享 Cloudflare Quick Tunnel 已接入', main.includes('mobile:public-start') && main.includes('cloudflared') && main.includes('trycloudflare') && main.includes('startCloudflaredTunnel'))
+  add('公网安全护栏：口令 / 限流 / 到期 / 上限', main.includes('PUBLIC_TTL_MINUTES') && main.includes('PUBLIC_MAX_SUBMISSIONS') && main.includes('timingSafeEqual') && main.includes('cf-connecting-ip') && main.includes('verify:'))
+  add('公网页面安全响应头（CSP / nosniff / no-referrer）', main.includes('content-security-policy') && main.includes('X-Content-Type-Options') && main.includes('Referrer-Policy'))
 }
 if (exists('desktop-canvas/renderer.html')) {
   const html = read('desktop-canvas/renderer.html')
   add('桌面端微信扫码文案', html.includes('微信扫一扫') && html.includes('多人共创 · 微信扫码'))
   add('桌面端二维码放大与预览机制', html.includes('qrZoomMask') && html.includes('mobilePreview'))
+  add('桌面端公网分享切换与口令展示', html.includes('公网分享 · 任意网络') && html.includes('publicPin') && html.includes('publicStopBtn'))
 }
 if (exists('desktop-canvas/mobile.html')) {
   const m = read('desktop-canvas/mobile.html')
   add('手机页含绘画画布与提交接口', m.includes('id="board"') && m.includes('/api/mobile/submit'))
   add('手机页微信环境识别与触控回退', m.includes('MicroMessenger') && m.includes('touchstart'))
+  add('手机页公网口令闸门与验证接口', m.includes('id="pinInput"') && m.includes('/api/mobile/verify') && m.includes('accessExpired'))
 }
 if (exists('client.js')) {
   const c = read('client.js')

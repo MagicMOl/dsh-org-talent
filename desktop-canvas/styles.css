@@ -252,3 +252,5 @@ body.canvas-focus .paint-tools{flex:none}
 .ref-trash .ref-thumb-wrap{opacity:.78;background:#f8fafc;border-style:dashed}
 .ref-trash .ref-thumb img{filter:grayscale(.35);opacity:.8}
 .ref-tray-note{font-size:8.5px;color:var(--faint)}
+
+.ref-tray-row[hidden]{display:none!important}

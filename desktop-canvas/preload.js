@@ -17,12 +17,7 @@ contextBridge.exposeInMainWorld('desktopBridge', {
     ipcRenderer.on('voice:event', listener)
     return () => ipcRenderer.removeListener('voice:event', listener)
   },
-  mobileInfo: () => ipcRenderer.invoke('mobile:info'),
-  refreshMobile: () => ipcRenderer.invoke('mobile:refresh'),
   getMobileSubmissions: () => ipcRenderer.invoke('mobile:list'),
-  allowFirewall: () => ipcRenderer.invoke('mobile:allow-firewall'),
-  diagnoseLan: () => ipcRenderer.invoke('mobile:lan-diagnose'),
-  repairLan: () => ipcRenderer.invoke('mobile:repair-lan'),
   mobilePublicInfo: () => ipcRenderer.invoke('mobile:public-info'),
   startMobilePublic: () => ipcRenderer.invoke('mobile:public-start'),
   stopMobilePublic: () => ipcRenderer.invoke('mobile:public-stop'),

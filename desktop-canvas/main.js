@@ -2,9 +2,8 @@ const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const http = require('node:http')
-const os = require('node:os')
 const crypto = require('node:crypto')
-const { spawn, execFileSync } = require('node:child_process')
+const { spawn } = require('node:child_process')
 const QRCode = require('qrcode')
 
 app.setName('CanvasBoardDesktop')
@@ -21,12 +20,6 @@ const PORT = Number(process.env.CANVAS_BRIDGE_PORT || 17890)
 let queue = []
 let lastAck = null
 const sseClients = new Set()
-let mobileToken = ''
-try {
-  const savedSession = JSON.parse(fs.readFileSync(path.join(userData, 'mobile-session.json'), 'utf8'))
-  if (savedSession && /^[a-f0-9]{16,64}$/i.test(String(savedSession.token || ''))) mobileToken = String(savedSession.token)
-} catch (error) {}
-if (!mobileToken) mobileToken = crypto.randomBytes(12).toString('hex')
 const PUBLIC_TTL_MINUTES = Math.min(240, Math.max(5, Number(process.env.CANVAS_PUBLIC_TTL_MINUTES || 30)))
 const PUBLIC_TTL_MS = PUBLIC_TTL_MINUTES * 60 * 1000
 const PUBLIC_MAX_SUBMISSIONS = 30
@@ -133,44 +126,6 @@ function persistMobile() {
     try { fs.writeFileSync(mobileFile + '.bak', data) } catch (backupError) {}
   } catch (error) { console.error('[mobile] persist failed', error.message) }
 }
-function lanAddresses() {
-  const result = []
-  try {
-    const interfaces = os.networkInterfaces()
-    for (const name of Object.keys(interfaces)) {
-      for (const item of interfaces[name] || []) {
-        if (item && item.family === 'IPv4' && !item.internal) result.push(item.address)
-      }
-    }
-  } catch (error) {}
-  return [...new Set(result)]
-}
-function primaryLanAddress(addresses) {
-  const ips = addresses || lanAddresses()
-  const score = ip => {
-    if (/^192\.168\./.test(ip)) return 5
-    if (/^10\./.test(ip)) return 4
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return 3
-    if (/^169\.254\./.test(ip)) return 0
-    return 1
-  }
-  return [...ips].sort((a, b) => score(b) - score(a))[0] || '127.0.0.1'
-}
-function mobileUrlFor(ip) { return 'http://' + (ip || primaryLanAddress()) + ':' + MOBILE_PORT + '/m/' + mobileToken }
-async function mobileInfo() {
-  const addresses = lanAddresses()
-  const ip = primaryLanAddress(addresses)
-  const url = mobileUrlFor(ip)
-  let qr = ''
-  try {
-    qr = await QRCode.toDataURL(url, { margin: 1, width: 320, errorCorrectionLevel: 'M', color: { dark: '#0f2c52', light: '#ffffff' } })
-  } catch (error) { console.error('[mobile] qr failed', error.message) }
-  try {
-    fs.writeFileSync(path.join(userData, 'mobile-session.json'), JSON.stringify({ token: mobileToken, port: MOBILE_PORT, ip, addresses, url, updatedAt: new Date().toISOString() }))
-  } catch (error) {}
-  return { ok: true, url, qr, token: mobileToken, ip, addresses, port: MOBILE_PORT, localOnly: ip === '127.0.0.1', submissions: mobileSubmissions }
-}
-
 function publicShareInfo() {
   return {
     ok: true, active: publicShare.active, starting: publicShare.starting,
@@ -189,10 +144,9 @@ function findCloudflared() {
   }) || ''
 }
 function publicTokenMode(token) {
-  if (!token) return ''
-  if (token === mobileToken) return 'lan'
-  if (publicShare.active && Date.now() < publicShare.expiresAt && token === publicShare.token) return 'public'
-  return ''
+  if (!token || !publicShare.active) return ''
+  if (Date.now() >= publicShare.expiresAt) return ''
+  return token === publicShare.token ? 'public' : ''
 }
 function pinMatches(input) {
   const a = Buffer.from(String(input || ''))
@@ -248,57 +202,6 @@ async function probePublicTunnel(baseUrl) {
 function findSsh() {
   const candidates = [process.env.CANVAS_SSH, path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'OpenSSH', 'ssh.exe')].filter(Boolean)
   return candidates.find(candidate => { try { return fs.statSync(candidate).isFile() } catch (error) { return false } }) || 'ssh.exe'
-}
-function firewallRuleExists(port = MOBILE_PORT) {
-  try {
-    const output = execFileSync('reg.exe', ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\FirewallRules', '/f', 'LPort=' + port, '/s'], { encoding: 'utf8', windowsHide: true, timeout: 4000 })
-    return /Magic 桌面画板手机共创/.test(output) || output.includes('LPort=' + port + '|')
-  } catch (error) { return false }
-}
-function allowFirewallRule() {
-  return new Promise(resolve => {
-    const script = path.join(__dirname, 'allow-firewall.ps1')
-    const resultFile = path.join(userData, 'firewall-result.txt')
-    try { fs.unlinkSync(resultFile) } catch (error) {}
-    const psExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-    const escaped = script.replace(/'/g, "''")
-    const command = "Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','" + escaped + "'"
-    const child = spawn(psExe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
-    let stderr = ''
-    child.stderr.setEncoding('utf8')
-    child.stderr.on('data', chunk => { stderr += chunk })
-    child.on('error', error => resolve({ ok: false, error: error.message }))
-    child.on('close', () => {
-      let result = ''
-      try { result = fs.readFileSync(resultFile, 'utf8').trim() } catch (error) {}
-      if (result === 'ok' || firewallRuleExists()) resolve({ ok: true })
-      else resolve({ ok: false, error: result.replace(/^error:\s*/, '') || stderr.trim() || '未获得管理员授权（UAC 被取消或不可用）' })
-    })
-  })
-}
-async function mobileLanDiagnose() {
-  const addresses = lanAddresses()
-  const ip = primaryLanAddress(addresses)
-  const url = mobileUrlFor(ip)
-  let selfTest = false
-  const started = Date.now()
-  try {
-    const response = await fetch('http://' + ip + ':' + MOBILE_PORT + '/api/mobile/ping', { signal: AbortSignal.timeout(3000) })
-    selfTest = response.ok
-  } catch (error) {}
-  return { ok: true, ip, addresses, port: MOBILE_PORT, url, localOnly: ip === '127.0.0.1', firewallRuleExists: firewallRuleExists(MOBILE_PORT), selfTest, latencyMs: Date.now() - started, testedAt: Date.now(), autoRepair: process.env.CANVAS_DISABLE_LAN_AUTOREPAIR !== '1' }
-}
-async function mobileRepairLan() {
-  let rule = firewallRuleExists()
-  let firewallAttempted = false
-  let firewall = null
-  if (!rule) {
-    firewallAttempted = true
-    firewall = await allowFirewallRule()
-    rule = firewallRuleExists()
-  }
-  const diag = await mobileLanDiagnose()
-  return { ...diag, firewallRuleExists: rule, firewallAttempted, firewallError: firewall && firewall.error ? firewall.error : '', repaired: Boolean(diag.selfTest && rule) }
 }
 async function startCloudflaredTunnel() {
   const binary = findCloudflared()
@@ -462,10 +365,9 @@ function startMobileServer() {
     }
     if (req.method === 'GET' && url.pathname === '/api/mobile/config') {
       const token = url.searchParams.get('token') || ''
-      const mode = publicTokenMode(token)
-      if (!mode) { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '二维码已失效或分享已关闭' })); return }
+      if (publicTokenMode(token) !== 'public') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '公网分享已失效或已关闭' })); return }
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-      res.end(JSON.stringify({ ok: true, mode, pinRequired: mode === 'public', expiresAt: mode === 'public' ? publicShare.expiresAt : 0, ttlMinutes: mode === 'public' ? Math.max(1, Math.ceil((publicShare.expiresAt - Date.now()) / 60000)) : 0 }))
+      res.end(JSON.stringify({ ok: true, mode: 'public', pinRequired: true, expiresAt: publicShare.expiresAt, ttlMinutes: Math.max(1, Math.ceil((publicShare.expiresAt - Date.now()) / 60000)) }))
       return
     }
     if (req.method === 'POST' && url.pathname === '/api/mobile/verify') {
@@ -475,13 +377,11 @@ function startMobileServer() {
         try {
           const data = JSON.parse(body || '{}')
           const token = String(data.token || '')
-          const mode = publicTokenMode(token)
-          if (!mode) { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '二维码已失效或分享已关闭' })); return }
-          if (mode === 'lan') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, mode })); return }
+          if (publicTokenMode(token) !== 'public') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '公网分享已失效或已关闭' })); return }
           const ip = mobileClientIp(req)
           if (!mobileRateAllow('verify:' + ip, 6, 5 * 60 * 1000)) { res.writeHead(429, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '口令尝试次数过多，请 5 分钟后再试' })); return }
           if (!pinMatches(data.pin)) { res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '访问口令不正确，请查看电脑画板上显示的口令' })); return }
-          res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, mode }))
+          res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, mode: 'public' }))
         } catch (error) { res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '请求无法解析' })) }
       })
       return
@@ -493,26 +393,21 @@ function startMobileServer() {
       } catch (error) { res.writeHead(404); res.end() }
       return
     }
-    if (req.method === 'GET' && url.pathname === '/mobile/brush-engine.js') {
+    if (req.method === 'GET' && (url.pathname === '/mobile/brush-engine.js' || url.pathname === '/mobile/prompt-craft.js')) {
       try {
-        const js = fs.readFileSync(path.join(__dirname, 'brush-engine.js'))
+        const fileName = url.pathname === '/mobile/prompt-craft.js' ? 'prompt-craft.js' : 'brush-engine.js'
+        const js = fs.readFileSync(path.join(__dirname, fileName))
         res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' }); res.end(js)
       } catch (error) { res.writeHead(404); res.end() }
       return
     }
     if (req.method === 'GET' && url.pathname.startsWith('/m/')) {
       const token = decodeURIComponent(url.pathname.slice(3))
-      const accessMode = publicTokenMode(token)
-      if (!accessMode) { res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' }); res.end('<h3>二维码已失效</h3><p>请在电脑画板上刷新二维码或重新开启分享后扫码。</p>'); return }
+      if (publicTokenMode(token) !== 'public') { res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' }); res.end('<h3>二维码已失效</h3><p>请在电脑画板上重新开启公网分享后扫码。</p>'); return }
       try {
         let html = fs.readFileSync(path.join(__dirname, 'mobile.html'), 'utf8')
         // Inline access config: avoids an extra slow round-trip through public tunnels and prevents editor flashing before PIN gate.
-        const accessConfig = {
-          mode: accessMode,
-          pinRequired: accessMode === 'public',
-          expiresAt: accessMode === 'public' ? publicShare.expiresAt : 0,
-          ttlMinutes: accessMode === 'public' ? Math.max(1, Math.ceil((publicShare.expiresAt - Date.now()) / 60000)) : 0,
-        }
+        const accessConfig = { mode: 'public', pinRequired: true, expiresAt: publicShare.expiresAt, ttlMinutes: Math.max(1, Math.ceil((publicShare.expiresAt - Date.now()) / 60000)) }
         const inject = '<script>window.__MAGIC_ACCESS__ = ' + JSON.stringify(accessConfig).replace(/</g, '\\u003c') + ';</script>\n  '
         if (html.includes('<script>')) html = html.replace('<script>', inject + '<script>')
         res.writeHead(200, {
@@ -524,8 +419,7 @@ function startMobileServer() {
     }
     if (req.method === 'POST' && url.pathname === '/api/mobile/submit') {
       const token = url.searchParams.get('token') || ''
-      const mode = publicTokenMode(token)
-      if (!mode) { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '二维码已失效或分享已关闭，请重新扫码' })); return }
+      if (publicTokenMode(token) !== 'public') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '公网分享已失效或已关闭，请重新扫码' })); return }
       let body = ''
       let tooBig = false
       req.on('data', chunk => { body += chunk; if (body.length > 8_000_000) { tooBig = true; req.destroy() } })
@@ -533,17 +427,15 @@ function startMobileServer() {
         if (tooBig) return
         try {
           const raw = JSON.parse(body || '{}')
-          if (mode === 'public') {
-            const ip = mobileClientIp(req)
-            if (!mobileRateAllow('submit:' + ip, 8, 60 * 1000)) {
-              res.writeHead(429, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '提交太频繁，请一分钟后再试' })); return
-            }
-            if (publicShare.submissions >= PUBLIC_MAX_SUBMISSIONS) {
-              res.writeHead(429, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '本次公网分享收到的作品已达上限（' + PUBLIC_MAX_SUBMISSIONS + ' 份），请让主持人重新开启分享' })); return
-            }
-            if (!pinMatches(raw.pin)) {
-              res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '访问口令已失效或不正确，请重新打开画板并输入最新口令' })); return
-            }
+          const ip = mobileClientIp(req)
+          if (!mobileRateAllow('submit:' + ip, 8, 60 * 1000)) {
+            res.writeHead(429, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '提交太频繁，请一分钟后再试' })); return
+          }
+          if (publicShare.submissions >= PUBLIC_MAX_SUBMISSIONS) {
+            res.writeHead(429, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '本次公网分享收到的作品已达上限（' + PUBLIC_MAX_SUBMISSIONS + ' 份），请让主持人重新开启分享' })); return
+          }
+          if (!pinMatches(raw.pin)) {
+            res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '访问口令已失效或不正确，请重新打开画板并输入最新口令' })); return
           }
           const parsed = normalizeMobileSubmission(raw)
           if (parsed.error) { res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: parsed.error })); return }
@@ -558,7 +450,7 @@ function startMobileServer() {
           mobileSubmissions.forEach((item, index) => { item.order = index + 1 })
           persistMobile()
           const saved = mobileSubmissions.find(item => item.id === submission.id) || submission
-          if (mode === 'public') { publicShare.submissions += 1; broadcastPublicChange() }
+          publicShare.submissions += 1; broadcastPublicChange()
           if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('mobile:submitted', { submission: saved, submissions: mobileSubmissions })
           res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, order: saved.order, total: mobileSubmissions.length, submittedAt: saved.submittedAt, id: saved.id }))
         } catch (error) {
@@ -570,7 +462,7 @@ function startMobileServer() {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('not found')
   })
   server.on('error', error => console.error('[canvas-mobile]', error.message))
-  server.listen(MOBILE_PORT, '0.0.0.0', () => console.log('[canvas-mobile] listening on http://0.0.0.0:' + MOBILE_PORT))
+  server.listen(MOBILE_PORT, '127.0.0.1', () => console.log('[canvas-mobile] listening on http://127.0.0.1:' + MOBILE_PORT + ' (public tunnel only)'))
   return server
 }
 
@@ -680,8 +572,6 @@ ipcMain.handle('win:state', () => ({ alwaysOnTop: mainWindow ? mainWindow.isAlwa
 ipcMain.handle('voice:start', () => startVoice())
 ipcMain.handle('voice:stop', () => { stopVoice(); return true })
 ipcMain.handle('bridge:status', () => bridgeStatus())
-ipcMain.handle('mobile:info', () => mobileInfo())
-ipcMain.handle('mobile:refresh', async () => { mobileToken = crypto.randomBytes(12).toString('hex'); return mobileInfo() })
 ipcMain.handle('mobile:list', () => mobileSubmissions)
 ipcMain.handle('mobile:public-info', () => publicShareInfo())
 ipcMain.handle('mobile:public-start', () => startPublicShare())
@@ -708,9 +598,6 @@ ipcMain.handle('case:list-templates', () => {
   caseTemplatesCache = templates
   return templates
 })
-ipcMain.handle('mobile:allow-firewall', () => allowFirewallRule())
-ipcMain.handle('mobile:lan-diagnose', () => mobileLanDiagnose())
-ipcMain.handle('mobile:repair-lan', () => mobileRepairLan())
 ipcMain.handle('bridge:send', (event, payload) => {
   if (payload && payload.kind === 'enhance') {
     const item = {

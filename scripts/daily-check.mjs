@@ -57,15 +57,15 @@ if (pkg) {
 const required = [
   'index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'CHANGELOG.md', 'PUBLISHING.md',
   'locale/en.json', 'locale/zh.json', 'docs/index.html',
-  'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html', 'desktop-canvas/brush-engine.js',
+  'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html', 'desktop-canvas/brush-engine.js', 'desktop-canvas/prompt-craft.js',
   'desktop-canvas/mobile.html', 'desktop-canvas/styles.css', 'desktop-canvas/package.json',
-  'desktop-canvas/allow-firewall.ps1', 'desktop-canvas/logo-mark.png', 'desktop-canvas/logo-wordmark.png', 'desktop-canvas/icon.png',
+  'desktop-canvas/logo-mark.png', 'desktop-canvas/logo-wordmark.png', 'desktop-canvas/icon.png',
   'desktop-canvas/launch.vbs', 'desktop-canvas/launch.cmd', 'desktop-canvas/voice-listener.ps1', 'desktop-canvas/bin/README.md',
 ]
 for (const rel of required) add('存在：' + rel, exists(rel))
 
 // 3) JS 语法（含手机页内联脚本）
-for (const rel of ['index.js', 'client.js', 'scripts/daily-check.mjs', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/brush-engine.js']) {
+for (const rel of ['index.js', 'client.js', 'scripts/daily-check.mjs', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/brush-engine.js', 'desktop-canvas/prompt-craft.js']) {
   if (!exists(rel)) continue
   const r = syntaxCheck(rel)
   add('语法：' + rel, r.ok, r.detail)
@@ -112,7 +112,7 @@ if (version) {
 if (exists('desktop-canvas/main.js')) {
   const main = read('desktop-canvas/main.js')
   add('桌面端手机共创服务端口 17891', main.includes('MOBILE_PORT') && main.includes('17891'))
-  add('桌面端允许防火墙 IPC', main.includes('mobile:allow-firewall') && exists('desktop-canvas/allow-firewall.ps1'))
+  add('手机服务仅监听本机并由公网隧道转发（无局域网扫码/防火墙）', main.includes("server.listen(MOBILE_PORT, '127.0.0.1'") && !main.includes('lanAddresses') && !main.includes('allowFirewallRule') && !main.includes('mobile:allow-firewall') && !main.includes('mobile:lan-diagnose') && !main.includes('mobileModeLan'))
   add('桌面端 QR 生成依赖 qrcode', main.includes("require('qrcode')") && exists('desktop-canvas/package.json') && read('desktop-canvas/package.json').includes('qrcode'))
   add('公网分享 Cloudflare Quick Tunnel 已接入', main.includes('mobile:public-start') && main.includes('cloudflared') && main.includes('trycloudflare') && main.includes('startCloudflaredTunnel'))
   add('公网安全护栏：口令 / 限流 / 到期 / 上限', main.includes('PUBLIC_TTL_MINUTES') && main.includes('PUBLIC_MAX_SUBMISSIONS') && main.includes('timingSafeEqual') && main.includes('cf-connecting-ip') && main.includes('verify:'))
@@ -120,9 +120,10 @@ if (exists('desktop-canvas/main.js')) {
 }
 if (exists('desktop-canvas/renderer.html')) {
   const html = read('desktop-canvas/renderer.html')
-  add('桌面端微信扫码文案', html.includes('微信扫一扫') && html.includes('多人共创 · 微信扫码'))
+  add('桌面端微信扫码文案', html.includes('微信扫一扫') && html.includes('手机共创 · 微信扫码'))
   add('桌面端二维码放大与预览机制', html.includes('qrZoomMask') && html.includes('mobilePreview'))
-  add('桌面端公网分享切换与口令展示', html.includes('公网分享 · 任意网络') && html.includes('publicPin') && html.includes('publicStopBtn'))
+  add('桌面端仅公网分享入口与口令展示（无局域网按钮）', html.includes('publicStartBtn') && html.includes('publicPin') && html.includes('publicStopBtn') && !html.includes('mobileModeLan') && !html.includes('allowFirewallBtn') && !html.includes('refreshMobile') && !html.includes('lanDiag'))
+  add('桌面端品类提示词优化 UI（一键复制 / 生成器 / 说明）', html.includes('promptCategory') && html.includes('promptGenerator') && html.includes('promptMode') && html.includes('copyPromptBtn') && html.includes('promptWhy') && html.includes('prompt-craft.js'))
   add('桌面画板：共享画笔引擎 / 7 类画笔 / 参考图 / 暂存 / 最大化', html.includes('brush-engine.js') && html.includes('brushGroups') && html.includes('refOverlay') && html.includes('saveDraftBtn') && html.includes('maxCanvasBtn'))
 }
 if (exists('desktop-canvas/mobile.html')) {
@@ -131,11 +132,19 @@ if (exists('desktop-canvas/mobile.html')) {
   add('手机页微信环境识别与触控回退', m.includes('MicroMessenger') && m.includes('touchstart'))
   add('手机页公网口令闸门与验证接口', m.includes('id="pinInput"') && m.includes('/api/mobile/verify') && m.includes('accessExpired'))
   add('手机画板：共享画笔引擎 / 4:5 加大画布 / 参考图 / 暂存 / 全屏', m.includes('/mobile/brush-engine.js') && m.includes('aspect-ratio:900/1125') && m.includes('refOverlay') && m.includes('saveDraftBtn') && m.includes('fullscreenBtn'))
+  add('手机页提示词优化器（品类 / 生成器 / 复制 / 写作说明）', m.includes('/mobile/prompt-craft.js') && m.includes('mPromptCategory') && m.includes('mPromptGenerator') && m.includes('mPromptMode') && m.includes('mCopyPromptBtn') && m.includes('mPromptWhy'))
+  add('手机页无局域网 / 同一 Wi-Fi 提示', !/局域网|同一 Wi-?Fi|防火墙|手机热点/.test(m))
 }
 if (exists('desktop-canvas/brush-engine.js')) {
   const be = read('desktop-canvas/brush-engine.js')
   add('画笔引擎：铅笔 / 钢笔 / 马克笔 / 水彩 / 油画 / 蜡笔 / 喷枪', ['铅笔', '钢笔', '马克笔', '水彩', '油画', '蜡笔', '喷枪'].every(name => be.includes(name)))
   add('共享画笔引擎由手机服务提供', read('desktop-canvas/main.js').includes('/mobile/brush-engine.js'))
+}
+if (exists('desktop-canvas/prompt-craft.js')) {
+  const pc = read('desktop-canvas/prompt-craft.js')
+  add('提示词引擎：手机壳图案/整壳模式与银色壳身约束', ['手机壳', '图案模式', '整壳效果图', '只出图案', '不画手机壳', '透明或纯白', '414×600', '462×648', '不遮挡', '奶油色印刷面板', '1200×1600'].every(x => pc.includes(x)))
+  add('提示词引擎：文创多品类覆盖', ['书签', '冰箱贴', '明信片', '徽章', '亚克力立牌', '挂件', '贴纸', '帆布袋', '马克杯', '陶瓷碗', '香薰', '毛绒', '拼图', '手账本', '丝巾', '纸雕灯', '团扇', '非遗手作', '礼盒', '台历'].every(x => pc.includes(x)))
+  add('提示词引擎：四个目标生成器与写作说明', ['即梦', '豆包', '通义万相', '可灵', 'why', '负面提示词'].every(x => pc.includes(x)))
 }
 if (exists('client.js')) {
   const c = read('client.js')

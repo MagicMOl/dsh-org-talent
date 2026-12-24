@@ -105,7 +105,26 @@
     body.draw-focus #fullscreenBtn{background:#fff;color:#1e4b8f;border-color:var(--line2);font-weight:700}
     body.draw-focus .focus-exit-btn{display:flex}
     body.draw-focus .paint-row, body.draw-focus .tools{flex:none}
-  </style>
+  
+    /* 1.61.0: local category-aware prompt helper on mobile */
+    .prompt-helper{margin:10px 0 12px;border:1px solid #c9dcf5;border-radius:14px;padding:10px;background:#f7fbff}
+    .prompt-helper-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+    .prompt-helper-head b{font-size:13px}
+    .prompt-helper-head span{font-size:10px;color:var(--faint)}
+    .prompt-helper-tip{font-size:11px;line-height:1.65;color:var(--muted);margin:0 0 8px}
+    .prompt-helper-controls{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
+    .prompt-helper-controls label{display:flex;flex-direction:column;gap:3px;font-size:10px;color:#3d5c81;font-weight:700;min-width:0}
+    .prompt-helper-controls label[hidden]{display:none}
+    .m-select{width:100%;min-height:34px;border:1px solid var(--line2);border-radius:9px;background:#fff;color:var(--ink);padding:6px 8px;font-size:12px}
+    .prompt-helper-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+    .prompt-helper-badge{font-size:10.5px;font-weight:700;color:#1d4ed8;background:#e8f1ff;border:1px solid #bfdbfe;border-radius:999px;padding:4px 9px;display:inline-block;margin-bottom:6px}
+    .prompt-helper-output{min-height:160px;font:11px/1.65 Consolas,"Microsoft YaHei",monospace;background:#fff;white-space:pre-wrap}
+    .prompt-helper-why{margin:8px 0 0;font-size:11px;color:var(--muted)}
+    .prompt-helper-why summary{cursor:pointer;font-weight:700;color:#3d5c81}
+    .prompt-helper-why ul{padding-left:17px;margin:6px 0 0;line-height:1.7}
+    .prompt-helper-why li{margin-bottom:4px}
+    .prompt-helper-hint{font-size:10.5px;line-height:1.65;color:#1d7a5b;margin:7px 0 0}
+</style>
 </head>
 <body>
   <div class="wrap">
@@ -173,11 +192,30 @@
       <div class="card" id="formCard">
         <label class="field"><span>你的昵称（可不填）</span><input class="input" id="nickname" maxlength="20" placeholder="手机创作者" autocomplete="off"></label>
         <label class="field"><span>想说的话 / 创作灵感（选填）</span><textarea class="textarea" id="prompt" maxlength="300" placeholder="例如：想做一个「月潮鲸歌」主题的手机壳，奶白底、鲸尾跃出海面、月牙落在潮汐上……"></textarea></label>
+        <div class="prompt-helper" id="mobilePromptHelper">
+          <div class="prompt-helper-head"><b>✨ 生成 AI 绘图提示词</b><span>本地品类引擎 · 不联网、不扫描设备</span></div>
+          <p class="prompt-helper-tip">自动识别手机壳 / 文创品类，补齐风格、配色、构图、材质工艺、文案位、负面词与 1200×1600（3:4）尺寸；可一键复制到即梦 / 豆包 / 通义万相 / 可灵。</p>
+          <div class="prompt-helper-controls">
+            <label><span>品类</span><select id="mPromptCategory" class="m-select"></select></label>
+            <label><span>目标生成器</span><select id="mPromptGenerator" class="m-select"></select></label>
+            <label id="mPromptModeField"><span>手机壳模式</span><select id="mPromptMode" class="m-select"><option value="pattern">图案模式 · 只出图案</option><option value="mockup">整壳效果图 · 银色壳身</option></select></label>
+          </div>
+          <div class="prompt-helper-actions">
+            <button class="tbtn primary" id="mOptimizeBtn" type="button">生成优化提示词</button>
+            <button class="tbtn" id="mCopyPromptBtn" type="button">一键复制提示词</button>
+            <button class="tbtn" id="mCopyPositiveBtn" type="button">复制正向词</button>
+            <button class="tbtn" id="mCopyNegativeBtn" type="button">复制负面词</button>
+          </div>
+          <div class="prompt-helper-badge" id="mPromptBadge">自动识别 · 等待输入</div>
+          <textarea class="textarea prompt-helper-output" id="mPromptOutput" rows="7" readonly spellcheck="false" placeholder="生成后的提示词会显示在这里，可一键复制…"></textarea>
+          <details class="prompt-helper-why" id="mPromptWhyWrap"><summary>为什么这样写（品类 / 模式 / 生成器适配）</summary><ul id="mPromptWhy"></ul></details>
+          <p class="prompt-helper-hint" id="mPromptHint">先写下上面的灵感（哪怕只写「做一款手机壳」），再点「生成优化提示词」。本地生成，不调用外部模型；生成后可复制到任意生图工具。</p>
+        </div>
         <div class="submit-bar">
           <button class="submit-btn" id="submitBtn" type="button">画好了 · 提交到电脑画板</button>
         </div>
         <p class="error" id="error"></p>
-        <p class="tip">提交后作品会按提交时间排在电脑画板的多人共创列表里。请保持与电脑连接同一 Wi-Fi；本次为本地局域网实验，不经过外网。</p>
+        <p class="tip">提交后作品会按提交时间排在电脑画板的手机共创列表里。本页由主持人通过公网 HTTPS 分享，请保持联网；分享到期或关闭后页面会失效。</p>
       </div>
     </div>
 
@@ -193,6 +231,7 @@
   </div>
 
   <script src="/mobile/brush-engine.js"></script>
+  <script src="/mobile/prompt-craft.js"></script>
   <script>
   (function () {
     'use strict'
@@ -214,7 +253,7 @@
     var draftTimer = null
     var brushEngine = window.MagicBrush.createBrushEngine({ getCtx: function () { return ctx }, getState: function () { return state } })
     var pin = ''
-    var accessMode = 'lan'
+    var accessMode = 'public'
     ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
 
     var wechatState = document.getElementById('wechatState')
@@ -523,7 +562,7 @@
           data = await response.json().catch(function () { return {} })
           if (!response.ok || !data.ok) throw new Error(data.error || '分享不可用')
         }
-        accessMode = data.mode || 'lan'
+        accessMode = data.mode || 'public'
         if (data.pinRequired) {
           gateEl.hidden = false; editorEl.style.display = 'none'
           setTimeout(function () { try { gatePinInput.focus() } catch (e) {} }, 120)
@@ -560,6 +599,88 @@
       } catch (error) { showGateError('验证失败：' + (error && error.message || '网络不可用') + '，请稍后重试。') }
       finally { button.disabled = false; button.textContent = '验证口令 · 进入画板' }
     })
+    // ---- 1.61.0: local category-aware prompt helper (same engine as desktop) ----
+    var mPromptEngine = window.MagicPromptCraft || null
+    var mPromptResult = null
+    var mPromptTimer = null
+    function mPromptEsc(value) { return String(value == null ? '' : value).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] }) }
+    function mPromptDraft() { return (document.getElementById('prompt').value || '').trim() }
+    function initMPromptControls() {
+      var engine = mPromptEngine; var catSel = document.getElementById('mPromptCategory'); var genSel = document.getElementById('mPromptGenerator')
+      if (!engine || !catSel || !genSel) return
+      if (!catSel.dataset.built) {
+        var groups = []; engine.CATEGORY_LIST.forEach(function (c) { if (groups.indexOf(c.group) === -1) groups.push(c.group) })
+        var html = '<option value="auto">自动识别</option>'
+        groups.forEach(function (g) {
+          html += '<optgroup label="' + mPromptEsc(g) + '">'
+          engine.CATEGORY_LIST.filter(function (c) { return c.group === g }).forEach(function (c) { html += '<option value="' + c.id + '">' + mPromptEsc(c.name) + '</option>' })
+          html += '</optgroup>'
+        })
+        catSel.innerHTML = html
+        genSel.innerHTML = engine.GENERATORS.map(function (g) { return '<option value="' + g.id + '">' + mPromptEsc(g.name) + '</option>' }).join('')
+        catSel.dataset.built = '1'
+      }
+    }
+    function mUpdatePromptUI(result) {
+      var catSel = document.getElementById('mPromptCategory'); var modeField = document.getElementById('mPromptModeField'); var modeSel = document.getElementById('mPromptMode')
+      var badge = document.getElementById('mPromptBadge'); var out = document.getElementById('mPromptOutput'); var why = document.getElementById('mPromptWhy'); var hint = document.getElementById('mPromptHint')
+      var effective = result ? result.category.id : (catSel && catSel.value !== 'auto' ? catSel.value : '')
+      if (modeField) modeField.hidden = !(effective === 'phonecase')
+      if (result) {
+        if (badge) badge.textContent = (catSel && catSel.value === 'auto') ? (result.category.auto ? '自动识别 · ' + result.category.name : '未识别 · 通用文创方案') : ('手动品类 · ' + result.category.name)
+        if (out) out.value = result.copyText
+        if (why) why.innerHTML = result.why.map(function (item) { return '<li>' + mPromptEsc(item) + '</li>' }).join('')
+        if (hint) hint.textContent = '已生成「' + result.category.name + '」提示词（' + result.generator.name + (result.category.id === 'phonecase' ? ' · ' + result.modeName : '') + '）；可一键复制到即梦 / 豆包 / 通义万相 / 可灵。'
+      } else if (badge) badge.textContent = '自动识别 · 等待输入'
+    }
+    function mRunPromptCraft(quiet) {
+      if (!mPromptEngine) { document.getElementById('mPromptHint').textContent = '本地提示词引擎未加载，请刷新页面重试。'; return false }
+      var catSel = document.getElementById('mPromptCategory'); var genSel = document.getElementById('mPromptGenerator'); var modeSel = document.getElementById('mPromptMode')
+      var draft = mPromptDraft(); var manual = Boolean(catSel && catSel.value !== 'auto')
+      if (!draft && !manual) {
+        document.getElementById('mPromptHint').textContent = '请先写下上面的灵感（哪怕只是「做一款手机壳」），或先手动选择一个品类；即使只写品类也可以生成。'
+        return false
+      }
+      var result = mPromptEngine.optimize({ text: draft, category: manual ? catSel.value : 'auto', generator: genSel ? genSel.value : 'jimeng', mode: modeSel ? modeSel.value : 'pattern' })
+      mPromptResult = result
+      mUpdatePromptUI(result)
+      if (!quiet) document.getElementById('mPromptHint').textContent = '已生成「' + result.category.name + '」提示词（' + result.generator.name + (result.category.id === 'phonecase' ? ' · ' + result.modeName : '') + '）；一键复制后可直接粘贴到即梦 / 豆包 / 通义万相 / 可灵。'
+      return true
+    }
+    async function mCopyPromptText(text, label) {
+      if (!text) { document.getElementById('mPromptHint').textContent = '还没有可复制的提示词，请先点「生成优化提示词」。'; return false }
+      var ok = false
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true } } catch (e) {}
+      if (!ok) {
+        try {
+          var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px'
+          document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta)
+        } catch (e) { ok = false }
+      }
+      if (ok) { var hint = document.getElementById('mPromptHint'); if (hint) hint.textContent = '已复制' + label + '（' + text.length + ' 字符）；直接粘贴到目标生成器即可。'; hideError() }
+      else showError('复制失败：请点进下方提示词文本框，手动全选复制。')
+      return ok
+    }
+    initMPromptControls()
+    document.getElementById('mOptimizeBtn').addEventListener('click', function () { hideError(); mRunPromptCraft(false) })
+    document.getElementById('mCopyPromptBtn').addEventListener('click', function () { mCopyPromptText(mPromptResult ? mPromptResult.copyText : '', '完整提示词') })
+    document.getElementById('mCopyPositiveBtn').addEventListener('click', function () { mCopyPromptText(mPromptResult ? mPromptResult.positive : '', '正向提示词') })
+    document.getElementById('mCopyNegativeBtn').addEventListener('click', function () { mCopyPromptText(mPromptResult ? mPromptResult.negative : '', '负面提示词') })
+    document.getElementById('mPromptCategory').addEventListener('change', function () { mRunPromptCraft(true) })
+    document.getElementById('mPromptGenerator').addEventListener('change', function () { if (mPromptDraft() || document.getElementById('mPromptCategory').value !== 'auto') mRunPromptCraft(true); else mUpdatePromptUI(null) })
+    document.getElementById('mPromptMode').addEventListener('change', function () { if (mPromptDraft()) mRunPromptCraft(true) })
+    document.getElementById('prompt').addEventListener('input', function () {
+      if (!mPromptEngine) return
+      if (mPromptResult) {
+        clearTimeout(mPromptTimer)
+        mPromptTimer = setTimeout(function () { mPromptTimer = null; mRunPromptCraft(true) }, 520)
+      } else {
+        var draft = mPromptDraft(); var badge = document.getElementById('mPromptBadge')
+        if (badge) { if (!draft) badge.textContent = '自动识别 · 等待输入'; else { var d = mPromptEngine.detectCategory(draft); badge.textContent = d.auto ? ('自动识别预览 · ' + d.name + '（点生成）') : '未识别 · 点生成按通用文创处理' } }
+      }
+    })
+    mUpdatePromptUI(null)
+
     loadAccessConfig()
 
     function formatTime(iso) {
@@ -599,6 +720,13 @@
       ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
       state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.submitted = false; state.draftRestored = true
       document.getElementById('prompt').value = ''
+      mPromptResult = null; clearTimeout(mPromptTimer); mPromptTimer = null
+      var mCat = document.getElementById('mPromptCategory'); if (mCat) mCat.value = 'auto'
+      var mOut = document.getElementById('mPromptOutput'); if (mOut) mOut.value = ''
+      var mWhy = document.getElementById('mPromptWhy'); if (mWhy) mWhy.innerHTML = ''
+      var mBadge = document.getElementById('mPromptBadge'); if (mBadge) mBadge.textContent = '自动识别 · 等待输入'
+      var mModeField = document.getElementById('mPromptModeField'); if (mModeField) mModeField.hidden = true
+      var mHint = document.getElementById('mPromptHint'); if (mHint) mHint.textContent = '先写下上面的灵感（哪怕只写「做一款手机壳」），再点「生成优化提示词」。本地生成，不调用外部模型；生成后可复制到任意生图工具。'
       document.getElementById('drawState').textContent = '还没开始画'
       updateRefUI(); syncBrushUI(); updateDraftStatus('草稿会自动暂存到本机浏览器', false)
       document.getElementById('success').classList.remove('show'); document.getElementById('editor').style.display = ''

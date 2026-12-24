@@ -37,7 +37,7 @@
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
     listCaseTemplates: async () => [],
     startVoice: async () => ({ ok: false, error: '本地语音仅支持桌面小窗' }), stopVoice: async () => false, onVoiceEvent() { return () => {} },
-    mobileInfo: async () => ({ ok: false }), refreshMobile: async () => ({ ok: false }), getMobileSubmissions: async () => [], allowFirewall: async () => ({ ok: false }), diagnoseLan: async () => null, repairLan: async () => null, mobilePublicInfo: async () => ({ ok: false }), startMobilePublic: async () => ({ ok: false }), stopMobilePublic: async () => ({ ok: false }), rotateMobilePublic: async () => ({ ok: false }), onMobilePublicChanged() { return () => {} }, onMobileSubmitted() { return () => {} },
+    getMobileSubmissions: async () => [], mobilePublicInfo: async () => ({ ok: false }), startMobilePublic: async () => ({ ok: false }), stopMobilePublic: async () => ({ ok: false }), rotateMobilePublic: async () => ({ ok: false }), onMobilePublicChanged() { return () => {} }, onMobileSubmitted() { return () => {} },
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
@@ -48,16 +48,11 @@
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
     autoBold: true,
     purpose: 'personal',
-    enhancePending: null,
-    enhanceStartedAt: 0,
-    mobileInfo: null,
+    promptCategory: 'auto', promptGenerator: 'jimeng', promptMode: 'pattern', promptResult: null, promptCategoryManual: false,
     mobileSubmissions: [],
     mobilePreviewId: '',
     qrZoom: false,
-    mobileMode: 'lan',
     publicShare: null,
-    lanDiag: null,
-    lanAutoRepairTried: false,
     caseTemplates: [],
     caseTemplatesLoaded: false,
     caseOpen: false,
@@ -82,6 +77,7 @@
   const DRAFT_KEY = 'magic.canvas.draft.v1'
   const brushEngine = window.MagicBrush.createBrushEngine({ getCtx: () => ctx, getState: () => state })
   let draftTimer = null
+  let promptCraftTimer = null
   const steps = [
     { n: 1, label: '画板与指令', hint: '画一画 / 说出想法' },
     { n: 2, label: '提示词优化', hint: '六要素规则优化' },
@@ -127,19 +123,6 @@
   })
   const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); invalidateCasePreview(); scheduleDraftSave() } }
   board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
-
-  const LOCAL_ENHANCE_INTRO = '请围绕下面的想法自由创作，保持开放和随机性，不要套用固定案例、风格、构图或配色：'
-  const LOCAL_ENHANCE_OUTRO = '可以从不同角度、材质、叙事或视觉语言展开，给出一个具体而完整的成品方案；鼓励尝试意想不到但自洽的选择，并简单说明你的创作选择。'
-  function enhanceLocally(draft) {
-    let text = String(draft || '').trim()
-    if (!text) return ''
-    // 幂等：重复点击优化 / 再次扩写时，先剥掉已有包装，避免提示词被套娃。
-    let guard = 0
-    while (guard < 5 && text.startsWith(LOCAL_ENHANCE_INTRO)) { text = text.slice(LOCAL_ENHANCE_INTRO.length).trim(); guard += 1 }
-    guard = 0
-    while (guard < 5 && text.endsWith(LOCAL_ENHANCE_OUTRO)) { text = text.slice(0, -LOCAL_ENHANCE_OUTRO.length).trim(); guard += 1 }
-    return [LOCAL_ENHANCE_INTRO, '', text, '', LOCAL_ENHANCE_OUTRO].join('\n')
-  }
 
   async function buildArtwork(prompt, sketchDataUrl, promptOnly) {
     const text = String(prompt || '')
@@ -226,10 +209,10 @@
   function readFields() { state.title = $('titleInput').value; state.qty = $('qtyInput').value; state.budget = $('budgetInput').value }
   function syncPrompt(value) {
     state.prompt = value
-    state.enhancePending = null
     if ($('prompt1').value !== value) $('prompt1').value = value
     if ($('prompt2').value !== value) $('prompt2').value = value
     state.optimized = ''; state.source = ''; state.confirmed = false; state.art = ''; state.mode = ''
+    state.promptResult = null
   }
   function setNotice(text) { state.notice = text; $('notice').textContent = text }
 
@@ -239,109 +222,100 @@
     if (target === 4 && (!state.confirmed || !state.art)) { setNotice('请先查看最终成品并点击「确认成品」。'); state.step = 3; render(); return false }
     if (target === 1 && state.step === 3 && state.art && options.keepArt) { state.step = 1; render(); return true }
     state.step = target
+    if (target === 2) {
+      if (!$('prompt2').value.trim()) $('prompt2').value = state.prompt || $('prompt1').value
+      if (!state.promptResult) { runPromptCraft({ quiet: true }); return true }
+    }
     render()
     return true
   }
 
-  async function optimize() {
-    if (state.enhancePending) {
-      setNotice('提示词插件正在精修当前草稿：可先查看即时初稿，或点「取消插件精修」后再重新优化。')
-      return false
-    }
-    if (state.generating) {
-      setNotice('正在生成成品，请稍候再优化。')
-      return false
-    }
-    const draft = $('prompt2').value.trim() || state.prompt.trim()
-    if (!draft) { setNotice('请先输入指令。'); return false }
-    state.prompt = draft; state.draft = draft; state.optimized = ''; state.confirmed = false; state.step = 2
-    state.source = '正在发送给 DSH 提示词增强插件…'
-    $('sourceStep2').textContent = state.source
-    setNotice('正在发送到 DSH 提示词增强插件，并先为你生成「即时初稿」，不用干等…')
-    render()
-    try {
-      const sent = await bridge.sendIntake({ kind: 'enhance', draft })
-      if (!sent || !sent.ok) throw new Error((sent && sent.error) || '桥接发送失败')
-      state.enhancePending = { id: sent.id, draft, provisional: true }
-      state.enhanceStartedAt = Date.now()
-      // 提速：不用干等模型，先用本地开放扩写生成即时初稿；插件返回后自动替换（已确认/送出则不覆盖）
-      const provisional = enhanceLocally(draft)
-      state.prompt = provisional; state.optimized = provisional
-      state.source = '即时初稿 · 本地开放扩写（DSH 提示词插件精修中…）'
-      state.confirmed = false; state.step = 3
-      $('prompt1').value = provisional; $('prompt2').value = provisional
-      render()
-      await generate(false, provisional)
-      if (state.enhancePending && state.enhancePending.id === sent.id) {
-        state.source = '即时初稿 · 本地开放扩写（DSH 提示词插件精修中…）'
-        setNotice('即时初稿已生成，可先查看或继续；DSH 提示词插件正在后台精修，返回后会自动替换为插件版（已确认／送出则不会覆盖）。想更快可在 DSH「设置 → 提示词增强」固定一个更快的改写模型。')
-        render()
+  // ---- 本地品类提示词引擎（prompt-craft.js）----
+  function promptEngine() { return window.MagicPromptCraft || null }
+  function promptDraft() { return (($('prompt2') && $('prompt2').value) || state.prompt || '').trim() }
+  function initPromptControls() {
+    const engine = promptEngine(); const catSel = $('promptCategory'); const genSel = $('promptGenerator')
+    if (!engine || !catSel || !genSel) return
+    if (!catSel.dataset.built) {
+      const groups = []
+      engine.CATEGORY_LIST.forEach(c => { if (groups.indexOf(c.group) === -1) groups.push(c.group) })
+      let html = '<option value="auto">自动识别（按描述判断品类）</option>'
+      for (const group of groups) {
+        html += '<optgroup label="' + escapeHtml(group) + '">'
+        engine.CATEGORY_LIST.filter(c => c.group === group).forEach(c => { html += '<option value="' + c.id + '">' + escapeHtml(c.name) + '</option>' })
+        html += '</optgroup>'
       }
-      window.setTimeout(() => {
-        if (state.enhancePending && state.enhancePending.id === sent.id) {
-          const secs = Math.max(1, Math.round((Date.now() - state.enhanceStartedAt) / 1000))
-          state.source = '即时初稿 · 本地开放扩写（插件精修中 · 已等待 ' + secs + ' 秒…）'
-          setNotice('即时初稿已生成（可先查看／继续）；DSH 提示词插件仍在后台精修（已等待 ' + secs + ' 秒），返回后自动替换为插件版；已确认的成品不会被覆盖。')
-          render()
-        }
-      }, 18000)
-      return true
-    } catch (error) {
-      state.source = '提示词增强插件暂不可用'; state.step = 2
-      $('sourceStep2').textContent = state.source
-      setNotice('未能调用 DSH 提示词增强插件：' + (error && error.message || '不可用') + '。请打开 DSH 的「组织人才匹配」面板（需 1.54.0+）后重试；也可点「备用：本地开放扩写」。')
-      render()
-      return false
+      catSel.innerHTML = html
+      genSel.innerHTML = engine.GENERATORS.map(g => '<option value="' + g.id + '">' + escapeHtml(g.name) + '</option>').join('')
+      catSel.dataset.built = '1'
     }
+    catSel.value = state.promptCategoryManual ? state.promptCategory : 'auto'
+    genSel.value = state.promptGenerator
+    if ($('promptMode')) $('promptMode').value = state.promptMode
   }
-  async function applyEnhanceAck(ack) {
-    if (!state.enhancePending || !ack || ack.id !== state.enhancePending.id) return false
-    const pending = state.enhancePending
-    state.enhancePending = null
-    const elapsed = Math.max(0, Math.round((Date.now() - (state.enhanceStartedAt || Date.now())) / 1000))
-    const text = String(ack.text || '').trim()
-    if (!ack.ok || !text) {
-      if (pending.provisional && state.optimized) {
-        state.source = '即时初稿 · 本地开放扩写（插件精修失败，未替换）'
-        setNotice('提示词插件精修失败：' + (ack.error || '未返回结果') + '。已保留即时初稿，可点「调用提示词插件优化」重试。')
-        render()
-        return false
-      }
-      state.source = '提示词增强插件暂不可用'; state.step = 2
-      setNotice('提示词增强插件返回失败：' + (ack.error || '未返回结果') + '。可重试，或先点「备用：本地开放扩写」。')
-      render()
-      return false
+  function paintPromptResult() {
+    const res = state.promptResult
+    if (!$('promptOutput')) return
+    initPromptControls()
+    const catSel = $('promptCategory'); const genSel = $('promptGenerator'); const badge = $('promptDetectBadge'); const modeField = $('promptModeField')
+    if (catSel) catSel.value = state.promptCategoryManual ? state.promptCategory : 'auto'
+    if (genSel) genSel.value = state.promptGenerator
+    if ($('promptMode')) $('promptMode').value = state.promptMode
+    if (modeField) modeField.hidden = !((res && res.category.id === 'phonecase') || (!res && state.promptCategoryManual && state.promptCategory === 'phonecase'))
+    if (badge) badge.textContent = res ? (state.promptCategoryManual ? '手动品类 · ' + res.category.name : (res.category.auto ? '自动识别 · ' + res.category.name : '未识别 · 通用文创方案')) : '自动识别'
+    if (res) {
+      $('promptOutput').value = res.copyText
+      $('promptOutputMeta').textContent = res.generator.name + ' · ' + res.category.name + (res.category.id === 'phonecase' ? ' · ' + res.modeName : '') + ' · ' + res.size + ' / ' + res.ratio
+      $('promptWhy').innerHTML = res.why.map(item => '<li>' + escapeHtml(item) + '</li>').join('')
+      $('promptCopyHint').textContent = '已生成「' + res.category.name + '」提示词：可一键复制完整用法（含正向、负面、文案位、尺寸与套壳约束），也可只复制正向词或负面词。'
+    } else {
+      $('promptOutput').value = ''
+      $('promptOutputMeta').textContent = ''
+      $('promptWhy').innerHTML = '<li>写下你的想法后点「重新生成优化提示词」，或由「下一步」自动生成。引擎会先识别手机壳 / 文创品类，再补齐构图、材质工艺、文案位、负面词与目标生成器差异。</li>'
+      $('promptCopyHint').textContent = ''
     }
-    if (state.confirmed || state.sentId || state.step === 4) {
-      setNotice('提示词插件精修已返回（用时 ' + elapsed + ' 秒），但当前成品已由你确认／送出，未自动替换。如需采用插件版，请返回修改提示词后重新生成。')
-      render()
-      return false
+    if ($('generateArtBtn')) $('generateArtBtn').disabled = state.generating || !res
+    if ($('optimizeBtn')) $('optimizeBtn').disabled = state.generating
+  }
+  function runPromptCraft(options = {}) {
+    const engine = promptEngine()
+    if (!engine) { setNotice('本地提示词引擎未加载，请重启画板。'); return false }
+    const draft = promptDraft()
+    if (!draft && !state.promptCategoryManual) {
+      setNotice('请先写下一句想法（哪怕只是「做一款手机壳」）；也可以先在上方手动选一个品类。'); render(); return false
     }
-    state.optimized = text; state.prompt = text
-    state.source = 'DSH 提示词增强插件' + (ack.ruleSet ? ' · ' + ack.ruleSet : '') + ' · 用时 ' + elapsed + ' 秒'
-    state.confirmed = false; state.step = 3
-    $('prompt1').value = text; $('prompt2').value = text
-    setNotice((pending.provisional ? '插件精修完成' : '提示词增强插件已完成优化') + '（用时 ' + elapsed + ' 秒），' + (pending.provisional ? '已自动从即时初稿替换为插件版并重新生成最终成品。' : '自动进入下一步并生成最终成品…'))
-    render()
-    await generate(false, text)
-    if (pending.provisional) {
-      setNotice('插件精修完成（用时 ' + elapsed + ' 秒），已自动从即时初稿替换为插件版并生成最终成品。请确认成品后送入人才匹配。')
-      render()
-    }
+    if (draft && $('prompt1').value !== draft) $('prompt1').value = draft
+    const res = engine.optimize({
+      text: draft,
+      category: state.promptCategoryManual ? state.promptCategory : 'auto',
+      generator: state.promptGenerator,
+      mode: state.promptMode,
+    })
+    state.promptResult = res
+    state.prompt = draft; state.draft = draft
+    state.optimized = res.copyText
+    state.source = '本地品类引擎 · ' + res.category.name + ' · ' + res.generator.name + (res.category.id === 'phonecase' ? ' · ' + res.modeName : '')
+    state.confirmed = false; state.art = ''; state.mode = ''
+    paintPromptResult(); render()
+    if (!options.quiet) setNotice('已用本地品类引擎生成「' + res.category.name + '」提示词（' + res.generator.name + (res.category.id === 'phonecase' ? ' · ' + res.modeName : '') + '）；可一键复制，或点「下一步 · 生成概念成品」。')
     return true
   }
-  async function localExpand() {
-    const draft = $('prompt2').value.trim() || state.prompt.trim()
-    if (!draft) { setNotice('请先输入指令。'); return }
-    state.enhancePending = null
-    const text = enhanceLocally(draft)
-    state.prompt = draft; state.optimized = text; state.source = '本地开放扩写（备用 · 未调用提示词插件）'; state.confirmed = false; state.step = 3
-    $('prompt1').value = text; $('prompt2').value = text
-    setNotice('已使用备用本地开放扩写（不限定单一风格 / 案例）。正式创作建议优先调用提示词增强插件，获得更多随机与多样性。')
-    render()
-    await generate(false, text)
+  async function copyPromptText(text, label) {
+    if (!text) { setNotice('还没有可复制的提示词，请先生成。'); return false }
+    let ok = false
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true } } catch (error) {}
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px'
+        document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta)
+      } catch (error) { ok = false }
+    }
+    if (ok) {
+      const hint = $('promptCopyHint'); if (hint) hint.textContent = '已复制' + label + '（' + text.length + ' 字符）；直接粘贴到目标生成器即可。'
+      setNotice('已复制' + label + '（' + text.length + ' 字符）；可直接粘贴到即梦 / 豆包 / 通义万相 / 可灵。')
+    } else setNotice('复制失败：请点进下方生成结果文本框，手动全选复制。')
+    return ok
   }
-
   async function generate(promptOnly, overrideText) {
     const text = String(overrideText || state.optimized || state.prompt || '').trim()
     if (!text) { setNotice('请先输入指令或优化提示词。'); render(); return '' }
@@ -381,6 +355,7 @@
       const result = await bridge.sendIntake({ title, brief: state.optimized, mode: state.purpose, quantity: batch ? (Number(state.qty) || 300) : 0, budget: batch ? (Number(state.budget) || 180) : 0, artwork: state.art })
       if (!result || !result.ok) throw new Error((result && result.error) || '桥接发送失败')
       state.sentId = result.id
+      scheduleBridgeAckChecks()
       setNotice('已写入桥接队列（' + result.id + '），正在打开 DSH 的「组织人才匹配」。若该面板已打开过，会自动匹配并开工；否则请到 DSH 左侧点「组织人才匹配」。')
       await bridge.openDSH().catch(() => {})
     } catch (error) { setNotice('送入 DSH 失败：' + (error && error.message || '未知错误')) } finally { state.sending = false; render() }
@@ -408,87 +383,52 @@ function publicRemainText() {
   const total = Math.floor(left / 1000)
   return '剩余 ' + String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0')
 }
-function renderLanDiag() {
-  const el = $('lanDiag')
-  if (!el) return
-  const isPublic = state.mobileMode === 'public'
-  el.hidden = isPublic
-  if (isPublic) return
-  const d = state.lanDiag
-  if (!d) { el.textContent = '局域网自检：等待检查…'; return }
-  const fw = d.firewallRuleExists ? '已放行 ✓' : '未放行 ✗'
-  const svc = d.selfTest ? '本机服务 ✓' : '本机自检 ✗'
-  const ip = d.ip || (state.mobileInfo && state.mobileInfo.ip) || '—'
-  const port = d.port || 17891
-  let text = '局域网自检：' + svc + ' · 防火墙 ' + fw + ' · 当前地址 ' + ip + ':' + port
-  if (!d.firewallRuleExists) text += '。点「局域网一键修复」会自动放行 ' + port + '（需在 UAC 选「是」）。'
-  else if (d.selfTest) text += '。本机与防火墙均正常；若微信仍扫不开，多为当前 Wi-Fi 设备隔离，或微信限制 HTTP 私网地址 → 点「局域网扫不开？切公网 HTTPS」自动使用 HTTPS 隧道，或让电脑连接手机热点后刷新二维码。'
-  el.textContent = text
-}
-async function refreshLanDiag(autoRepair = true) {
-  try {
-    const diag = await bridge.diagnoseLan()
-    state.lanDiag = diag || null
-    renderMobile()
-    if (autoRepair && diag && diag.autoRepair !== false && !diag.firewallRuleExists && !state.lanAutoRepairTried) {
-      state.lanAutoRepairTried = true
-      setNotice('检测到 Windows 防火墙尚未放行 17891，正在请求管理员授权自动修复…'); render()
-      const repaired = await bridge.repairLan()
-      if (repaired) state.lanDiag = repaired
-      if (repaired && repaired.firewallRuleExists) setNotice('已自动放行局域网防火墙（TCP 17891）。请让手机在同一 Wi-Fi 下重新扫码；若仍打不开，请改用「公网分享 · 任意网络」或手机热点。')
-      else setNotice('局域网防火墙自动修复未完成：' + ((repaired && repaired.firewallError) || 'UAC 未授权') + '。可点「局域网一键修复」重试，或直接用「公网分享 · 任意网络」。')
-      render()
-    }
-  } catch (error) { state.lanDiag = null; renderMobile() }
+function publicProviderLabel(pub) {
+  const p = pub || {}
+  return p.providerNote || (p.provider === 'localhost.run' ? 'localhost.run SSH 隧道' : p.provider === 'cloudflared' ? 'Cloudflare Quick Tunnel' : '公网 HTTPS 隧道')
 }
 function renderMobile() {
-  const isPublic = state.mobileMode === 'public'
   const pub = state.publicShare || {}
-  const lan = state.mobileInfo
-  const ready = isPublic ? Boolean(pub.active && pub.qr) : Boolean(lan && lan.ok && lan.qr)
-  $('mobileModeLan').classList.toggle('active', !isPublic)
-  $('mobileModePublic').classList.toggle('active', isPublic)
-  document.querySelectorAll('.lan-only').forEach(element => { element.hidden = isPublic })
-  document.querySelectorAll('.public-only').forEach(element => { element.hidden = !isPublic || !pub.active })
-  $('publicGateRow').hidden = !(isPublic && pub.active)
-  $('publicSecurity').hidden = !isPublic
-  $('qrBox').classList.toggle('ready', ready)
-  if (isPublic && pub.starting) {
+  const active = Boolean(pub.active && pub.qr)
+  const starting = Boolean(pub.starting)
+  $('qrBox').classList.toggle('ready', active)
+  $('publicGateRow').hidden = !active
+  $('publicSecurity').hidden = !(active || starting)
+  $('publicStartBtn').hidden = active || starting
+  $('publicRotateBtn').hidden = !active
+  $('publicStopBtn').hidden = !active
+  $('zoomQrBtn').hidden = !active
+  $('copyMobileUrl').hidden = !active
+  if (starting) {
     $('mobileQr').removeAttribute('src')
-    $('mobileUrl').textContent = '正在建立公网安全隧道…'
+    $('mobileUrl').textContent = '正在建立公网 HTTPS 隧道…'
     $('mobileHint').textContent = '正在建立公网 HTTPS 隧道（优先 localhost.run，失败自动切换 Cloudflare；通常 8–20 秒），请保持联网。'
-    $('mobileHelp').textContent = '公网模式只开放手机创作页，不开放 DSH 桥接端口；系统会自动选择当前可用的 HTTPS 隧道。建立成功后会显示 6 位访问口令和 30 分钟倒计时。免费隧道首屏可能较慢（约 10–25 秒），请耐心等待，不要重复刷新。'
+    $('mobileHelp').textContent = '手机页只通过加密 HTTPS 公网隧道开放，手机无需与电脑处于同一网络。建立成功后会显示 6 位访问口令与 30 分钟倒计时；免费隧道首屏约 10–25 秒，请耐心等待，不要重复刷新。'
     $('qrPlaceholder').textContent = '正在建立公网隧道…'
-  } else if (ready) {
-    $('mobileQr').src = isPublic ? pub.qr : lan.qr
-    $('mobileUrl').textContent = isPublic ? pub.url : lan.url
+    $('qrBox').title = ''
+  } else if (active) {
+    $('mobileQr').src = pub.qr
+    $('mobileUrl').textContent = pub.url
     $('qrBox').title = '点击放大微信二维码'
-    if (isPublic) {
-      const providerLabel = pub.providerNote || (pub.provider === 'localhost.run' ? 'localhost.run SSH 备用隧道' : pub.provider === 'cloudflared' ? 'Cloudflare Quick Tunnel' : 'HTTPS 隧道')
-      $('mobileHint').textContent = '公网分享已开启（' + providerLabel + '）：用微信扫一扫，任何网络（4G / 5G / 其他 Wi-Fi）都能打开；手机上需输入电脑显示的 6 位访问口令。'
-      $('mobileHelp').textContent = '系统自动选择可用 HTTPS 隧道：优先 localhost.run，Cloudflare 被限流时自动切换；两者都走加密 HTTPS。如微信提示外部链接，点「继续访问」；免费隧道首屏可能较慢（约 10–25 秒），请耐心等待，不要重复刷新。把链接和口令一起发给参与者即可；关闭分享或倒计时结束，链接和口令立即失效。'
-    } else {
-      $('mobileHint').textContent = lan.localOnly
-        ? '未检测到局域网 IP。请确认电脑已连接 Wi-Fi / 热点后，点击「刷新二维码」；手机需要与电脑在同一局域网。'
-        : '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
-      $('mobileHelp').textContent = '微信扫一扫打不开？① 手机和电脑连同一 Wi-Fi；② 点「允许手机访问（防火墙）」并在 UAC 选「是」；③ 校园 / 访客 Wi-Fi 可能隔离设备 → 用手机热点让电脑连上后点「刷新二维码」。若微信提示外部链接 / 安全提示，点「继续访问」；也可复制链接发到微信文件传输助手后用微信打开。'
-    }
+    $('mobileHint').textContent = '公网分享已开启（' + publicProviderLabel(pub) + '）：用微信扫一扫，任何网络（4G / 5G / 其他 Wi-Fi）都能打开；手机上需输入电脑显示的 6 位访问口令。'
+    $('mobileHelp').textContent = '默认使用公网 HTTPS 分享，手机无需与电脑处于同一网络。系统优先 localhost.run，Cloudflare 限流时自动切换；如微信提示外部链接，点「继续访问」；免费隧道首屏约 10–25 秒，请耐心等待，不要重复刷新。把链接和口令一起发给参与者即可；关闭分享或倒计时结束立即失效。'
+    $('qrPlaceholder').textContent = ''
   } else {
     $('mobileQr').removeAttribute('src')
-    $('mobileUrl').textContent = isPublic ? '公网分享尚未开启' : '正在准备手机创作地址…'
-    $('qrPlaceholder').textContent = isPublic ? '等待开启公网分享' : '正在生成微信二维码…'
+    $('mobileUrl').textContent = pub.error ? '公网分享尚未就绪' : '尚未开启公网分享'
+    $('qrPlaceholder').textContent = pub.error ? '点「开启公网分享」重试' : '点击「开启公网分享」生成微信二维码'
     $('qrBox').title = ''
-    if (isPublic) {
-      $('mobileHint').textContent = pub.error || '公网分享未开启。点击上方「公网分享 · 任意网络」开启，开启后手机无需和电脑连接同一个 Wi-Fi。'
-      $('mobileHelp').textContent = '公网模式自动选择可用 HTTPS 隧道（localhost.run ↔ Cloudflare），并需要 6 位访问口令。默认不开启；开启后 30 分钟自动关闭。若自动通道失败，请检查网络后重试，或先用局域网/手机热点。'
-    } else {
-      $('mobileHint').textContent = '打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。'
-    }
+    $('mobileHint').textContent = pub.error || '手机共创默认使用公网 HTTPS 分享（手机无需与电脑处于同一网络）。点「开启公网分享 · 生成微信二维码」即可开始。'
+    $('mobileHelp').textContent = '开启后会生成临时 HTTPS 链接与 6 位访问口令，30 分钟自动关闭；仅开放手机创作页，不开放 DSH 桥接与电脑文件。若自动通道暂时不可用，请稍后重试。'
   }
-  if (isPublic && pub.active) {
+  if (active) {
     $('publicPin').textContent = pub.pin || '------'
     $('publicTimer').textContent = publicRemainText()
     $('publicSubmissions').textContent = '本次 ' + (pub.submissions || 0) + ' / ' + (pub.maxSubmissions || 30) + ' 份'
+  } else {
+    $('publicPin').textContent = '------'
+    $('publicTimer').textContent = ''
+    $('publicSubmissions').textContent = ''
   }
   const list = mobileSortedList(state.mobileSubmissions)
   $('mobileCount').textContent = list.length + ' 份'
@@ -497,7 +437,7 @@ function renderMobile() {
         '<span class="mobile-thumb"><img src="' + sub.sketch + '" alt="' + escapeHtml(sub.nickname) + ' 的手机共创"></span>' +
         '<span class="mobile-item-body"><span class="mobile-item-top"><b>#' + sub.order + ' · ' + escapeHtml(sub.nickname || '手机创作者') + '</b><time>' + escapeHtml(mobileTime(sub.submittedAt)) + '</time></span>' +
         '<span class="mobile-item-prompt">' + escapeHtml(sub.prompt || '（只画了画，没有写文字）') + '</span></span></button>').join('')
-    : '<div class="mobile-empty">还没有微信提交。打开微信扫一扫上方二维码，画完点「提交到电脑画板」，就会按提交时间出现在这里。</div>'
+    : '<div class="mobile-empty">还没有手机提交。点击「开启公网分享 · 生成微信二维码」，用微信扫一扫后画完提交，就会按提交时间出现在这里。</div>'
   const preview = list.find(item => item.id === state.mobilePreviewId)
   $('mobilePreview').hidden = !preview
   if (preview) {
@@ -506,13 +446,12 @@ function renderMobile() {
     $('mobilePreviewArt').innerHTML = '<img src="' + preview.sketch + '" alt="手机共创作品">'
     $('mobilePreviewPrompt').textContent = preview.prompt || '（只画了画，没有写文字）'
   }
-  const zoomOpen = Boolean(state.qrZoom && ready)
+  const zoomOpen = Boolean(state.qrZoom && active)
   $('qrZoomMask').hidden = !zoomOpen
   if (zoomOpen) {
-    $('qrZoomImage').src = isPublic ? pub.qr : lan.qr
-    $('qrZoomUrl').textContent = isPublic ? pub.url : lan.url
+    $('qrZoomImage').src = pub.qr
+    $('qrZoomUrl').textContent = pub.url
   }
-  renderLanDiag()
 }
 
 // 图壳适配：银色壳身空白模板 + 原画直接贴图（保留原画线条，只叠加图案，等比居中）
@@ -1018,9 +957,8 @@ function render() {
     syncBrushUI(); updateRefUI()
     if ($('maxCanvasBtn')) $('maxCanvasBtn').textContent = state.canvasMax ? '↩ 还原画板' : '⛶ 最大化画板'
     if ($('draftStatus') && state.draftStatus) { $('draftStatus').textContent = state.draftStatus; $('draftStatus').style.color = state.draftStatus.indexOf('失败') === 0 ? '#b91c1c' : '' }
+    if ($('promptOutput')) paintPromptResult()
     $('sourceStep2').textContent = sourceLabel()
-    $('optimizeBtn').disabled = state.generating || Boolean(state.enhancePending) || !(($('prompt2').value || '').trim())
-    $('optimizeBtn').textContent = state.enhancePending ? '提示词插件精修中…' : '调用提示词插件优化'
     $('nextBtn').disabled = !($('prompt1').value || '').trim() || state.generating
     $('confirmBtn').disabled = !state.art || state.generating
     $('sendBtn').disabled = state.sending || state.generating || !state.confirmed || !state.art
@@ -1037,7 +975,6 @@ function render() {
       $('autoBoldBtn').textContent = state.autoBold ? '自动加粗重点：开' : '自动加粗重点：关'
       $('autoBoldBtn').classList.toggle('primary', state.autoBold)
     }
-    if ($('cancelEnhanceBtn')) $('cancelEnhanceBtn').hidden = !state.enhancePending
     // step 4
     $('sendArtWrap').innerHTML = state.art ? '<img class="final-art sm" src="' + state.art + '" alt="已确认的最终成品">' : ''
     $('sendTitle').textContent = state.title || '画板创作需求'
@@ -1087,15 +1024,52 @@ function render() {
   $('zoomIn').addEventListener('click', () => { state.zoom = Math.min(2, Math.round((state.zoom + 0.25) * 100) / 100); render() })
   $('zoomOut').addEventListener('click', () => { state.zoom = Math.max(0.5, Math.round((state.zoom - 0.25) * 100) / 100); render() })
   $('zoomReset').addEventListener('click', () => { state.zoom = 1; render() })
-  $('prompt1').addEventListener('input', event => { readFields(); syncPrompt(event.target.value); render(); scheduleDraftSave() })
-  $('prompt2').addEventListener('input', event => { syncPrompt(event.target.value); render() })
+  $('prompt1').addEventListener('input', event => { readFields(); syncPrompt(event.target.value); state.promptCategoryManual = false; state.promptCategory = 'auto'; render(); scheduleDraftSave() })
+  $('prompt2').addEventListener('input', event => {
+    const value = event.target.value
+    state.prompt = value; state.draft = value
+    if ($('prompt1').value !== value) $('prompt1').value = value
+    state.optimized = ''; state.source = '尚未优化'; state.confirmed = false; state.art = ''; state.mode = ''; state.promptResult = null
+    if (promptCraftTimer) clearTimeout(promptCraftTimer)
+    promptCraftTimer = setTimeout(() => { promptCraftTimer = null; if (state.step === 2) runPromptCraft({ quiet: true }) }, 320)
+    render(); scheduleDraftSave()
+  })
   for (const id of ['titleInput', 'qtyInput', 'budgetInput']) $(id).addEventListener('input', () => { readFields(); state.confirmed = false; render(); scheduleDraftSave() })
-  $('exampleBtn').addEventListener('click', () => { const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'; $('prompt1').value = demo; $('prompt2').value = demo; $('titleInput').value = '飞鸟耳机包 · 画板概念'; $('qtyInput').value = '300'; $('budgetInput').value = '180'; syncPrompt(demo); readFields(); state.step = 1; setNotice('已填入一只示例，仅作可编辑草稿；也可以清空后写任何创作想法。'); render(); scheduleDraftSave() })
+  $('exampleBtn').addEventListener('click', () => { const demo = '我想要一个飞鸟造型的耳机包：紫色棉麻面料、图案刺绣、小嘴巴单独拼接、紫色大圆扣；同时做滴胶亚克力挂件和卡片/标签卡，300 套起，全包。'; $('prompt1').value = demo; $('prompt2').value = demo; $('titleInput').value = '飞鸟耳机包 · 画板概念'; $('qtyInput').value = '300'; $('budgetInput').value = '180'; state.promptCategoryManual = false; state.promptCategory = 'auto'; syncPrompt(demo); readFields(); state.step = 1; setNotice('已填入一只示例，仅作可编辑草稿；也可以清空后写任何创作想法。'); render(); scheduleDraftSave() })
   $('modePersonal').addEventListener('click', () => { state.purpose = 'personal'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「个人创作 · 灵感实现」：不要求数量 / 预算 / 交期等生产指标。'); render(); scheduleDraftSave() })
   $('modeBatch').addEventListener('click', () => { state.purpose = 'batch'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「小批量生产」：保留数量 / 预算 / 交期，用于匹配量产团队与工序。'); render(); scheduleDraftSave() })
-  $('nextBtn').addEventListener('click', () => { readFields(); const text = $('prompt1').value.trim(); if (!text) { setNotice('请先输入或说出指令。'); render(); return } state.prompt = text; state.step = 2; $('prompt2').value = text; setNotice('进入提示词优化：点击「调用提示词增强优化」，完成后自动生成最终成品。'); render(); setTimeout(() => { void optimize() }, 120) })
-  $('optimizeBtn').addEventListener('click', () => { void optimize() })
-  $('localExpandBtn').addEventListener('click', () => { void localExpand() })
+  $('nextBtn').addEventListener('click', () => {
+    readFields(); const text = $('prompt1').value.trim()
+    if (!text) { setNotice('请先输入或说出指令。'); render(); return }
+    state.prompt = text; state.draft = text; state.step = 2; $('prompt2').value = text
+    state.promptCategoryManual = false; state.promptCategory = 'auto'; state.promptResult = null; state.optimized = ''; state.source = '尚未优化'; state.art = ''; state.mode = ''; state.confirmed = false
+    render(); runPromptCraft()
+  })
+  $('optimizeBtn').addEventListener('click', () => { void runPromptCraft() })
+  $('generateArtBtn').addEventListener('click', () => {
+    if (!state.promptResult) { runPromptCraft({ quiet: true }); if (!state.promptResult) return }
+    state.step = 3; void generate(false)
+  })
+  $('copyPromptBtn').addEventListener('click', () => { void copyPromptText(state.promptResult ? state.promptResult.copyText : '', '完整提示词') })
+  $('copyPositiveBtn').addEventListener('click', () => { void copyPromptText(state.promptResult ? state.promptResult.positive : '', '正向提示词') })
+  $('copyNegativeBtn').addEventListener('click', () => { void copyPromptText(state.promptResult ? state.promptResult.negative : '', '负面提示词') })
+  $('promptCategory').addEventListener('change', event => {
+    const value = event.target.value
+    if (value === 'auto') { state.promptCategoryManual = false; state.promptCategory = 'auto' } else { state.promptCategoryManual = true; state.promptCategory = value }
+    runPromptCraft({ quiet: false })
+  })
+  $('promptGenerator').addEventListener('change', event => {
+    state.promptGenerator = event.target.value
+    if (!state.promptResult && !promptDraft()) { render(); return }
+    runPromptCraft({ quiet: true })
+    const gen = promptEngine() ? promptEngine().getGenerator(state.promptGenerator) : null
+    setNotice('已切换目标生成器：' + (gen ? gen.name : state.promptGenerator) + '；提示词已按该生成器的表达习惯重写。'); render()
+  })
+  $('promptMode').addEventListener('change', event => {
+    state.promptMode = event.target.value === 'mockup' ? 'mockup' : 'pattern'
+    runPromptCraft({ quiet: true })
+    setNotice(state.promptMode === 'mockup' ? '已切换为「整壳效果图 · 银色壳身」：保留宽幅三摄、只叠图案、不加底板。' : '已切换为「图案模式 · 只出图案」：透明或白底、不画手机壳/文字/边框/阴影，后续进图壳适配。'); render()
+  })
   $('backToBoard').addEventListener('click', () => goStep(1))
   $('regenSketch').addEventListener('click', () => { void generate(false) })
   $('regenPrompt').addEventListener('click', () => { void generate(true) })
@@ -1114,13 +1088,6 @@ function render() {
   $('autoBoldBtn').addEventListener('click', () => {
     state.autoBold = !state.autoBold
     setNotice(state.autoBold ? '自动加粗已开启：提示词中的分段、关键词与数量会以粗体强调。' : '自动加粗已关闭：提示词使用普通字重显示。')
-    render()
-  })
-  $('cancelEnhanceBtn').addEventListener('click', () => {
-    if (!state.enhancePending) return
-    state.enhancePending = null
-    state.source = '即时初稿 · 本地开放扩写（已取消插件精修）'
-    setNotice('已取消等待插件精修，保留当前即时初稿；需要时可重新点「调用提示词插件优化」。')
     render()
   })
   $('minBtn').addEventListener('click', () => bridge.minimize())
@@ -1188,47 +1155,39 @@ function render() {
 
   // window / bridge
   bridge.windowState().then(info => { state.pinned = Boolean(info && info.alwaysOnTop); render() }).catch(() => {})
-  let bridgePoll = null
-  async function pollBridge() {
+  async function refreshBridgeStatus() {
     try {
       const status = await bridge.bridgeStatus()
-      if (status) {
-        const changed = JSON.stringify(status) !== JSON.stringify(state.bridge)
-        state.bridge = status
-        if (state.enhancePending && status.lastAck && status.lastAck.id === state.enhancePending.id) {
-          if (changed) render()
-          await applyEnhanceAck(status.lastAck)
-          return
-        }
-        if (status.lastAck && status.lastAck.id === state.sentId && state.lastAckId !== status.lastAck.id) {
-          state.lastAckId = status.lastAck.id
-          setNotice(status.lastAck.ok ? 'DSH 已接收桌面画板需求并完成匹配/开工。可以切到 DSH 工作区查看。' : 'DSH 已接收，但处理未完成；请到 DSH 查看提示。')
-        }
-        if (changed) render()
+      if (!status) return
+      const changed = JSON.stringify(status) !== JSON.stringify(state.bridge)
+      state.bridge = status
+      if (status.lastAck && state.sentId && status.lastAck.id === state.sentId && state.lastAckId !== status.lastAck.id) {
+        state.lastAckId = status.lastAck.id
+        setNotice(status.lastAck.ok ? 'DSH 已接收桌面画板需求并完成匹配/开工。可以切到 DSH 工作区查看。' : 'DSH 已接收，但处理未完成；请到 DSH 查看提示。')
       }
+      if (changed) render()
     } catch (error) {}
   }
+  let bridgeAckTimers = []
+  function scheduleBridgeAckChecks() {
+    bridgeAckTimers.forEach(timer => clearTimeout(timer)); bridgeAckTimers = []
+    ;[1200, 3000, 6000, 10000].forEach(ms => bridgeAckTimers.push(setTimeout(() => { void refreshBridgeStatus() }, ms)))
+  }
   bridge.onBridgeChanged(status => { if (status) { state.bridge = status; render() } })
-  bridgePoll = setInterval(pollBridge, 1100); pollBridge()
+  void refreshBridgeStatus()
 
-  // multi-user mobile collaboration: QR session + submissions sorted by submission time
-  async function loadMobileInfo() {
-    try {
-      const info = await bridge.mobileInfo()
-      if (info && info.ok) {
-        state.mobileInfo = info
-        state.mobileSubmissions = mobileSortedList(info.submissions || [])
-      } else {
-        state.mobileInfo = null
-      }
-    } catch (error) { state.mobileInfo = null }
+  // 手机共创（仅公网 HTTPS 分享 + 提交列表）
+  async function loadMobileState() {
     try {
       const publicInfo = await bridge.mobilePublicInfo()
       if (publicInfo && publicInfo.ok) state.publicShare = publicInfo
     } catch (error) {}
+    try {
+      const list = await bridge.getMobileSubmissions()
+      if (Array.isArray(list)) state.mobileSubmissions = mobileSortedList(list)
+    } catch (error) {}
     render()
     scheduleCasePreview()
-    void refreshLanDiag(true)
   }
   function loadMobileSubmission(sub) {
     if (!sub || !sub.sketch) return
@@ -1240,7 +1199,6 @@ function render() {
       const w = img.width * scale; const h = img.height * scale
       ctx.drawImage(img, (board.width - w) / 2, (board.height - h) / 2, w, h)
       state.hasDrawing = true
-      state.enhancePending = null
       const base = sub.prompt || state.prompt || ''
       $('prompt1').value = base; syncPrompt(base); state.draft = base
       if (!$('titleInput').value.trim()) $('titleInput').value = (sub.nickname || '手机创作者') + ' 的手机共创'
@@ -1262,85 +1220,25 @@ function render() {
     render()
     scheduleCasePreview()
   })
-  // 自动修复：若实时 IPC 偶发丢失（例如系统休眠、窗口重载），定期向主进程对账手机提交列表。
-  let mobileSyncBusy = false
-  async function syncMobileSubmissions() {
-    if (mobileSyncBusy || state.mobilePreviewId) return
-    mobileSyncBusy = true
-    try {
-      const list = await bridge.getMobileSubmissions()
-      if (Array.isArray(list)) {
-        const sorted = mobileSortedList(list)
-        const sig = items => items.map(item => item.id + ':' + item.order + ':' + item.submittedAt).join('|')
-        if (sig(sorted) !== sig(state.mobileSubmissions)) {
-          state.mobileSubmissions = sorted
-          render()
-          scheduleCasePreview()
-        }
-      }
-    } catch (error) {} finally { mobileSyncBusy = false }
-  }
-  setInterval(() => { void syncMobileSubmissions() }, 3500)
-  window.addEventListener('focus', () => { void syncMobileSubmissions() })
   $('copyMobileUrl').addEventListener('click', async () => {
-    const isPublic = state.mobileMode === 'public'
     const pub = state.publicShare || {}
-    const url = isPublic ? (pub.active ? pub.url : '') : (state.mobileInfo && state.mobileInfo.url)
-    if (!url) { setNotice(isPublic ? '公网分享还没开启或已关闭。' : '手机共创地址还没准备好，请稍候。'); render(); return }
-    const text = isPublic ? url + '\n访问口令：' + (pub.pin || '') : url
+    if (!pub.active || !pub.url) { setNotice('公网分享还没开启或已关闭；请点「开启公网分享」。'); render(); return }
+    const text = pub.url + '\n访问口令：' + (pub.pin || '')
     try {
       await navigator.clipboard.writeText(text)
-      setNotice(isPublic ? '公网链接和访问口令已复制；请把两者一起发给参与者。' : '微信创作链接已复制：' + url)
+      setNotice('公网链接和访问口令已复制；请把两者一起发给参与者。')
     } catch (error) { setNotice('复制失败，请手动选中链接复制：' + text) }
     render()
   })
   const openQrZoom = () => {
-    const isPublic = state.mobileMode === 'public'
-    const info = isPublic ? state.publicShare : state.mobileInfo
-    if (!info || !info.qr || (isPublic && !info.active)) { setNotice(isPublic ? '公网二维码还没准备好；如显示失败请重新开启公网分享。' : '微信二维码还在准备中，请稍候。'); render(); return }
+    const info = state.publicShare || {}
+    if (!info.qr || !info.active) { setNotice('公网二维码还没准备好；请先开启公网分享，或待隧道建立完成后再点放大。'); render(); return }
     state.qrZoom = true; render()
   }
   $('qrBox').addEventListener('click', openQrZoom)
   $('zoomQrBtn').addEventListener('click', openQrZoom)
   $('qrZoomClose').addEventListener('click', () => { state.qrZoom = false; render() })
   $('qrZoomMask').addEventListener('click', event => { if (event.target === $('qrZoomMask')) { state.qrZoom = false; render() } })
-  $('allowFirewallBtn').addEventListener('click', async () => {
-    const button = $('allowFirewallBtn')
-    if (button.disabled) return
-    button.disabled = true; button.textContent = '正在自检 / 请求授权…'
-    setNotice('正在自检局域网（本机服务 + 防火墙）；如防火墙未放行，请在弹出的 UAC 提示中选择「是」。'); render()
-    try {
-      let result = await bridge.repairLan()
-      if (result) state.lanDiag = result
-      if (result && result.firewallRuleExists && result.selfTest) {
-        setNotice((result.firewallAttempted ? '已完成局域网修复：' : '局域网自检通过：') + '防火墙已放行 TCP 17891，本机 LAN 服务自检通过。请手机在同一 Wi-Fi 下重新扫码；若微信仍打不开，多为 Wi-Fi 设备隔离或微信对 HTTP 私网地址的限制 → 改用「公网分享 · 任意网络」或手机热点。')
-      } else if (result && !result.firewallRuleExists) {
-        setNotice('局域网防火墙尚未放行 17891：' + (result.firewallError || 'UAC 未授权或防火墙策略阻止') + '。可再点一次并在 UAC 选「是」，或直接用「公网分享 · 任意网络」。')
-      } else {
-        setNotice('局域网自检结果：本机 LAN 服务不可达（端口 17891），防火墙 ' + (result && result.firewallRuleExists ? '已放行' : '未放行') + '。请点「刷新二维码」重试，或重启画板。')
-      }
-    } catch (error) { setNotice('局域网修复失败：' + (error && error.message || '未知错误')) }
-    button.disabled = false; button.textContent = '局域网一键修复'
-    render()
-  })
-  $('refreshMobile').addEventListener('click', async () => {
-    try {
-      const info = await bridge.refreshMobile()
-      if (info && info.ok) {
-        state.mobileInfo = info
-        state.mobileSubmissions = mobileSortedList(info.submissions || [])
-        state.mobilePreviewId = ''
-        setNotice('已刷新微信共创二维码；旧二维码已失效，请重新用微信扫一扫。')
-      } else { setNotice('刷新二维码失败，请重试。') }
-    } catch (error) { setNotice('刷新二维码失败：' + (error && error.message || '未知错误')) }
-    render()
-    scheduleCasePreview()
-    void refreshLanDiag(false)
-  })
-  $('switchPublicBtn').addEventListener('click', () => {
-    const btn = $('mobileModePublic')
-    if (btn) btn.click()
-  })
   $('mobileList').addEventListener('click', event => {
     const item = event.target.closest('[data-mobile-id]')
     if (!item) return
@@ -1405,13 +1303,12 @@ function render() {
     if (state.caseOpen) drawCaseModalFromCurrent()
   }
   casePreviewCanvas.addEventListener('pointerup', endCaseDrag); casePreviewCanvas.addEventListener('pointercancel', endCaseDrag)
-  // public sharing mode (Cloudflare quick tunnel) with explicit opt-in, PIN and auto-expiry
-  $('mobileModePublic').addEventListener('click', async () => {
+  // 手机共创：仅公网 HTTPS 分享
+  $('publicStartBtn').addEventListener('click', async () => {
     const pub = state.publicShare || {}
-    if (state.mobileMode === 'public' && (pub.active || pub.starting)) return
-    state.mobileMode = 'public'
+    if (pub.active || pub.starting) return
     state.publicShare = { ...pub, active: false, starting: true, error: '' }
-    setNotice('正在建立公网安全隧道（自动选择可用 HTTPS 通道）并确认可访问，请稍候…'); render()
+    setNotice('正在建立公网 HTTPS 隧道（优先 localhost.run，失败自动切换 Cloudflare）并确认可访问，请稍候…'); render()
     try {
       const info = await bridge.startMobilePublic()
       if (info) state.publicShare = info
@@ -1423,57 +1320,57 @@ function render() {
     }
     render()
   })
-  $('mobileModeLan').addEventListener('click', async () => {
-    if (state.mobileMode === 'lan') return
-    const pub = state.publicShare || {}
-    if (pub.active || pub.starting) {
-      try { const info = await bridge.stopMobilePublic(); if (info) state.publicShare = info } catch (error) {}
-    }
-    state.mobileMode = 'lan'; state.qrZoom = false
-    setNotice('已切回局域网二维码；公网链接与口令已失效。'); render()
-    void refreshLanDiag(false)
-  })
   $('publicStopBtn').addEventListener('click', async () => {
     try {
       const info = await bridge.stopMobilePublic()
       state.publicShare = info || { ...(state.publicShare || {}), active: false }
-      state.mobileMode = 'lan'; state.qrZoom = false
-      setNotice('已关闭公网分享；公网链接与口令立即失效，已切回局域网。')
+      state.qrZoom = false
+      setNotice('已关闭公网分享；公网链接与口令立即失效。')
     } catch (error) { setNotice('关闭公网分享失败：' + (error && error.message || '未知错误')) }
     render()
   })
   $('publicRotateBtn').addEventListener('click', async () => {
+    const btn = $('publicRotateBtn'); if (btn && btn.disabled) return
+    if (btn) btn.disabled = true
+    state.qrZoom = false
+    state.publicShare = { ...(state.publicShare || {}), active: false, starting: true, qr: '', url: '', pin: '', error: '' }
+    setNotice('正在重建公网隧道并生成新的链接与口令，请稍候…'); render()
     try {
-      const info = await bridge.rotateMobilePublic()
-      if (info && info.active) {
-        state.publicShare = info; state.qrZoom = false
-        setNotice('已更换公网链接与 6 位口令；旧二维码和旧口令立即失效，请重新扫码并发送新口令。')
-      } else setNotice('更换失败：' + ((info && info.error) || '公网分享未开启'))
-    } catch (error) { setNotice('更换失败：' + (error && error.message || '未知错误')) }
+      try { await bridge.stopMobilePublic() } catch (error) {}
+      const info = await bridge.startMobilePublic()
+      if (info) state.publicShare = info
+      if (info && info.ok && info.active) setNotice('已重建公网隧道并更换链接与 6 位口令；旧二维码和旧口令立即失效，请重新扫码并发送新口令。')
+      else setNotice('重建失败：' + ((info && info.error) || '公网隧道暂不可用，请稍后重试'))
+    } catch (error) {
+      state.publicShare = { ...(state.publicShare || {}), active: false, starting: false, error: error && error.message || '未知错误' }
+      setNotice('重建失败：' + (error && error.message || '未知错误'))
+    }
+    if (btn) btn.disabled = false
     render()
   })
   bridge.onMobilePublicChanged(info => {
     if (!info) return
+    const hadActive = Boolean(state.publicShare && state.publicShare.active)
     state.publicShare = info
-    if (!info.active && !info.starting && state.mobileMode === 'public' && info.error && (info.error.includes('到期') || info.error.includes('断开'))) {
-      state.mobileMode = 'lan'; state.qrZoom = false
-      setNotice(info.error)
+    if (!info.active && !info.starting && info.error && (info.error.includes('到期') || info.error.includes('断开'))) {
+      state.qrZoom = false
+      if (hadActive || info.error) setNotice(info.error)
     }
     render()
   })
   setInterval(() => {
-    if (state.mobileMode === 'public' && state.publicShare && state.publicShare.active) {
+    if (state.publicShare && state.publicShare.active) {
       const timer = $('publicTimer'); if (timer) timer.textContent = publicRemainText()
       if (Date.now() >= state.publicShare.expiresAt) {
         state.publicShare = { ...state.publicShare, active: false, qr: '', url: '', pin: '' }
-        state.mobileMode = 'lan'; state.qrZoom = false
+        state.qrZoom = false
         setNotice('公网分享已到期，已自动关闭；链接与口令已失效。')
         render()
       }
     }
   }, 1000)
   restoreDraft()
-  loadMobileInfo()
+  loadMobileState()
   loadCaseTemplates()
 
   window.addEventListener('resize', () => { if (state.canvasMax) render() })
@@ -1510,9 +1407,10 @@ function render() {
     state.hasDrawing = true
     await wait(500)
     result.caseAdapt = { templates: state.caseTemplates.length, miniHasArt: state.caseMiniHasArt, templateId: getCaseTemplate() ? getCaseTemplate().id : '' }
-    state.step = 2; $('prompt2').value = demo; render()
-    $('localExpandBtn').click()
-    await wait(2200)
+    state.step = 2; $('prompt2').value = demo; state.promptResult = null; render()
+    runPromptCraft({ quiet: true }); await wait(300)
+    result.promptCraft = { category: state.promptResult ? state.promptResult.category.name : '', generator: state.promptResult ? state.promptResult.generator.name : '', copyLength: state.promptResult ? state.promptResult.copyText.length : 0 }
+    await generate(false); await wait(250)
     result.afterOptimize = { step: state.step, optimized: state.optimized.length, art: Boolean(state.art), mode: state.mode, confirmed: state.confirmed, panels: [1, 2, 3, 4].filter(i => !$('panel' + i).hidden) }
     goStep(4); result.blockedBeforeConfirm = { step: state.step, notice: state.notice }
     $('confirmBtn').click(); await wait(200)

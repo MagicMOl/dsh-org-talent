@@ -98,12 +98,10 @@ main{padding:16px 20px 18px;height:calc(100vh - 46px);overflow:auto;background:r
 .mobile-preview-prompt{font-size:11px;line-height:1.7;color:#31577f;margin:0;white-space:pre-wrap;font-weight:500}
 .mobile-preview-actions{align-items:center}
 
-/* mobile QR usability: larger scannable code, firewall / hotspot guidance, enlarged QR */
+/* mobile QR usability: larger scannable code, enlarged QR */
 .qr-box{width:140px;height:140px;cursor:zoom-in}
 .mobile-join{align-items:flex-start}
 .mobile-help{font-size:8.5px;line-height:1.6;color:#5f7693;margin:0;border-left:2px solid #bfdbfe;padding-left:6px}
-#allowFirewallBtn{font-weight:700;color:#1d4ed8;border-color:#93c5fd;background:#eff6ff}
-#allowFirewallBtn:disabled{opacity:.55}
 .qr-zoom-mask{position:fixed;inset:0;z-index:1002;background:rgba(15,44,82,.4);display:flex;align-items:center;justify-content:center;padding:22px}
 .qr-zoom-mask[hidden]{display:none}
 .qr-zoom-card{width:min(430px,92vw);max-height:94vh;overflow:auto;background:#fff;border:1px solid #c9dcf5;border-radius:16px;padding:13px 15px 14px;box-shadow:0 24px 70px rgba(15,44,82,.26);display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -119,16 +117,12 @@ main{padding:16px 20px 18px;height:calc(100vh - 46px);overflow:auto;background:r
 .wechat-glyph{width:13px;height:13px;border-radius:4px;background:#22c55e;color:#fff;font-size:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
 
 /* public share (Cloudflare quick tunnel) + guardrails */
-.mobile-mode-switch{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 3px}
-.mobile-mode-btn{height:24px;padding:0 9px;border:1px solid #cfe0f5;border-radius:8px;background:#f7fbff;color:#41648e;font-size:9px;font-weight:700;cursor:pointer}
-.mobile-mode-btn.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff;box-shadow:0 3px 8px rgba(37,99,235,.2)}
-.mobile-mode-note{font-size:8px;color:#7b90ac;line-height:1.45}
 .public-gate-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border:1px solid #bfdbfe;background:#eff6ff;border-radius:9px;padding:6px 9px;margin-top:2px}
 .public-gate-label{font-size:8.5px;color:#41648e;font-weight:700}
 #publicPin{font-family:Consolas,Menlo,monospace;font-size:18px;letter-spacing:2px;color:#0d2a52;font-weight:800}
 .public-timer,.public-limit{font-size:8.5px;color:#41648e;font-weight:600}
 .public-security{font-size:8px;line-height:1.65;color:#5f7693;margin:0;background:#f8fbff;border:1px dashed #bfd6f5;border-radius:8px;padding:5px 8px}
-.lan-only[hidden],.public-only[hidden],.public-gate-row[hidden],.public-security[hidden]{display:none!important}
+.public-gate-row[hidden],.public-security[hidden]{display:none!important}
 
 /* 图壳适配 · case template adaptation */
 .case-entry-btn{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;font-weight:700}
@@ -176,10 +170,7 @@ main{padding:16px 20px 18px;height:calc(100vh - 46px);overflow:auto;background:r
 .case-actions .btn:disabled{opacity:.5;cursor:not-allowed}
 
 /* QR link diagnostics + public tunnel fallback */
-.lan-diag{font-size:8.5px;line-height:1.65;color:#31577f;background:#f6faff;border:1px solid #c9dcf5;border-radius:8px;padding:5px 8px;margin:0}
-.lan-diag[hidden]{display:none}
 
-#switchPublicBtn{border-color:#86efac;background:#f0fdf4;color:#166534;font-weight:700}
 
 /* === 1.60.0: palette, brush categories, reference tracing, draft, max canvas === */
 .paint-tools{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;background:#f8fbff;padding:7px 8px}
@@ -215,3 +206,30 @@ body.canvas-focus .stage{min-width:0!important;flex:none}
 body.canvas-focus .zoom-bar .z,body.canvas-focus .zoom-btn,body.canvas-focus .zoom-label,body.canvas-focus #zoomReset,body.canvas-focus .zoom-hint{display:none!important}
 body.canvas-focus .max-btn{background:#12325c!important;color:#fff!important;border-color:#12325c!important}
 body.canvas-focus .paint-tools{flex:none}
+
+/* === 1.61.0: category-aware prompt optimizer + public-only mobile sharing === */
+.prompt-controls{display:grid;grid-template-columns:1.15fr .85fr 1.2fr .9fr;gap:8px}
+.prompt-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.prompt-field[hidden]{display:none!important}
+.prompt-field span,.prompt-fixed span{font-size:8.5px;color:var(--faint)}
+.prompt-field .input{height:32px;background:#fff;font-size:10px}
+.prompt-fixed{display:flex;flex-direction:column;gap:3px;justify-content:center;background:#f4f9ff;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.prompt-fixed b{font-size:10.5px;color:#174ea6}
+.prompt-badge{font-size:9px;padding:3px 9px;border-radius:999px;background:#e8f1ff;border:1px solid #bfdbfe;color:#1d4ed8;font-weight:700;white-space:nowrap}
+.prompt-draft-label{font-size:9px;color:var(--muted);font-weight:700}
+.prompt-output-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:3px}
+.prompt-output-head b{font-size:11px}
+.prompt-output-meta{font-size:9px;color:var(--muted)}
+.prompt-copy-btns{display:inline-flex;gap:5px;flex-wrap:wrap;margin-left:auto}
+.prompt-output{min-height:220px;font:10px/1.7 Consolas,"Microsoft YaHei",monospace;background:#fbfdff;color:#243b5a;white-space:pre-wrap}
+.prompt-copy-hint{font-size:9px;color:#1d7a5b;margin:0;min-height:14px}
+.prompt-explain{border:1px solid var(--line);border-radius:10px;background:#f8fbff;padding:8px 10px}
+.prompt-explain-head{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.prompt-explain-head b{font-size:10.5px}
+.prompt-explain-head span{font-size:8.5px;color:var(--faint)}
+.prompt-why{margin:0;padding-left:16px;font-size:9.5px;line-height:1.75;color:var(--muted)}
+.prompt-why li{margin-bottom:3px}
+.mobile-public-intro{background:#f7faff;border:1px solid var(--line);border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;gap:3px}
+.mobile-public-lead,.mobile-public-note{margin:0;font-size:9px;line-height:1.65;color:var(--muted)}
+.mobile-public-note{color:var(--faint);font-size:8.5px}
+@media (max-width:1250px){.prompt-controls{grid-template-columns:1fr 1fr}.prompt-fixed{min-height:48px}}

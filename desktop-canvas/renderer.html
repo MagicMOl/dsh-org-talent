@@ -104,16 +104,41 @@
         </section>
 
         <section class="panel" id="panel2" hidden>
-          <section class="card">
-            <div class="card-head"><div><b>02 · 提示词优化</b><span>通过本机桥接调用 DSH 的提示词增强插件；不追加固定案例 / 风格 / 限制</span></div></div>
-            <textarea class="textarea" id="prompt2" rows="6"></textarea>
-            <div class="row">
-              <button class="btn primary" id="optimizeBtn">调用提示词插件优化</button>
-              <button class="btn small" id="backToBoard">返回画板</button>
-              <button class="btn small" id="localExpandBtn">备用：本地开放扩写</button>
+          <section class="card prompt-card">
+            <div class="card-head">
+              <div><b>02 · 提示词优化</b><span>本地品类引擎：识别手机壳 / 文创，按品类补齐生图要素；不联网、不扫描设备、不等待插件</span></div>
+              <span class="prompt-badge" id="promptDetectBadge">自动识别</span>
+            </div>
+            <div class="prompt-controls">
+              <label class="prompt-field"><span>品类</span><select id="promptCategory" class="input"></select></label>
+              <label class="prompt-field"><span>目标生成器</span><select id="promptGenerator" class="input"></select></label>
+              <label class="prompt-field" id="promptModeField"><span>手机壳模式</span><select id="promptMode" class="input"><option value="pattern">图案模式 · 只出图案（推荐）</option><option value="mockup">整壳效果图 · 银色壳身</option></select></label>
+              <div class="prompt-fixed"><span>尺寸与比例</span><b>1200 × 1600 · 3:4</b></div>
+            </div>
+            <label class="prompt-draft-label" for="prompt2">你的想法（可继续补充，改动后自动重新生成）</label>
+            <textarea class="textarea prompt-draft" id="prompt2" rows="4" placeholder="写下你想做的手机壳或文创；即使只有一句也可以，例如：做一款祝福水母银色手机壳，淡紫、薄荷绿，飘带写「平安喜乐」"></textarea>
+            <div class="row prompt-actions">
+              <button class="btn primary" id="optimizeBtn" type="button">重新生成优化提示词</button>
+              <button class="btn primary" id="generateArtBtn" type="button">下一步 · 生成概念成品</button>
+              <button class="btn small" id="backToBoard" type="button">返回画板</button>
               <span class="source" id="sourceStep2">尚未优化</span>
             </div>
-            <p class="hint">优化请求由桌面小窗通过 SSE 桥接交给 DSH「组织人才匹配」插件的后台桥接，再调用已安装的 dsh-prompt-rewriter（/api/prompt-enhance）；请在 DSH 左侧打开「组织人才匹配」面板（保持后台运行即可，画板本身只显示在本桌面小窗）。<strong>为了不等太久：点优化后会先在本机生成「即时初稿」，你可先查看／继续；插件返回后自动替换为插件版（已确认/送出则不会覆盖）。</strong>如果希望插件本身更快，可在 DSH「设置 → 提示词增强」打开「用哪个模型改写」，固定一个响应更快的模型。</p>
+            <p class="prompt-copy-hint" id="promptCopyHint"></p>
+            <div class="prompt-output-head">
+              <b>生成的提示词</b>
+              <span class="prompt-output-meta" id="promptOutputMeta"></span>
+              <span class="prompt-copy-btns">
+                <button class="btn primary" id="copyPromptBtn" type="button">一键复制提示词</button>
+                <button class="btn small" id="copyPositiveBtn" type="button">仅复制正向词</button>
+                <button class="btn small" id="copyNegativeBtn" type="button">仅复制负面词</button>
+              </span>
+            </div>
+            <textarea class="textarea prompt-output" id="promptOutput" rows="13" readonly spellcheck="false" placeholder="优化结果会显示在这里…"></textarea>
+            <div class="prompt-explain" id="promptWhyWrap">
+              <div class="prompt-explain-head"><b>为什么这样写</b><span>品类 / 模式 / 生成器适配的简短说明</span></div>
+              <ul class="prompt-why" id="promptWhy"></ul>
+            </div>
+            <p class="hint">纯本地规则 + 品类知识库，瞬间出结果：不调用外部模型、不等待插件、不联网。可把提示词复制到即梦 / 豆包 / 通义万相 / 可灵继续微调。手机壳图案模式只出图案；后续进入「图壳适配」时只叠图案、保留银色亮面壳身（不加底板、不遮宽幅三摄、不超出印刷安全区）。</p>
           </section>
         </section>
 
@@ -135,7 +160,6 @@
               <button class="btn small" id="downloadPng">下载 PNG</button>
               <button class="btn small" id="openCaseFromArt">图壳适配 · 手机壳</button>
               <button class="btn small bold-toggle" id="autoBoldBtn" title="自动加粗提示词中的关键词、数字与分段">自动加粗重点：开</button>
-              <button class="btn small" id="cancelEnhanceBtn" hidden>取消插件精修（保留即时初稿）</button>
             </div>
             <div class="confirm-bar">
               <p>确认前不会进入人才匹配。确认后你仍可在下一步返回修改。</p>
@@ -165,31 +189,35 @@
 
       <aside class="side-col">
         <section class="card mobile-card" id="mobileCard">
-          <div class="card-head"><div><b>多人共创 · 微信扫码</b><span>打开微信扫一扫，画完自动同步到电脑</span></div><span class="mobile-count" id="mobileCount">0 份</span></div>
-          <div class="mobile-mode-switch">
-            <button type="button" class="mobile-mode-btn active" id="mobileModeLan">局域网</button>
-            <button type="button" class="mobile-mode-btn" id="mobileModePublic">公网分享 · 任意网络</button>
-            <span class="mobile-mode-note">公网模式默认关闭；开启后 30 分钟自动关闭，需口令访问；自动选择可用 HTTPS 隧道</span>
+          <div class="card-head"><div><b>手机共创 · 微信扫码</b><span>默认公网 HTTPS 分享 · 任意网络可扫 · 无需同一网络</span></div><span class="mobile-count" id="mobileCount">0 份</span></div>
+          <div class="mobile-public-intro">
+            <p class="mobile-public-lead"><b>公网分享模式</b>：点击下方按钮生成临时 HTTPS 二维码；手机用微信扫一扫即可打开（4G / 5G 或其他 Wi-Fi 均可）。</p>
+            <p class="mobile-public-note">手机无需与电脑处于同一网络。系统优先 localhost.run，Cloudflare 限流时自动切换；开启后显示 6 位访问口令，30 分钟后自动关闭。</p>
           </div>
           <div class="mobile-join">
             <div class="qr-col">
-              <div class="qr-box" id="qrBox"><img id="mobileQr" alt="微信扫码创作二维码"><span id="qrPlaceholder">正在生成微信二维码…</span></div>
+              <div class="qr-box" id="qrBox"><img id="mobileQr" alt="微信扫码创作二维码"><span id="qrPlaceholder">点击下方按钮生成微信二维码</span></div>
               <div class="wechat-tag"><span class="wechat-glyph">微</span>微信扫一扫</div>
             </div>
             <div class="mobile-join-copy">
-              <div class="mobile-url-row"><code id="mobileUrl">正在准备手机创作地址…</code><button class="mini-btn" id="copyMobileUrl" type="button">复制链接</button></div>
-              <p class="mobile-hint" id="mobileHint">打开微信 → 扫一扫，扫描二维码；在微信里画一画、写一句想法并提交，就会按提交时间出现在这里。</p>
-              <p class="mobile-help" id="mobileHelp">微信扫一扫打不开？① 手机和电脑连同一 Wi-Fi；② 点「允许手机访问（防火墙）」并在 UAC 选「是」；③ 校园 / 访客 Wi-Fi 可能隔离设备 → 用手机热点让电脑连上后点「刷新二维码」。若微信提示外部链接 / 安全提示，点「继续访问」；也可复制链接发到微信文件传输助手后用微信打开。</p>
-              <div class="row"><button class="mini-btn lan-only" id="refreshMobile" type="button">刷新二维码</button><button class="mini-btn" id="zoomQrBtn" type="button">放大微信二维码</button><button class="mini-btn lan-only" id="allowFirewallBtn" type="button">局域网一键修复</button><button class="mini-btn lan-only" id="switchPublicBtn" type="button">局域网扫不开？切公网 HTTPS</button><button class="mini-btn public-only" id="publicRotateBtn" type="button" hidden>换链接与口令</button><button class="mini-btn public-only" id="publicStopBtn" type="button" hidden>关闭公网分享</button><span class="mobile-sort-note">按提交时间排序 · 最早在前</span></div>
+              <div class="mobile-url-row"><code id="mobileUrl">尚未开启公网分享</code><button class="mini-btn" id="copyMobileUrl" type="button" hidden>复制链接</button></div>
+              <p class="mobile-hint" id="mobileHint">手机共创默认使用公网 HTTPS 分享（手机无需与电脑处于同一网络）。点「开启公网分享 · 生成微信二维码」即可开始。</p>
+              <p class="mobile-help" id="mobileHelp">开启后会生成临时 HTTPS 链接与 6 位访问口令，30 分钟自动关闭；仅开放手机创作页，不开放 DSH 桥接与电脑文件。若自动通道暂时不可用，请稍后重试。</p>
+              <div class="row">
+                <button class="btn primary small" id="publicStartBtn" type="button">开启公网分享 · 生成微信二维码</button>
+                <button class="mini-btn" id="zoomQrBtn" type="button" hidden>放大微信二维码</button>
+                <button class="mini-btn" id="publicRotateBtn" type="button" hidden>重建链接与口令</button>
+                <button class="mini-btn" id="publicStopBtn" type="button" hidden>关闭公网分享</button>
+                <span class="mobile-sort-note">按提交时间排序 · 最早在前</span>
+              </div>
             </div>
           </div>
-          <p class="lan-diag" id="lanDiag" hidden>局域网自检：等待检查…</p>
           <div class="public-gate-row" id="publicGateRow" hidden>
             <span class="public-gate-label">访问口令</span><b id="publicPin">------</b>
             <span class="public-timer" id="publicTimer"></span>
             <span class="public-limit" id="publicSubmissions"></span>
           </div>
-          <p class="public-security" id="publicSecurity" hidden>安全护栏：仅通过 HTTPS 公网隧道（Cloudflare Quick Tunnel / localhost.run SSH 备用）开放手机创作页；独立随机链接 + 6 位访问口令；口令错误 5 分钟内最多试 6 次；每个 IP 每分钟最多提交 8 次；本次分享最多收 30 份；到期 / 关闭 / 退出应用自动关闭隧道并让二维码与口令失效；公网链接和口令不写入磁盘。</p>
+          <p class="public-security" id="publicSecurity" hidden>安全护栏：仅通过 HTTPS 公网隧道（localhost.run / Cloudflare Quick Tunnel 备用）开放手机创作页；独立随机链接 + 6 位访问口令；口令错误 5 分钟内最多试 6 次；每个 IP 每分钟最多提交 8 次；本次分享最多收 30 份；到期 / 关闭 / 退出应用自动关闭隧道并让二维码与口令失效；公网链接和口令不写入磁盘。</p>
           <div class="mobile-list" id="mobileList"></div>
         </section>
         <section class="card case-card" id="caseCard">
@@ -235,7 +263,7 @@
       <div class="qr-zoom-head"><b>微信扫一扫 · 手机共创</b><button class="mini-btn" id="qrZoomClose" type="button">关闭</button></div>
       <img id="qrZoomImage" alt="微信扫码创作二维码（放大）">
       <code id="qrZoomUrl"></code>
-      <p>打开微信 → 扫一扫，扫描上方二维码；在微信内画完后提交即可同步到电脑画板。微信提示外部链接时选择「继续访问」；打不开时请允许防火墙，或让电脑连接手机热点后刷新二维码。</p>
+      <p>打开微信 → 扫一扫，扫描上方二维码；在微信内画完后提交即可同步到电脑画板。微信提示外部链接时选择「继续访问」。公网隧道首屏可能较慢，请稍等加载完成；也可复制链接发到微信文件传输助手后用微信打开。</p>
     </div>
   </div>
   <div class="case-mask" id="caseMask" hidden>
@@ -270,6 +298,7 @@
     </div>
   </div>
   <script src="brush-engine.js"></script>
+  <script src="prompt-craft.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

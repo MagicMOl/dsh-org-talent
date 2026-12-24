@@ -60,8 +60,18 @@
                 <span class="ref-controls" id="refControls" hidden>
                   <label class="range-label">透明度 <input type="range" id="refOpacity" min="10" max="75" value="35"><span class="range-value" id="refOpacityLabel">35%</span></label>
                   <button class="mini-btn" id="refToggleBtn" type="button">隐藏</button>
-                  <button class="mini-btn" id="refRemoveBtn" type="button">移除</button>
+                  <button class="mini-btn" id="refRemoveBtn" type="button" title="从暂存区删除当前参考图；可在下方「已删除 · 可恢复」恢复">删除（可恢复）</button>
                 </span>
+              </div>
+              <div class="paint-row ref-tray-row" id="refTrayRow" hidden>
+                <div class="ref-tray-group">
+                  <span class="tool-label">暂存区</span>
+                  <div class="ref-tray" id="refTray"></div>
+                </div>
+                <div class="ref-tray-group ref-trash-group" id="refTrashGroup" hidden>
+                  <span class="tool-label">已删除 · 可恢复</span>
+                  <div class="ref-tray ref-trash" id="refTrash"></div>
+                </div>
               </div>
             </div>
             <div class="zoom-bar">

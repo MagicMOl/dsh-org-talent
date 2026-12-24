@@ -124,6 +124,24 @@
     .prompt-helper-why ul{padding-left:17px;margin:6px 0 0;line-height:1.7}
     .prompt-helper-why li{margin-bottom:4px}
     .prompt-helper-hint{font-size:10.5px;line-height:1.65;color:#1d7a5b;margin:7px 0 0}
+
+    /* 1.61.1: mobile reference staging tray — delete / restore */
+    .ref-tray-row{flex-direction:column;align-items:stretch;gap:5px;margin-bottom:6px}
+    .ref-tray-row[hidden]{display:none!important}
+    .m-ref-tray-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    .m-ref-tray-note{font-size:9px;color:var(--faint)}
+    .m-ref-tray{display:flex;gap:6px;overflow-x:auto;padding:3px 2px 4px;align-items:center;width:100%}
+    .m-ref-thumb-wrap{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:3px}
+    .m-ref-thumb-wrap.active{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 2px rgba(37,99,235,.14)}
+    .m-ref-thumb{border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;width:58px;color:var(--muted);font-size:9px}
+    .m-ref-thumb img{width:48px;height:48px;object-fit:cover;border-radius:7px;border:1px solid var(--line2);display:block}
+    .m-ref-thumb-name{max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .m-ref-thumb-del{position:absolute;top:-5px;right:-5px;width:20px;height:20px;border-radius:50%;border:1px solid #fecaca;background:#fee2e2;color:#b91c1c;font-size:13px;line-height:16px;font-weight:800;padding:0}
+    .m-ref-thumb-restore{border:0;border-radius:6px;background:#dcfce7;color:#166534;font-size:10px;font-weight:700;padding:4px 6px}
+    .m-ref-trash-wrap[hidden]{display:none!important}
+    .m-ref-trash-wrap{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+    .m-ref-trash .m-ref-thumb-wrap{opacity:.8;border-style:dashed;background:#f8fafc}
+    .m-ref-trash .m-ref-thumb img{filter:grayscale(.35)}
 </style>
 </head>
 <body>
@@ -181,8 +199,16 @@
           <span class="ref-controls" id="refControls" hidden>
             <label class="range">透明度 <input type="range" id="refOpacity" min="10" max="75" value="35"><span class="range-value" id="refOpacityLabel">35%</span></label>
             <button class="tbtn" id="refToggleBtn" type="button">隐藏</button>
-            <button class="tbtn" id="refRemoveBtn" type="button">移除</button>
+            <button class="tbtn" id="refRemoveBtn" type="button" title="从暂存区删除当前参考图；可在下方「已删除 · 可恢复」恢复">删除</button>
           </span>
+        </div>
+        <div class="paint-row ref-tray-row" id="mRefTrayRow" hidden>
+          <div class="m-ref-tray-head"><span class="tool-label">参考图暂存区</span><span class="m-ref-tray-note">点缩略图切换当前参考 · × 删除可恢复</span></div>
+          <div class="m-ref-tray" id="mRefTray"></div>
+          <div class="m-ref-trash-wrap" id="mRefTrashWrap" hidden>
+            <span class="tool-label">已删除 · 可恢复</span>
+            <div class="m-ref-tray m-ref-trash" id="mRefTrash"></div>
+          </div>
         </div>
         <div class="board-wrap" id="boardWrap"><div class="board-stack"><canvas id="board" width="900" height="1125" aria-label="手机创作画板"></canvas><img id="refOverlay" class="ref-overlay" alt="参考图（仅描摹辅助）" hidden draggable="false"></div></div>
         <div class="board-hint"><span>直接用手指在画板上涂画 · 参考图只辅助描摹，不会提交</span><span id="drawState">还没开始画</span></div>
@@ -248,8 +274,10 @@
     var BRUSH_GROUPS = window.MagicBrush.BRUSH_GROUPS
     var board = document.getElementById('board')
     var ctx = board.getContext('2d')
-    var state = { color: '#7c5cbf', brush: 12, brushType: 'ink', eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false, ref: null, fullscreen: false, submitted: false, restoringDraft: false, draftStatus: '' }
+    var state = { color: '#7c5cbf', brush: 12, brushType: 'ink', eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false, ref: null, refLibrary: [], refTrash: [], fullscreen: false, submitted: false, restoringDraft: false, draftStatus: '' }
     var DRAFT_KEY = 'magic.mobile.draft.v1'
+    var REF_STAGE_MAX = 6
+    var REF_TRASH_MAX = 6
     var draftTimer = null
     var brushEngine = window.MagicBrush.createBrushEngine({ getCtx: function () { return ctx }, getState: function () { return state } })
     var pin = ''
@@ -341,13 +369,46 @@
       syncBrushUI()
     }
 
+    function refShortName(name) { var text = String(name || '参考图'); return text.length > 14 ? text.slice(0, 12) + '…' : text }
+    function normalizeRefItem(raw) {
+      if (!raw || typeof raw !== 'object' || !raw.dataUrl) return null
+      return {
+        id: String(raw.id || ('ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6))),
+        dataUrl: String(raw.dataUrl), name: String(raw.name || '参考图'),
+        opacity: Math.max(10, Math.min(75, Number(raw.opacity) || 35)), visible: raw.visible !== false,
+      }
+    }
+    function renderMobileRefTray() {
+      var row = document.getElementById('mRefTrayRow'); if (!row) return
+      var lib = state.refLibrary || []; var trash = state.refTrash || []
+      row.hidden = lib.length === 0 && trash.length === 0
+      var tray = document.getElementById('mRefTray')
+      if (tray) tray.innerHTML = lib.map(function (item) {
+        var active = Boolean(state.ref && state.ref.id === item.id)
+        return '<div class="m-ref-thumb-wrap' + (active ? ' active' : '') + '" data-ref-id="' + item.id + '">' +
+          '<button type="button" class="m-ref-thumb" data-ref-action="select" data-ref-id="' + item.id + '" title="点击设为当前描摹参考">' +
+          '<img src="' + item.dataUrl + '" alt="' + item.name.replace(/"/g, '&quot;') + '"><span class="m-ref-thumb-name">' + refShortName(item.name).replace(/</g, '&lt;') + '</span></button>' +
+          '<button type="button" class="m-ref-thumb-del" data-ref-action="delete" data-ref-id="' + item.id + '" title="删除这张参考图（可恢复）" aria-label="删除参考图">×</button></div>'
+      }).join('')
+      var trashWrap = document.getElementById('mRefTrashWrap'); if (trashWrap) trashWrap.hidden = trash.length === 0
+      var trashEl = document.getElementById('mRefTrash')
+      if (trashEl) trashEl.innerHTML = trash.map(function (item) {
+        return '<div class="m-ref-thumb-wrap" data-ref-id="' + item.id + '">' +
+          '<span class="m-ref-thumb"><img src="' + item.dataUrl + '" alt="已删除参考图"><span class="m-ref-thumb-name">' + refShortName(item.name).replace(/</g, '&lt;') + '</span></span>' +
+          '<button type="button" class="m-ref-thumb-restore" data-ref-action="restore" data-ref-id="' + item.id + '" title="恢复这张参考图">恢复</button></div>'
+      }).join('')
+    }
     function updateRefUI() {
       var ref = state.ref; var overlay = document.getElementById('refOverlay'); var controls = document.getElementById('refControls')
+      var lib = state.refLibrary || []; var trash = state.refTrash || []
       if (!ref || !ref.dataUrl) {
         if (overlay) { overlay.hidden = true; overlay.removeAttribute('src'); overlay.dataset.src = '' }
         if (controls) controls.hidden = true
-        document.getElementById('refUploadBtn').textContent = '上传贴图照着画'
-        document.getElementById('refStatus').textContent = '未上传 · 仅辅助描摹，不进入作品'
+        document.getElementById('refUploadBtn').textContent = lib.length ? '＋ 再传一张参考图' : '上传贴图照着画'
+        document.getElementById('refStatus').textContent = lib.length
+          ? '未选中当前参考图 · 点下方缩略图选择'
+          : (trash.length ? '当前无启用参考图 · 已删除 ' + trash.length + ' 张可恢复（随草稿暂存）' : '未上传 · 仅辅助描摹，不进入作品')
+        renderMobileRefTray()
         return
       }
       if (overlay) {
@@ -356,16 +417,38 @@
         overlay.style.opacity = String(Math.max(0.1, Math.min(0.75, (Number(ref.opacity) || 35) / 100)))
       }
       controls.hidden = false
-      document.getElementById('refUploadBtn').textContent = '更换参考图'
-      var refName = String(ref.name || '参考图'); if (refName.length > 18) refName = refName.slice(0, 17) + '…'
-      document.getElementById('refStatus').textContent = '参考图：' + refName + ' · 仅描摹辅助'
+      document.getElementById('refUploadBtn').textContent = '＋ 再传一张参考图'
+      document.getElementById('refStatus').textContent = '当前：' + refShortName(ref.name) + ' · 暂存 ' + lib.length + ' 张' + (trash.length ? ' · 可恢复 ' + trash.length + ' 张' : '') + ' · 仅描摹辅助'
       document.getElementById('refOpacity').value = String(Number(ref.opacity) || 35)
       document.getElementById('refOpacityLabel').textContent = (Number(ref.opacity) || 35) + '%'
       document.getElementById('refToggleBtn').textContent = ref.visible === false ? '显示' : '隐藏'
+      renderMobileRefTray()
+    }
+    function selectReference(id) {
+      var item = (state.refLibrary || []).find(function (entry) { return entry.id === id }); if (!item) return false
+      state.ref = item; updateRefUI(); hideError(); document.getElementById('drawState').textContent = '当前参考图：' + refShortName(item.name); scheduleDraftSave(); return true
+    }
+    function deleteReference(id) {
+      var lib = state.refLibrary || []; var idx = -1; for (var i = 0; i < lib.length; i += 1) { if (lib[i].id === id) { idx = i; break } }
+      if (idx < 0) return false
+      var item = lib[idx]; var nextLib = lib.slice(); nextLib.splice(idx, 1)
+      var trash = (state.refTrash || []).filter(function (entry) { return entry.id !== id }); trash.push(item); if (trash.length > REF_TRASH_MAX) trash = trash.slice(-REF_TRASH_MAX)
+      state.refLibrary = nextLib; state.refTrash = trash
+      if (state.ref && state.ref.id === id) state.ref = nextLib.length ? nextLib[Math.min(idx, nextLib.length - 1)] : null
+      updateRefUI(); hideError(); document.getElementById('drawState').textContent = '已删除参考图 「' + refShortName(item.name) + '」· 可在「已删除 · 可恢复」恢复'; scheduleDraftSave(); return true
+    }
+    function restoreReference(id) {
+      var trash = state.refTrash || []; var idx = -1; for (var i = 0; i < trash.length; i += 1) { if (trash[i].id === id) { idx = i; break } }
+      if (idx < 0) return false
+      if ((state.refLibrary || []).length >= REF_STAGE_MAX) { showError('参考图暂存区已满（最多 ' + REF_STAGE_MAX + ' 张），请先删除一张后再恢复。'); return false }
+      var item = trash[idx]
+      state.refTrash = trash.filter(function (entry) { return entry.id !== id }); state.refLibrary = (state.refLibrary || []).concat([item]); state.ref = item
+      updateRefUI(); hideError(); document.getElementById('drawState').textContent = '已恢复参考图 「' + refShortName(item.name) + '」· 已设为当前参考'; scheduleDraftSave(); return true
     }
     function loadReferenceFile(file) {
       if (!file) return
       if (!file.type || !file.type.startsWith('image/')) { showError('参考图请选择 JPG / PNG / WebP 图片。'); return }
+      if ((state.refLibrary || []).length >= REF_STAGE_MAX) { showError('参考图暂存区最多暂存 ' + REF_STAGE_MAX + ' 张，请先删除不需要的参考图再上传。'); return }
       var reader = new FileReader()
       reader.onerror = function () { showError('读取参考图失败，请换一张图片重试。') }
       reader.onload = function () {
@@ -381,9 +464,10 @@
             var off = document.createElement('canvas'); off.width = w; off.height = h
             var octx = off.getContext('2d'); octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, w, h); octx.drawImage(img, 0, 0, w, h)
             var stored = dataUrl; try { stored = off.toDataURL('image/jpeg', 0.84) } catch (e) {}
-            state.ref = { dataUrl: stored, name: file.name || '参考图', opacity: 35, visible: true }
+            var item = normalizeRefItem({ dataUrl: stored, name: file.name || '参考图', opacity: 35, visible: true })
+            state.refLibrary = (state.refLibrary || []).concat([item]); state.ref = item
             updateRefUI(); hideError(); scheduleDraftSave()
-            document.getElementById('drawState').textContent = '参考图已叠加 · 照着画即可'
+            document.getElementById('drawState').textContent = '参考图已加入暂存区并叠加（' + state.refLibrary.length + '/' + REF_STAGE_MAX + '）· 可点缩略图切换或 × 删除后恢复'
           } catch (e) { showError('参考图处理失败，请换一张图片重试。') }
         }
         img.src = dataUrl
@@ -405,7 +489,9 @@
         v: 1, savedAt: new Date().toISOString(), sketch: board.toDataURL('image/png'), hasDrawing: Boolean(state.hasDrawing),
         prompt: document.getElementById('prompt').value, nickname: document.getElementById('nickname').value,
         color: state.color, brush: state.brush, brushType: state.brushType,
-        ref: state.ref ? { dataUrl: state.ref.dataUrl, name: state.ref.name || '参考图', opacity: state.ref.opacity || 35, visible: state.ref.visible !== false } : null,
+        ref: state.ref ? Object.assign({}, state.ref) : null,
+        refs: (state.refLibrary || []).map(function (item) { return Object.assign({}, item) }),
+        refTrash: (state.refTrash || []).map(function (item) { return Object.assign({}, item) }),
       }
     }
     function saveDraft(manual) {
@@ -415,7 +501,7 @@
         localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
       } catch (error) {
         try {
-          payload.ref = null
+          payload.ref = null; payload.refs = []; payload.refTrash = []
           localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
           updateDraftStatus('草稿已暂存 ' + draftTimeLabel(payload.savedAt) + '（参考图过大未暂存）', false)
           if (manual) document.getElementById('drawState').textContent = '已暂存草稿 · 重新打开会自动恢复'
@@ -443,7 +529,7 @@
       if (!raw) return
       var d = null; try { d = JSON.parse(raw) } catch (e) { return }
       if (!d || !d.sketch) return
-      var hasContent = Boolean(d.hasDrawing) || Boolean(String(d.prompt || '').trim()) || Boolean(String(d.nickname || '').trim()) || Boolean(d.ref && d.ref.dataUrl)
+      var hasContent = Boolean(d.hasDrawing) || Boolean(String(d.prompt || '').trim()) || Boolean(String(d.nickname || '').trim()) || Boolean(d.ref && d.ref.dataUrl) || Boolean(Array.isArray(d.refs) && d.refs.length) || Boolean(Array.isArray(d.refTrash) && d.refTrash.length)
       if (!hasContent) return
       state.restoringDraft = true
       document.getElementById('prompt').value = String(d.prompt || '')
@@ -452,7 +538,14 @@
       state.brush = Math.max(3, Math.min(50, Number(d.brush) || 12))
       state.brushType = BRUSHES.some(function (b) { return b.id === d.brushType }) ? d.brushType : 'ink'
       state.eraser = false
-      state.ref = d.ref && d.ref.dataUrl ? { dataUrl: String(d.ref.dataUrl), name: String(d.ref.name || '参考图'), opacity: Math.max(10, Math.min(75, Number(d.ref.opacity) || 35)), visible: d.ref.visible !== false } : null
+      var legacyRef = (!Array.isArray(d.refs) && d.ref && d.ref.dataUrl) ? normalizeRefItem(d.ref) : null
+      var rawLib = Array.isArray(d.refs) ? d.refs : (legacyRef ? [legacyRef] : [])
+      state.refLibrary = rawLib.map(normalizeRefItem).filter(Boolean).slice(-REF_STAGE_MAX)
+      state.refTrash = (Array.isArray(d.refTrash) ? d.refTrash : []).map(normalizeRefItem).filter(Boolean).slice(-REF_TRASH_MAX)
+      if (legacyRef) state.ref = state.refLibrary.find(function (item) { return item.name === legacyRef.name && item.dataUrl === legacyRef.dataUrl }) || state.refLibrary[state.refLibrary.length - 1] || null
+      else if (d.ref && d.ref.id) state.ref = state.refLibrary.find(function (item) { return item.id === String(d.ref.id) }) || null
+      else state.ref = null
+      if (!state.ref && state.refLibrary.length) state.ref = state.refLibrary[state.refLibrary.length - 1]
       var img = new Image()
       img.onload = function () {
         ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0)
@@ -528,7 +621,14 @@
       if (!state.ref) return; state.ref.visible = state.ref.visible === false; updateRefUI(); scheduleDraftSave()
     })
     document.getElementById('refRemoveBtn').addEventListener('click', function () {
-      if (!state.ref) return; state.ref = null; updateRefUI(); document.getElementById('drawState').textContent = '已移除参考图'; scheduleDraftSave()
+      if (!state.ref) return; deleteReference(state.ref.id)
+    })
+    document.getElementById('mRefTrayRow').addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-ref-action]'); if (!btn) return
+      var action = btn.dataset.refAction; var id = btn.dataset.refId
+      if (action === 'select') selectReference(id)
+      else if (action === 'delete') deleteReference(id)
+      else if (action === 'restore') restoreReference(id)
     })
     document.getElementById('prompt').addEventListener('input', scheduleDraftSave)
     document.getElementById('nickname').addEventListener('input', scheduleDraftSave)
@@ -718,7 +818,7 @@
       setFullscreen(false); clearTimeout(draftTimer); draftTimer = null
       try { localStorage.removeItem(DRAFT_KEY) } catch (e) {}
       ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
-      state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.submitted = false; state.draftRestored = true
+      state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.refLibrary = []; state.refTrash = []; state.submitted = false; state.draftRestored = true
       document.getElementById('prompt').value = ''
       mPromptResult = null; clearTimeout(mPromptTimer); mPromptTimer = null
       var mCat = document.getElementById('mPromptCategory'); if (mCat) mCat.value = 'auto'

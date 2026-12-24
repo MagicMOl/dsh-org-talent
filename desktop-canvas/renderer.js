@@ -44,7 +44,7 @@
     step: 1, zoom: 1, prompt: '', optimized: '', source: '', title: '', qty: '', budget: '',
     hasDrawing: false, art: '', mode: '', confirmed: false, notice: '', voice: '', listening: false,
     color: '#7c5cbf', brush: 10, brushType: 'ink', eraser: false, generating: false, sending: false,
-    canvasMax: false, ref: null, draftStatus: '', restoringDraft: false,
+    canvasMax: false, ref: null, refLibrary: [], refTrash: [], draftStatus: '', restoringDraft: false,
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
     autoBold: true,
     purpose: 'personal',
@@ -75,6 +75,8 @@
     { name: '奶油白', color: '#fffdf9' },
   ]
   const DRAFT_KEY = 'magic.canvas.draft.v1'
+  const REF_STAGE_MAX = 6
+  const REF_TRASH_MAX = 6
   const brushEngine = window.MagicBrush.createBrushEngine({ getCtx: () => ctx, getState: () => state })
   let draftTimer = null
   let promptCraftTimer = null
@@ -792,15 +794,46 @@ async function exportCasePng(useModal) {
     syncBrushUI()
   }
 
+  function refShortName(name) { const text = String(name || '参考图'); return text.length > 16 ? text.slice(0, 14) + '…' : text }
+  function normalizeRefItem(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.dataUrl) return null
+    return {
+      id: String(raw.id || ('ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6))),
+      dataUrl: String(raw.dataUrl), name: String(raw.name || '参考图'),
+      opacity: clamp(Number(raw.opacity) || 35, 10, 75), visible: raw.visible !== false,
+    }
+  }
+  function renderRefTray() {
+    const row = $('refTrayRow'); if (!row) return
+    const lib = state.refLibrary || []; const trash = state.refTrash || []
+    row.hidden = lib.length === 0 && trash.length === 0
+    if ($('refTray')) $('refTray').innerHTML = lib.map(item => {
+      const active = Boolean(state.ref && state.ref.id === item.id)
+      return '<div class="ref-thumb-wrap' + (active ? ' active' : '') + '" data-ref-id="' + escapeHtml(item.id) + '">' +
+        '<button type="button" class="ref-thumb" data-ref-action="select" data-ref-id="' + escapeHtml(item.id) + '" title="点击设为当前描摹参考">' +
+        '<img src="' + item.dataUrl + '" alt="' + escapeHtml(item.name) + '"><span class="ref-thumb-name">' + escapeHtml(refShortName(item.name)) + '</span></button>' +
+        '<button type="button" class="ref-thumb-del" data-ref-action="delete" data-ref-id="' + escapeHtml(item.id) + '" title="删除这张参考图（进入「已删除 · 可恢复」）" aria-label="删除参考图 ' + escapeHtml(item.name) + '">×</button></div>'
+    }).join('')
+    if ($('refTrashGroup')) $('refTrashGroup').hidden = trash.length === 0
+    if ($('refTrash')) $('refTrash').innerHTML = trash.map(item =>
+      '<div class="ref-thumb-wrap" data-ref-id="' + escapeHtml(item.id) + '">' +
+        '<span class="ref-thumb"><img src="' + item.dataUrl + '" alt="' + escapeHtml(item.name) + '"><span class="ref-thumb-name">' + escapeHtml(refShortName(item.name)) + '</span></span>' +
+        '<button type="button" class="ref-thumb-restore" data-ref-action="restore" data-ref-id="' + escapeHtml(item.id) + '" title="恢复这张参考图到暂存区">恢复</button></div>'
+    ).join('')
+  }
   function updateRefUI() {
     const ref = state.ref
+    const lib = state.refLibrary || []; const trash = state.refTrash || []
     const overlay = $('refOverlay')
     const controls = $('refControls')
     if (!ref || !ref.dataUrl) {
       if (overlay) { overlay.hidden = true; overlay.removeAttribute('src'); overlay.dataset.src = '' }
       if (controls) controls.hidden = true
-      if ($('refUploadBtn')) $('refUploadBtn').textContent = '上传贴图照着画'
-      if ($('refStatus')) $('refStatus').textContent = '未上传 · 参考图只叠加在画布上辅助描摹，不会进入作品'
+      if ($('refUploadBtn')) $('refUploadBtn').textContent = lib.length ? '＋ 再传一张参考图' : '上传贴图照着画'
+      if ($('refStatus')) $('refStatus').textContent = lib.length
+        ? '未选中当前参考图 · 点下方缩略图选择'
+        : (trash.length ? '当前无启用参考图 · 已删除 ' + trash.length + ' 张可恢复（暂存区随草稿保留）' : '未上传 · 参考图只叠加在画布上辅助描摹，不会进入作品')
+      renderRefTray()
       return
     }
     if (overlay) {
@@ -809,15 +842,36 @@ async function exportCasePng(useModal) {
       overlay.style.opacity = String(Math.max(0.1, Math.min(0.75, (Number(ref.opacity) || 35) / 100)))
     }
     if (controls) controls.hidden = false
-    if ($('refUploadBtn')) $('refUploadBtn').textContent = '更换参考图'
-    if ($('refStatus')) $('refStatus').textContent = (ref.name || '参考图') + ' · 仅描摹辅助，不进入作品'
+    if ($('refUploadBtn')) $('refUploadBtn').textContent = '＋ 再传一张参考图'
+    if ($('refStatus')) $('refStatus').textContent = '当前：' + refShortName(ref.name) + ' · 暂存 ' + lib.length + ' 张' + (trash.length ? ' · 可恢复 ' + trash.length + ' 张' : '') + ' · 仅描摹辅助，不进入作品'
     if ($('refOpacity')) $('refOpacity').value = String(Number(ref.opacity) || 35)
     if ($('refOpacityLabel')) $('refOpacityLabel').textContent = (Number(ref.opacity) || 35) + '%'
     if ($('refToggleBtn')) $('refToggleBtn').textContent = ref.visible === false ? '显示' : '隐藏'
+    renderRefTray()
+  }
+  function selectReference(id) {
+    const item = (state.refLibrary || []).find(entry => entry.id === id); if (!item) return false
+    state.ref = item; updateRefUI(); setNotice('已切换当前参考图：「' + refShortName(item.name) + '」。'); scheduleDraftSave(); render(); return true
+  }
+  function deleteReference(id) {
+    const lib = state.refLibrary || []; const idx = lib.findIndex(entry => entry.id === id); if (idx < 0) return false
+    const item = lib[idx]; const nextLib = lib.slice(); nextLib.splice(idx, 1)
+    let trash = (state.refTrash || []).filter(entry => entry.id !== id); trash.push(item); if (trash.length > REF_TRASH_MAX) trash = trash.slice(-REF_TRASH_MAX)
+    state.refLibrary = nextLib; state.refTrash = trash
+    if (state.ref && state.ref.id === id) state.ref = nextLib.length ? nextLib[Math.min(idx, nextLib.length - 1)] : null
+    updateRefUI(); setNotice('已从参考图暂存区删除「' + refShortName(item.name) + '」；可在「已删除 · 可恢复」里点「恢复」找回（删除/恢复都会随草稿暂存）。'); scheduleDraftSave(); render(); return true
+  }
+  function restoreReference(id) {
+    const trash = state.refTrash || []; const idx = trash.findIndex(entry => entry.id === id); if (idx < 0) return false
+    if ((state.refLibrary || []).length >= REF_STAGE_MAX) { setNotice('参考图暂存区已满（最多 ' + REF_STAGE_MAX + ' 张），请先删除一张不需要的参考图后再恢复。'); render(); return false }
+    const item = trash[idx]
+    state.refTrash = trash.filter(entry => entry.id !== id); state.refLibrary = [...(state.refLibrary || []), item]; state.ref = item
+    updateRefUI(); setNotice('已恢复参考图「' + refShortName(item.name) + '」到暂存区，并设为当前描摹参考。'); scheduleDraftSave(); render(); return true
   }
   async function loadReferenceFile(file) {
     if (!file) return
     if (!file.type || !file.type.startsWith('image/')) { setNotice('参考图请选择 JPG / PNG / WebP 图片。'); render(); return }
+    if ((state.refLibrary || []).length >= REF_STAGE_MAX) { setNotice('参考图暂存区最多暂存 ' + REF_STAGE_MAX + ' 张，请先删除不需要的参考图再上传。'); render(); return }
     try {
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader()
@@ -836,9 +890,10 @@ async function exportCasePng(useModal) {
       const octx = off.getContext('2d'); octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, w, h); octx.drawImage(img, 0, 0, w, h)
       let stored = dataUrl
       try { stored = off.toDataURL('image/jpeg', 0.84) } catch (error) {}
-      state.ref = { dataUrl: stored, name: file.name || '参考图', opacity: 35, visible: true }
+      const item = normalizeRefItem({ dataUrl: stored, name: file.name || '参考图', opacity: 35, visible: true })
+      state.refLibrary = [...(state.refLibrary || []), item]; state.ref = item
       updateRefUI()
-      setNotice('已上传参考图「' + (file.name || '图片') + '」：以半透明叠加在画布上，照着画即可；它只作为描摹辅助，不会进入你的作品或提交。')
+      setNotice('已上传参考图「' + refShortName(item.name) + '」到暂存区（' + state.refLibrary.length + '/' + REF_STAGE_MAX + '）：当前已叠加在画布上；点缩略图可切换，× 删除后可恢复。它只作为描摹辅助，不会进入你的作品或提交。')
       scheduleDraftSave(); render()
     } catch (error) {
       setNotice('参考图上传失败：' + ((error && error.message) || '请换一张 JPG / PNG 图片重试')); render()
@@ -861,19 +916,30 @@ async function exportCasePng(useModal) {
       v: 1, savedAt: new Date().toISOString(), board: board.toDataURL('image/png'), hasDrawing: Boolean(state.hasDrawing),
       prompt: $('prompt1').value, title: $('titleInput').value, qty: $('qtyInput').value, budget: $('budgetInput').value,
       purpose: state.purpose, color: state.color, brush: state.brush, brushType: state.brushType,
-      ref: state.ref ? { dataUrl: state.ref.dataUrl, name: state.ref.name || '参考图', opacity: state.ref.opacity || 35, visible: state.ref.visible !== false } : null,
+      ref: state.ref ? { ...state.ref } : null,
+      refs: (state.refLibrary || []).map(item => ({ ...item })),
+      refTrash: (state.refTrash || []).map(item => ({ ...item })),
     }
   }
   function saveDraft(manual) {
     if (state.restoringDraft) return false
+    const payload = buildDraftPayload()
+    const t = draftTimeLabel(payload.savedAt)
     try {
-      const payload = buildDraftPayload()
       localStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
-      const t = draftTimeLabel(payload.savedAt)
       updateDraftStatus('草稿已暂存 ' + t + (manual ? ' · 手动' : ' · 自动'))
-      if (manual) setNotice('已暂存草稿（' + t + '）：关闭或重新打开画板会自动恢复；清空画板后，自动暂存会覆盖它。')
+      if (manual) setNotice('已暂存草稿（' + t + '）：关闭或重新打开画板会自动恢复；清空画板后，自动暂存会覆盖它。参考图暂存区（含已删除可恢复项）一并保存。')
       return true
     } catch (error) {
+      if ((payload.refs && payload.refs.length) || (payload.refTrash && payload.refTrash.length)) {
+        try {
+          const light = { ...payload, ref: null, refs: [], refTrash: [] }
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(light))
+          updateDraftStatus('草稿已暂存 ' + t + '（参考图未暂存：空间不足）', false)
+          if (manual) setNotice('已暂存画作与文字，但参考图暂存区过大未写入本机草稿；可删除部分参考图后重试「暂存」。')
+          return true
+        } catch (retryError) {}
+      }
       updateDraftStatus('暂存失败：本地存储空间不足或被禁用', true)
       if (manual) setNotice('暂存失败：' + ((error && error.message) || '本地存储不可用'))
       return false
@@ -891,7 +957,7 @@ async function exportCasePng(useModal) {
     let d = null
     try { d = JSON.parse(raw) } catch (error) { return }
     if (!d || !d.board) return
-    const hasContent = Boolean(d.hasDrawing) || Boolean(String(d.prompt || '').trim()) || Boolean(String(d.title || '').trim()) || Boolean(d.ref && d.ref.dataUrl)
+    const hasContent = Boolean(d.hasDrawing) || Boolean(String(d.prompt || '').trim()) || Boolean(String(d.title || '').trim()) || Boolean(d.ref && d.ref.dataUrl) || Boolean(Array.isArray(d.refs) && d.refs.length) || Boolean(Array.isArray(d.refTrash) && d.refTrash.length)
     if (!hasContent) return
     state.restoringDraft = true
     const img = new Image()
@@ -905,7 +971,14 @@ async function exportCasePng(useModal) {
       state.brush = clamp(Number(d.brush) || 10, 2, 50)
       state.brushType = brushDefs().some(item => item.id === d.brushType) ? d.brushType : 'ink'
       state.eraser = false
-      state.ref = d.ref && d.ref.dataUrl ? { dataUrl: String(d.ref.dataUrl), name: String(d.ref.name || '参考图'), opacity: clamp(Number(d.ref.opacity) || 35, 10, 75), visible: d.ref.visible !== false } : null
+      const legacyRef = (!Array.isArray(d.refs) && d.ref && d.ref.dataUrl) ? normalizeRefItem(d.ref) : null
+      const rawLib = Array.isArray(d.refs) ? d.refs : (legacyRef ? [legacyRef] : [])
+      state.refLibrary = rawLib.map(normalizeRefItem).filter(Boolean).slice(-REF_STAGE_MAX)
+      state.refTrash = (Array.isArray(d.refTrash) ? d.refTrash : []).map(normalizeRefItem).filter(Boolean).slice(-REF_TRASH_MAX)
+      if (legacyRef) state.ref = state.refLibrary.find(item => item.name === legacyRef.name && item.dataUrl === legacyRef.dataUrl) || state.refLibrary[state.refLibrary.length - 1] || null
+      else if (d.ref && d.ref.id) state.ref = state.refLibrary.find(item => item.id === String(d.ref.id)) || null
+      else state.ref = null
+      if (!state.ref && state.refLibrary.length) state.ref = state.refLibrary[state.refLibrary.length - 1]
       readFields(); updateRefUI(); state.restoringDraft = false
       render(); scheduleCasePreview()
       const t = draftTimeLabel(d.savedAt)
@@ -1014,7 +1087,14 @@ function render() {
   $('refFile').addEventListener('change', event => { const file = (event.target.files || [])[0]; event.target.value = ''; if (file) void loadReferenceFile(file) })
   $('refOpacity').addEventListener('input', event => { if (!state.ref) return; state.ref.opacity = Number(event.target.value) || 35; updateRefUI(); scheduleDraftSave() })
   $('refToggleBtn').addEventListener('click', () => { if (!state.ref) return; state.ref.visible = state.ref.visible === false; updateRefUI(); scheduleDraftSave() })
-  $('refRemoveBtn').addEventListener('click', () => { if (!state.ref) return; state.ref = null; updateRefUI(); setNotice('已移除参考图；你的画作不受影响。'); scheduleDraftSave(); render() })
+  $('refRemoveBtn').addEventListener('click', () => { if (!state.ref) return; deleteReference(state.ref.id) })
+  $('refTrayRow').addEventListener('click', event => {
+    const btn = event.target.closest('[data-ref-action]'); if (!btn) return
+    const action = btn.dataset.refAction; const id = btn.dataset.refId
+    if (action === 'select') selectReference(id)
+    else if (action === 'delete') deleteReference(id)
+    else if (action === 'restore') restoreReference(id)
+  })
   $('undoBtn').addEventListener('click', () => {
     const prev = history.pop(); if (!prev) { setNotice('没有可撤销的笔迹'); render(); return }
     const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview(); scheduleDraftSave() }; img.src = prev
@@ -1204,7 +1284,7 @@ function render() {
       if (!$('titleInput').value.trim()) $('titleInput').value = (sub.nickname || '手机创作者') + ' 的手机共创'
       readFields()
       state.step = 1; state.mobilePreviewId = ''
-      state.ref = null; updateRefUI()
+      state.ref = null; state.refLibrary = []; state.refTrash = []; updateRefUI()
       setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改。')
       invalidateCasePreview()
       render()

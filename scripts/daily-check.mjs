@@ -125,6 +125,7 @@ if (exists('desktop-canvas/renderer.html')) {
   add('桌面端仅公网分享入口与口令展示（无局域网按钮）', html.includes('publicStartBtn') && html.includes('publicPin') && html.includes('publicStopBtn') && !html.includes('mobileModeLan') && !html.includes('allowFirewallBtn') && !html.includes('refreshMobile') && !html.includes('lanDiag'))
   add('桌面端品类提示词优化 UI（一键复制 / 生成器 / 说明）', html.includes('promptCategory') && html.includes('promptGenerator') && html.includes('promptMode') && html.includes('copyPromptBtn') && html.includes('promptWhy') && html.includes('prompt-craft.js'))
   add('桌面画板：共享画笔引擎 / 7 类画笔 / 参考图 / 暂存 / 最大化', html.includes('brush-engine.js') && html.includes('brushGroups') && html.includes('refOverlay') && html.includes('saveDraftBtn') && html.includes('maxCanvasBtn'))
+  add('桌面参考图暂存区：多图切换 / 删除进可恢复区 / 恢复 / 随草稿保存', html.includes('refTrayRow') && html.includes('id="refTrash"') && html.includes('删除（可恢复）') && ['deleteReference', 'restoreReference', 'refLibrary', 'refTrash', '已删除 · 可恢复'].every(x => read('desktop-canvas/renderer.js').includes(x)))
 }
 if (exists('desktop-canvas/mobile.html')) {
   const m = read('desktop-canvas/mobile.html')
@@ -134,6 +135,7 @@ if (exists('desktop-canvas/mobile.html')) {
   add('手机画板：共享画笔引擎 / 4:5 加大画布 / 参考图 / 暂存 / 全屏', m.includes('/mobile/brush-engine.js') && m.includes('aspect-ratio:900/1125') && m.includes('refOverlay') && m.includes('saveDraftBtn') && m.includes('fullscreenBtn'))
   add('手机页提示词优化器（品类 / 生成器 / 复制 / 写作说明）', m.includes('/mobile/prompt-craft.js') && m.includes('mPromptCategory') && m.includes('mPromptGenerator') && m.includes('mPromptMode') && m.includes('mCopyPromptBtn') && m.includes('mPromptWhy'))
   add('手机页无局域网 / 同一 Wi-Fi 提示', !/局域网|同一 Wi-?Fi|防火墙|手机热点/.test(m))
+  add('手机参考图暂存区：多图切换 / 删除进可恢复区 / 恢复 / 随草稿保存', m.includes('mRefTrayRow') && m.includes('id="mRefTrash"') && ['deleteReference', 'restoreReference', 'refLibrary', 'refTrash', '已删除 · 可恢复'].every(x => m.includes(x)))
 }
 if (exists('desktop-canvas/brush-engine.js')) {
   const be = read('desktop-canvas/brush-engine.js')

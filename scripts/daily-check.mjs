@@ -136,6 +136,9 @@ if (exists('desktop-canvas/mobile.html')) {
   add('手机页提示词优化器（品类 / 生成器 / 复制 / 写作说明）', m.includes('/mobile/prompt-craft.js') && m.includes('mPromptCategory') && m.includes('mPromptGenerator') && m.includes('mPromptMode') && m.includes('mCopyPromptBtn') && m.includes('mPromptWhy'))
   add('手机页无局域网 / 同一 Wi-Fi 提示', !/局域网|同一 Wi-?Fi|防火墙|手机热点/.test(m))
   add('手机参考图暂存区：多图切换 / 删除进可恢复区 / 恢复 / 随草稿保存', m.includes('mRefTrayRow') && m.includes('id="mRefTrash"') && ['deleteReference', 'restoreReference', 'refLibrary', 'refTrash', '已删除 · 可恢复'].every(x => m.includes(x)))
+  add('手机共创投稿删除 IPC 与持久化（最近删除 / 恢复 / 清空）', ['ipcMain.handle(\'mobile:delete\'', 'ipcMain.handle(\'mobile:restore\'', 'ipcMain.handle(\'mobile:purge-trash\'', 'mobileTrashFile', 'sortAndNumberMobileSubmissions'].every(x => read('desktop-canvas/main.js').includes(x)))
+  add('手机共创投稿删除 UI（列表删除 / 预览删除 / 最近删除恢复 / 清空确认）', ['mobileTrashPanel', 'mobileTrashToggle', 'mobilePreviewDelete'].every(x => read('desktop-canvas/renderer.html').includes(x)) && ['data-mobile-delete', 'mobile-trash-restore', 'deleteMobileSubmission', 'restoreMobileSubmission', 'purgeMobileTrash', '最近删除', '清空已删除'].every(x => read('desktop-canvas/renderer.js').includes(x)))
+  add('preload 暴露投稿删除 / 恢复 / 清空 API', ['deleteMobileSubmission', 'restoreMobileSubmission', 'emptyMobileTrash', 'getMobileTrash', 'onMobileChanged'].every(x => read('desktop-canvas/preload.js').includes(x)))
 }
 if (exists('desktop-canvas/brush-engine.js')) {
   const be = read('desktop-canvas/brush-engine.js')

@@ -228,7 +228,18 @@
             <span class="public-limit" id="publicSubmissions"></span>
           </div>
           <p class="public-security" id="publicSecurity" hidden>安全护栏：仅通过 HTTPS 公网隧道（localhost.run / Cloudflare Quick Tunnel 备用）开放手机创作页；独立随机链接 + 6 位访问口令；口令错误 5 分钟内最多试 6 次；每个 IP 每分钟最多提交 8 次；本次分享最多收 30 份；到期 / 关闭 / 退出应用自动关闭隧道并让二维码与口令失效；公网链接和口令不写入磁盘。</p>
+          <div class="mobile-list-tools" id="mobileListTools">
+            <div class="mobile-list-tools-copy"><b>手机提交作品</b><span id="mobileListHint">点一条可预览、载入或套壳；删除后进入「最近删除」，可恢复</span></div>
+            <button class="mini-btn mobile-trash-toggle" id="mobileTrashToggle" type="button" hidden>最近删除（0）</button>
+          </div>
           <div class="mobile-list" id="mobileList"></div>
+          <div class="mobile-trash-panel" id="mobileTrashPanel" hidden>
+            <div class="mobile-trash-head">
+              <div><b>最近删除 · 可恢复</b><span id="mobileTrashHint">删除的手机投稿暂存在这里；点「恢复」放回原提交时间顺序，清空后不可恢复</span></div>
+              <div class="row"><button class="mini-btn" id="mobileTrashClose" type="button">收起</button><button class="mini-btn mobile-trash-empty" id="mobileTrashEmpty" type="button">清空已删除</button></div>
+            </div>
+            <div class="mobile-trash-list" id="mobileTrashList"></div>
+          </div>
         </section>
         <section class="card case-card" id="caseCard">
           <div class="card-head"><div><b>图壳适配 · 镜面手机壳</b><span>画完直接套进空白备用壳，实时预览</span></div><span class="case-count" id="caseTemplateBadge">加载中…</span></div>
@@ -265,7 +276,7 @@
       </div>
       <div class="mobile-preview-art" id="mobilePreviewArt"></div>
       <p class="mobile-preview-prompt" id="mobilePreviewPrompt"></p>
-      <div class="row mobile-preview-actions"><button class="btn primary small" id="mobilePreviewLoad" type="button">载入到我的画板</button><button class="btn small" id="mobilePreviewCase" type="button">套进手机壳</button><span class="source">载入后会替换当前画板笔迹与提示词，可继续修改；套壳不会改动画板。</span></div>
+      <div class="row mobile-preview-actions"><button class="btn primary small" id="mobilePreviewLoad" type="button">载入到我的画板</button><button class="btn small" id="mobilePreviewCase" type="button">套进手机壳</button><button class="btn small mobile-preview-delete" id="mobilePreviewDelete" type="button">删除这份投稿</button><span class="source">载入后会替换当前画板笔迹与提示词，可继续修改；套壳不会改动画板。删除的投稿会进入「最近删除」，可恢复。</span></div>
     </div>
   </div>
   <div class="qr-zoom-mask" id="qrZoomMask" hidden>

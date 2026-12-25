@@ -18,6 +18,15 @@ contextBridge.exposeInMainWorld('desktopBridge', {
     return () => ipcRenderer.removeListener('voice:event', listener)
   },
   getMobileSubmissions: () => ipcRenderer.invoke('mobile:list'),
+  getMobileTrash: () => ipcRenderer.invoke('mobile:trash-list'),
+  deleteMobileSubmission: id => ipcRenderer.invoke('mobile:delete', id),
+  restoreMobileSubmission: id => ipcRenderer.invoke('mobile:restore', id),
+  emptyMobileTrash: () => ipcRenderer.invoke('mobile:purge-trash'),
+  onMobileChanged: callback => {
+    const listener = (_event, data) => callback(data)
+    ipcRenderer.on('mobile:changed', listener)
+    return () => ipcRenderer.removeListener('mobile:changed', listener)
+  },
   mobilePublicInfo: () => ipcRenderer.invoke('mobile:public-info'),
   startMobilePublic: () => ipcRenderer.invoke('mobile:public-start'),
   stopMobilePublic: () => ipcRenderer.invoke('mobile:public-stop'),

@@ -15,6 +15,8 @@ app.commandLine.appendSwitch('disable-gpu')
 const stateFile = path.join(userData, 'window.json')
 const queueFile = path.join(userData, 'queue.json')
 const mobileFile = path.join(userData, 'mobile-submissions.json')
+const mobileTrashFile = path.join(userData, 'mobile-submissions-trash.json')
+const MOBILE_TRASH_MAX = 40
 const MOBILE_PORT = Number(process.env.CANVAS_MOBILE_PORT || 17891)
 const PORT = Number(process.env.CANVAS_BRIDGE_PORT || 17890)
 let queue = []
@@ -29,6 +31,7 @@ let publicTunnelTimer = null
 const mobileRateBuckets = new Map()
 let mobileSeq = 0
 let mobileSubmissions = []
+let mobileTrash = []
 try {
   mobileSubmissions = JSON.parse(fs.readFileSync(mobileFile, 'utf8'))
   if (!Array.isArray(mobileSubmissions)) mobileSubmissions = []
@@ -44,8 +47,21 @@ mobileSubmissions = mobileSubmissions.filter(item => item && item.id).map(item =
   seq: Number(item.seq) || ++mobileSeq,
   submittedAt: String(item.submittedAt || new Date().toISOString()),
 }))
+try {
+  mobileTrash = JSON.parse(fs.readFileSync(mobileTrashFile, 'utf8'))
+  if (!Array.isArray(mobileTrash)) mobileTrash = []
+} catch (error) { mobileTrash = [] }
+mobileTrash = mobileTrash.filter(item => item && item.id).map(item => ({
+  ...item,
+  seq: Number(item.seq) || ++mobileSeq,
+  submittedAt: String(item.submittedAt || new Date().toISOString()),
+  deletedAt: String(item.deletedAt || new Date().toISOString()),
+}))
 mobileSubmissions.sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime() || a.seq - b.seq)
-mobileSubmissions.forEach((item, index) => { item.order = index + 1; mobileSeq = Math.max(mobileSeq, Number(item.seq) || 0) })
+mobileSubmissions.forEach((item, index) => { item.order = index + 1 })
+mobileTrash.sort((a, b) => new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime())
+mobileTrash = mobileTrash.slice(0, MOBILE_TRASH_MAX)
+for (const item of mobileSubmissions.concat(mobileTrash)) mobileSeq = Math.max(mobileSeq, Number(item.seq) || 0)
 try { queue = JSON.parse(fs.readFileSync(queueFile, 'utf8')) } catch (e) { queue = [] }
 if (!Array.isArray(queue)) queue = []
 function persistQueue() { try { fs.writeFileSync(queueFile, JSON.stringify(queue)) } catch (e) {} }
@@ -126,6 +142,14 @@ function persistMobile() {
     try { fs.writeFileSync(mobileFile + '.bak', data) } catch (backupError) {}
   } catch (error) { console.error('[mobile] persist failed', error.message) }
 }
+function persistMobileTrash() {
+  try { fs.writeFileSync(mobileTrashFile, JSON.stringify(mobileTrash)) } catch (error) { console.error('[mobile] trash persist failed', error.message) }
+}
+function sortAndNumberMobileSubmissions() {
+  mobileSubmissions.sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime() || (Number(a.seq) || 0) - (Number(b.seq) || 0))
+  mobileSubmissions.forEach((item, index) => { item.order = index + 1 })
+}
+function mobileStatePayload(extra) { return Object.assign({ ok: true, submissions: mobileSubmissions, trash: mobileTrash }, extra || {}) }
 function publicShareInfo() {
   return {
     ok: true, active: publicShare.active, starting: publicShare.starting,
@@ -445,9 +469,9 @@ function startMobileServer() {
             seq: ++mobileSeq, order: 0, ...parsed.value, submittedAt,
           }
           mobileSubmissions.push(submission)
-          mobileSubmissions.sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime() || a.seq - b.seq)
+          sortAndNumberMobileSubmissions()
           mobileSubmissions = mobileSubmissions.slice(-60)
-          mobileSubmissions.forEach((item, index) => { item.order = index + 1 })
+          sortAndNumberMobileSubmissions()
           persistMobile()
           const saved = mobileSubmissions.find(item => item.id === submission.id) || submission
           publicShare.submissions += 1; broadcastPublicChange()
@@ -573,6 +597,40 @@ ipcMain.handle('voice:start', () => startVoice())
 ipcMain.handle('voice:stop', () => { stopVoice(); return true })
 ipcMain.handle('bridge:status', () => bridgeStatus())
 ipcMain.handle('mobile:list', () => mobileSubmissions)
+ipcMain.handle('mobile:trash-list', () => mobileTrash)
+ipcMain.handle('mobile:delete', (event, id) => {
+  const key = String(id || '')
+  const index = mobileSubmissions.findIndex(item => item.id === key)
+  if (index < 0) return { ok: false, error: '这份手机投稿不存在或已经删除', submissions: mobileSubmissions, trash: mobileTrash }
+  const [item] = mobileSubmissions.splice(index, 1)
+  mobileTrash = mobileTrash.filter(entry => entry.id !== item.id)
+  mobileTrash.unshift({ ...item, deletedAt: new Date().toISOString() })
+  if (mobileTrash.length > MOBILE_TRASH_MAX) mobileTrash = mobileTrash.slice(0, MOBILE_TRASH_MAX)
+  mobileSubmissions.forEach((entry, i) => { entry.order = i + 1 })
+  persistMobile(); persistMobileTrash()
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('mobile:changed', { action: 'deleted', submissions: mobileSubmissions, trash: mobileTrash })
+  return mobileStatePayload({ deletedId: item.id })
+})
+ipcMain.handle('mobile:restore', (event, id) => {
+  const key = String(id || '')
+  const index = mobileTrash.findIndex(item => item.id === key)
+  if (index < 0) return { ok: false, error: '最近删除里没有这份手机投稿', submissions: mobileSubmissions, trash: mobileTrash }
+  const [item] = mobileTrash.splice(index, 1)
+  const restored = { ...item }
+  delete restored.deletedAt
+  if (!mobileSubmissions.some(entry => entry.id === restored.id)) mobileSubmissions.push(restored)
+  sortAndNumberMobileSubmissions()
+  persistMobile(); persistMobileTrash()
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('mobile:changed', { action: 'restored', submissions: mobileSubmissions, trash: mobileTrash })
+  return mobileStatePayload({ restoredId: restored.id, restoredOrder: restored.order })
+})
+ipcMain.handle('mobile:purge-trash', () => {
+  const purged = mobileTrash.length
+  mobileTrash = []
+  persistMobileTrash()
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('mobile:changed', { action: 'purged', submissions: mobileSubmissions, trash: mobileTrash })
+  return mobileStatePayload({ purged })
+})
 ipcMain.handle('mobile:public-info', () => publicShareInfo())
 ipcMain.handle('mobile:public-start', () => startPublicShare())
 ipcMain.handle('mobile:public-stop', () => { stopPublicShare('stopped'); return publicShareInfo() })

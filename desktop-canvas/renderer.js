@@ -37,7 +37,7 @@
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
     listCaseTemplates: async () => [],
     startVoice: async () => ({ ok: false, error: '本地语音仅支持桌面小窗' }), stopVoice: async () => false, onVoiceEvent() { return () => {} },
-    getMobileSubmissions: async () => [], mobilePublicInfo: async () => ({ ok: false }), startMobilePublic: async () => ({ ok: false }), stopMobilePublic: async () => ({ ok: false }), rotateMobilePublic: async () => ({ ok: false }), onMobilePublicChanged() { return () => {} }, onMobileSubmitted() { return () => {} },
+    getMobileSubmissions: async () => [], getMobileTrash: async () => [], deleteMobileSubmission: async () => ({ ok: false }), restoreMobileSubmission: async () => ({ ok: false }), emptyMobileTrash: async () => ({ ok: false }), onMobileChanged() { return () => {} }, mobilePublicInfo: async () => ({ ok: false }), startMobilePublic: async () => ({ ok: false }), stopMobilePublic: async () => ({ ok: false }), rotateMobilePublic: async () => ({ ok: false }), onMobilePublicChanged() { return () => {} }, onMobileSubmitted() { return () => {} },
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
@@ -50,6 +50,11 @@
     purpose: 'personal',
     promptCategory: 'auto', promptGenerator: 'jimeng', promptMode: 'pattern', promptResult: null, promptCategoryManual: false,
     mobileSubmissions: [],
+    mobileTrash: [],
+    mobileTrashOpen: false,
+    mobileTrashConfirm: false,
+    mobileDeleting: false,
+    mobileRestoring: false,
     mobilePreviewId: '',
     qrZoom: false,
     publicShare: null,
@@ -374,6 +379,9 @@ function bridgePill() { const info = bridgeLabel(); return '<span class="bridge-
 function mobileSortedList(list) {
   return [...(list || [])].sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime() || (Number(a.seq) || 0) - (Number(b.seq) || 0))
 }
+function mobileTrashSorted(list) {
+  return [...(list || [])].sort((a, b) => new Date(b.deletedAt || 0).getTime() - new Date(a.deletedAt || 0).getTime() || (Number(b.seq) || 0) - (Number(a.seq) || 0))
+}
 function mobileTime(iso) {
   const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''
   const pad = n => String(n).padStart(2, '0')
@@ -433,15 +441,35 @@ function renderMobile() {
     $('publicSubmissions').textContent = ''
   }
   const list = mobileSortedList(state.mobileSubmissions)
+  const trash = mobileTrashSorted(state.mobileTrash || [])
   $('mobileCount').textContent = list.length + ' 份'
   $('mobileList').innerHTML = list.length
-    ? list.map(sub => '<button type="button" class="mobile-item" data-mobile-id="' + escapeHtml(sub.id) + '">' +
+    ? list.map(sub => '<div class="mobile-item-row">' +
+        '<button type="button" class="mobile-item" data-mobile-id="' + escapeHtml(sub.id) + '">' +
         '<span class="mobile-thumb"><img src="' + sub.sketch + '" alt="' + escapeHtml(sub.nickname) + ' 的手机共创"></span>' +
         '<span class="mobile-item-body"><span class="mobile-item-top"><b>#' + sub.order + ' · ' + escapeHtml(sub.nickname || '手机创作者') + '</b><time>' + escapeHtml(mobileTime(sub.submittedAt)) + '</time></span>' +
-        '<span class="mobile-item-prompt">' + escapeHtml(sub.prompt || '（只画了画，没有写文字）') + '</span></span></button>').join('')
-    : '<div class="mobile-empty">还没有手机提交。点击「开启公网分享 · 生成微信二维码」，用微信扫一扫后画完提交，就会按提交时间出现在这里。</div>'
+        '<span class="mobile-item-prompt">' + escapeHtml(sub.prompt || '（只画了画，没有写文字）') + '</span></span></button>' +
+        '<button type="button" class="mobile-item-del" data-mobile-delete="' + escapeHtml(sub.id) + '" title="删除这份投稿（可在最近删除里恢复）" aria-label="删除 ' + escapeHtml(sub.nickname || '手机创作者') + ' 的投稿">删除</button>' +
+        '</div>').join('')
+    : '<div class="mobile-empty">' + (trash.length ? '当前显示的手机投稿为空；「最近删除」里有 ' + trash.length + ' 份可恢复。' : '还没有手机提交。点击「开启公网分享 · 生成微信二维码」，用微信扫一扫后画完提交，就会按提交时间出现在这里。') + '</div>'
+  if ($('mobileTrashToggle')) {
+    $('mobileTrashToggle').hidden = trash.length === 0
+    $('mobileTrashToggle').textContent = (state.mobileTrashOpen ? '收起最近删除' : '最近删除') + '（' + trash.length + '）'
+    $('mobileTrashToggle').classList.toggle('active', Boolean(state.mobileTrashOpen && trash.length))
+  }
+  const trashOpen = Boolean(state.mobileTrashOpen && trash.length)
+  $('mobileTrashPanel').hidden = !trashOpen
+  if (trashOpen) {
+    $('mobileTrashEmpty').textContent = state.mobileTrashConfirm ? '确认清空？' : '清空已删除'
+    $('mobileTrashEmpty').classList.toggle('mobile-trash-empty-confirm', Boolean(state.mobileTrashConfirm))
+    $('mobileTrashList').innerHTML = trash.map(item => '<div class="mobile-trash-item" data-trash-id="' + escapeHtml(item.id) + '">' +
+      '<span class="mobile-trash-thumb"><img src="' + item.sketch + '" alt="已删除投稿缩略图"></span>' +
+      '<span class="mobile-trash-body"><b>#' + escapeHtml(String(item.order || '—')) + ' · ' + escapeHtml(item.nickname || '手机创作者') + '</b><span>' + escapeHtml(item.prompt || '（只画了画，没有写文字）') + '</span><small>提交 ' + escapeHtml(mobileTime(item.submittedAt)) + ' · 删除 ' + escapeHtml(mobileTime(item.deletedAt)) + '</small></span>' +
+      '<button type="button" class="mini-btn mobile-trash-restore" data-mobile-restore="' + escapeHtml(item.id) + '" title="恢复这份投稿到原提交时间顺序">恢复</button></div>').join('')
+  }
   const preview = list.find(item => item.id === state.mobilePreviewId)
   $('mobilePreview').hidden = !preview
+  if (!preview && state.mobilePreviewId) state.mobilePreviewId = ''
   if (preview) {
     $('mobilePreviewTitle').textContent = '#' + preview.order + ' · ' + (preview.nickname || '手机创作者')
     $('mobilePreviewMeta').textContent = mobileTime(preview.submittedAt) + ' 提交'
@@ -1257,6 +1285,57 @@ function render() {
   void refreshBridgeStatus()
 
   // 手机共创（仅公网 HTTPS 分享 + 提交列表）
+  function reconcileMobileRemoval(id) {
+    if (state.mobilePreviewId === id) state.mobilePreviewId = ''
+    if (state.caseSource === 'mobile:' + id) {
+      state.caseSource = 'board'; state.caseCurrentArt = null; state.caseScale = 1; state.caseOffX = 0; state.caseOffY = 0
+      caseModalSeq += 1
+      if (state.caseOpen) { render(); void loadCaseModalArt() }
+    }
+    caseArtCache = null; caseTintCache = null
+    invalidateCasePreview()
+  }
+  async function deleteMobileSubmission(id) {
+    if (!id || state.mobileDeleting) return
+    const sub = (state.mobileSubmissions || []).find(item => item.id === id)
+    state.mobileDeleting = true
+    try {
+      const result = await bridge.deleteMobileSubmission(id)
+      if (!result || !result.ok) { setNotice('删除失败：' + ((result && result.error) || '未知错误')); return }
+      state.mobileSubmissions = mobileSortedList(result.submissions || state.mobileSubmissions)
+      state.mobileTrash = Array.isArray(result.trash) ? result.trash : state.mobileTrash
+      state.mobilePreviewId = ''
+      state.mobileTrashOpen = true; state.mobileTrashConfirm = false
+      reconcileMobileRemoval(id)
+      setNotice('已删除「' + ((sub && (sub.nickname || '手机创作者')) || '手机创作者') + '」的手机投稿；已移入「最近删除」，可随时点「恢复」找回。')
+    } catch (error) { setNotice('删除失败：' + (error && error.message || '未知错误')) }
+    finally { state.mobileDeleting = false; render() }
+  }
+  async function restoreMobileSubmission(id) {
+    if (!id || state.mobileRestoring) return
+    state.mobileRestoring = true
+    try {
+      const result = await bridge.restoreMobileSubmission(id)
+      if (!result || !result.ok) { setNotice('恢复失败：' + ((result && result.error) || '未知错误')); return }
+      state.mobileSubmissions = mobileSortedList(result.submissions || state.mobileSubmissions)
+      state.mobileTrash = Array.isArray(result.trash) ? result.trash : state.mobileTrash
+      state.mobileTrashConfirm = false
+      if (!state.mobileTrash.length) state.mobileTrashOpen = false
+      invalidateCasePreview(); scheduleCasePreview()
+      setNotice('已恢复手机投稿' + (result.restoredOrder ? '（按原提交时间排回 #' + result.restoredOrder + '）' : '') + '；已回到「手机提交作品」列表。')
+    } catch (error) { setNotice('恢复失败：' + (error && error.message || '未知错误')) }
+    finally { state.mobileRestoring = false; render() }
+  }
+  async function purgeMobileTrash() {
+    try {
+      const result = await bridge.emptyMobileTrash()
+      if (!result || !result.ok) { setNotice('清空失败：' + ((result && result.error) || '未知错误')); render(); return }
+      state.mobileTrash = Array.isArray(result.trash) ? result.trash : []
+      state.mobileTrashOpen = false; state.mobileTrashConfirm = false
+      setNotice('已清空「最近删除」区（' + (result.purged || 0) + ' 份，永久删除，无法恢复）。')
+    } catch (error) { setNotice('清空失败：' + (error && error.message || '未知错误')) }
+    render()
+  }
   async function loadMobileState() {
     try {
       const publicInfo = await bridge.mobilePublicInfo()
@@ -1265,6 +1344,10 @@ function render() {
     try {
       const list = await bridge.getMobileSubmissions()
       if (Array.isArray(list)) state.mobileSubmissions = mobileSortedList(list)
+    } catch (error) {}
+    try {
+      const trash = await bridge.getMobileTrash()
+      if (Array.isArray(trash)) state.mobileTrash = trash
     } catch (error) {}
     render()
     scheduleCasePreview()
@@ -1300,6 +1383,13 @@ function render() {
     render()
     scheduleCasePreview()
   })
+  if (bridge.onMobileChanged) bridge.onMobileChanged(payload => {
+    if (!payload) return
+    if (Array.isArray(payload.submissions)) state.mobileSubmissions = mobileSortedList(payload.submissions)
+    if (Array.isArray(payload.trash)) state.mobileTrash = payload.trash
+    render()
+    scheduleCasePreview()
+  })
   $('copyMobileUrl').addEventListener('click', async () => {
     const pub = state.publicShare || {}
     if (!pub.active || !pub.url) { setNotice('公网分享还没开启或已关闭；请点「开启公网分享」。'); render(); return }
@@ -1320,12 +1410,26 @@ function render() {
   $('qrZoomClose').addEventListener('click', () => { state.qrZoom = false; render() })
   $('qrZoomMask').addEventListener('click', event => { if (event.target === $('qrZoomMask')) { state.qrZoom = false; render() } })
   $('mobileList').addEventListener('click', event => {
+    const del = event.target.closest('[data-mobile-delete]')
+    if (del) { void deleteMobileSubmission(del.dataset.mobileDelete); return }
     const item = event.target.closest('[data-mobile-id]')
     if (!item) return
     state.mobilePreviewId = item.dataset.mobileId
     render()
   })
-  $('mobilePreviewClose').addEventListener('click', () => { state.mobilePreviewId = ''; render() })
+  if ($('mobileTrashToggle')) $('mobileTrashToggle').addEventListener('click', () => { state.mobileTrashOpen = !state.mobileTrashOpen; state.mobileTrashConfirm = false; render() })
+  if ($('mobileTrashClose')) $('mobileTrashClose').addEventListener('click', () => { state.mobileTrashOpen = false; state.mobileTrashConfirm = false; render() })
+  if ($('mobileTrashList')) $('mobileTrashList').addEventListener('click', event => {
+    const btn = event.target.closest('[data-mobile-restore]')
+    if (btn) void restoreMobileSubmission(btn.dataset.mobileRestore)
+  })
+  if ($('mobileTrashEmpty')) $('mobileTrashEmpty').addEventListener('click', () => {
+    if (!(state.mobileTrash || []).length) return
+    if (!state.mobileTrashConfirm) { state.mobileTrashConfirm = true; setNotice('再点一次「确认清空」将永久删除「最近删除」里的 ' + state.mobileTrash.length + ' 份手机投稿，无法恢复。'); render(); return }
+    void purgeMobileTrash()
+  })
+  $('mobilePreviewDelete').addEventListener('click', () => { const id = state.mobilePreviewId; if (id) void deleteMobileSubmission(id) })
+  $('mobilePreviewClose').addEventListener('click', () => { state.mobilePreviewId = ''; state.mobileTrashConfirm = false; render() })
   $('mobilePreviewLoad').addEventListener('click', () => {
     const sub = mobileSortedList(state.mobileSubmissions).find(item => item.id === state.mobilePreviewId)
     if (sub) loadMobileSubmission(sub)

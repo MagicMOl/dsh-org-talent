@@ -338,7 +338,8 @@
     { id: 'jimeng', name: '即梦', short: '即梦', why: '即梦偏爱中文自然语言与氛围描述：按「主体→风格→配色→构图→材质→光影→画幅」的顺序写，反向词单独放；中文文字易乱码，建议生成后排版。', usage: '即梦：图片生成 → 选择 3:4（或 1200×1600 以上）→ 正向词粘贴到描述框，负面词贴到「反向提示词」；有参考图/草图可一并上传；文字建议后期加。', negativeLabel: '反向提示词' },
     { id: 'doubao', name: '豆包', short: '豆包', why: '豆包是对话式理解：把要求写成一段完整自然的中文指令，把「不要…」放在句子末尾，比堆标签更稳；比例直接在对话里说明。', usage: '豆包：直接发送整段提示词，并告诉它「比例 3:4，尺寸 1200×1600」；首版不满意可继续追问「保持主体，只调整配色/构图」。', negativeLabel: '避免' },
     { id: 'tongyi', name: '通义万相', short: '万相', why: '通义万相对中文分栏描述与独立负面词稳定：用【主体】【风格】【构图】【材质】【画幅】清点要素，负面词放「反向提示词」栏。', usage: '通义万相：文生图 → 比例选 3:4 → 正向词粘贴到「画面描述」，负面词贴「反向提示词」；分辨率选择 1200×1600 或更高。', negativeLabel: '反向提示词' },
-    { id: 'kling', name: '可灵', short: '可灵', why: '可灵偏影像化与真实材质：正向词强调主体、光线、材质与镜头感，少堆二次元黑话；文字与图案细节留到后期更稳。', usage: '可灵：图片生成 → 比例 3:4 → 正向词与负面词分别粘贴；做图案模式时保留「平面插画/白底或透明/无阴影」措辞；文案后期添加。', negativeLabel: '负面提示词' }
+    { id: 'kling', name: '可灵', short: '可灵', why: '可灵偏影像化与真实材质：正向词强调主体、光线、材质与镜头感，少堆二次元黑话；文字与图案细节留到后期更稳。', usage: '可灵：图片生成 → 比例 3:4 → 正向词与负面词分别粘贴；做图案模式时保留「平面插画/白底或透明/无阴影」措辞；文案后期添加。', negativeLabel: '负面提示词' },
+    { id: 'direct', name: '直接用画板图（不优化提示词）', short: '画板原图', why: '不调用提示词优化，也不调用即梦 / 豆包 / 通义万相 / 可灵：直接把当前画板原图作为最终成品。适合画作本身已经完成、不想再让 AI 改画的情况。', usage: '无需提示词：选择后会把当前画板（或载入的手机投稿原图）直接加载到「成品确认」；不会消耗即梦积分，也不会调用任何 AI 生成器。', negativeLabel: '—' }
   ]
 
   var STYLE_RULES = [
@@ -740,7 +741,7 @@
       ok: true, version: '1.0.0', category: { id: catId, name: cat.name, group: cat.group, auto: auto.auto && !manual, detected: auto.id, matched: auto.matched },
       generator: { id: gen.id, name: gen.name }, mode: built.mode, modeName: built.modeName,
       size: SIZE, ratio: RATIO, positive: positive, negative: negative, copyText: copyText, copyPlan: built.copyPlan,
-      drawing: drawing || null, jimengPrompt: jimengPrompt, jimengPromptLength: jimengPrompt.length,
+      drawing: drawing || null, jimengPrompt: jimengPrompt, jimengPromptLength: jimengPrompt.length, direct: gen.id === 'direct',
       why: why, usage: gen.usage, shellRules: built.shellRules || [], sections: built.sections,
       cleanTheme: built.cleanTheme, userCopy: built.userCopy || [], userColors: built.userColors || [], userStyles: built.userStyles || [],
       emptyInput: !rawText

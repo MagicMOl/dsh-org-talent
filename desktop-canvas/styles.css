@@ -300,3 +300,16 @@ body.canvas-focus .paint-tools{flex:none}
 .jimeng-status .jimeng-spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(146,64,14,.25);border-top-color:#b45309;border-radius:50%;animation:jimengSpin .9s linear infinite;margin-top:2px;flex:none}
 @keyframes jimengSpin{to{transform:rotate(360deg)}}
 .prompt-card .btn[disabled],.prompt-card select[disabled],.prompt-card textarea[disabled]{opacity:.6;cursor:not-allowed}
+
+/* === 1.61.5: target generator option — use the board image directly (skip prompt optimization) === */
+.direct-board-box{display:flex;flex-direction:column;gap:4px;border:1px dashed #86efac;background:#f0fdf4;border-radius:11px;padding:10px 12px;color:#166534;font-size:10px;line-height:1.6}
+.direct-board-box[hidden]{display:none!important}
+.direct-board-box b{font-size:11.5px;font-weight:800}
+.direct-board-box span{color:#166534}
+.direct-board-box em{font-style:normal;color:#3f6212;font-size:9.5px;opacity:.9}
+.prompt-card [hidden]{display:none!important}
+.step1-gen-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:7px 0 2px}
+.step1-gen-row .prompt-field{display:flex;align-items:center;gap:6px;margin:0;flex:none}
+.step1-gen-row .prompt-field>span{font-size:9.5px;color:#475569;white-space:nowrap}
+.step1-gen-row .prompt-field select{min-width:250px;height:30px;font-size:10px}
+.step1-gen-hint{flex:1;min-width:180px;font-size:9px;line-height:1.5;color:#64748b}

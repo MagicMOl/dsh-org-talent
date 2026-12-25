@@ -99,6 +99,10 @@
               </div>
               <span class="mode-hint" id="modeHint">不要求数量 / 预算 / 交期：为自己做一件作品，表达与开心优先。</span>
             </div>
+            <div class="step1-gen-row">
+              <label class="prompt-field" id="promptGeneratorStep1Field"><span>目标生成器</span><select id="promptGeneratorStep1" class="input"></select></label>
+              <span class="step1-gen-hint" id="step1GenHint">选「直接用画板图（不优化提示词）」可跳过优化：不调用 AI、不消耗即梦积分，直接把画板原图加载到「成品确认」。</span>
+            </div>
             <div class="row">
               <button class="btn primary" id="nextBtn">下一步 · 优化提示词</button>
               <button class="link-btn" id="exampleBtn">填入示例</button>
@@ -116,16 +120,21 @@
         <section class="panel" id="panel2" hidden>
           <section class="card prompt-card">
             <div class="card-head">
-              <div><b>02 · 提示词优化</b><span>本地品类引擎：识别手机壳 / 文创，按品类补齐生图要素；不联网、不扫描设备、不等待插件</span></div>
+              <div><b id="promptCardTitle">02 · 提示词优化</b><span id="promptCardSub">本地品类引擎：识别手机壳 / 文创，按品类补齐生图要素；不联网、不扫描设备、不等待插件</span></div>
               <span class="prompt-badge" id="promptDetectBadge">自动识别</span>
             </div>
             <div class="prompt-controls">
-              <label class="prompt-field"><span>品类</span><select id="promptCategory" class="input"></select></label>
+              <label class="prompt-field" id="promptCategoryField"><span>品类</span><select id="promptCategory" class="input"></select></label>
               <label class="prompt-field"><span>目标生成器</span><select id="promptGenerator" class="input"></select></label>
               <label class="prompt-field" id="promptModeField"><span>手机壳模式</span><select id="promptMode" class="input"><option value="pattern">图案模式 · 只出图案（推荐）</option><option value="mockup">整壳效果图 · 银色壳身</option></select></label>
-              <div class="prompt-fixed"><span>尺寸与比例</span><b>1200 × 1600 · 3:4</b></div>
+              <div class="prompt-fixed" id="promptFixedSize"><span>尺寸与比例</span><b>1200 × 1600 · 3:4</b></div>
             </div>
-            <label class="prompt-draft-label" for="prompt2">你的想法（可继续补充，改动后自动重新生成）</label>
+            <div class="direct-board-box" id="directBoardBox" hidden>
+              <b>🖼 直接用画板图 · 不优化提示词</b>
+              <span>不调用提示词优化，也不调用即梦 / 豆包 / 通义万相 / 可灵；当前画板图（载入手机投稿时优先用原稿）将直接作为最终成品，不消耗即梦积分。</span>
+              <em>若已返回本页，点「下一步 · 使用画板原图」重新载入成品确认；要改用 AI 生成，把目标生成器切回即梦 / 豆包等即可。</em>
+            </div>
+            <label class="prompt-draft-label" id="promptDraftLabel" for="prompt2">你的想法（可继续补充，改动后自动重新生成）</label>
             <textarea class="textarea prompt-draft" id="prompt2" rows="4" placeholder="写下你想做的手机壳或文创；即使只有一句也可以，例如：做一款祝福水母银色手机壳，淡紫、薄荷绿，飘带写「平安喜乐」"></textarea>
             <div class="row prompt-actions">
               <button class="btn primary" id="optimizeBtn" type="button">重新生成优化提示词</button>
@@ -141,7 +150,7 @@
             <div class="jimeng-status" id="jimengStatus" hidden></div>
             <p class="prompt-copy-hint" id="promptCopyHint"></p>
             <p class="prompt-draw-info" id="promptDrawInfo" hidden></p>
-            <div class="prompt-output-head">
+            <div class="prompt-output-head" id="promptOutputHead">
               <b>生成的提示词</b>
               <span class="prompt-output-meta" id="promptOutputMeta"></span>
               <span class="prompt-copy-btns">
@@ -155,7 +164,7 @@
               <div class="prompt-explain-head"><b>为什么这样写</b><span>品类 / 模式 / 生成器适配的简短说明</span></div>
               <ul class="prompt-why" id="promptWhy"></ul>
             </div>
-            <p class="hint">纯本地规则 + 品类知识库，瞬间出结果：不调用外部模型、不等待插件、不联网。可把提示词复制到即梦 / 豆包 / 通义万相 / 可灵继续微调。手机壳图案模式只出图案；后续进入「图壳适配」时只叠图案、保留银色亮面壳身（不加底板、不遮宽幅三摄、不超出印刷安全区）。</p>
+            <p class="hint" id="promptEngineHint">纯本地规则 + 品类知识库，瞬间出结果：不调用外部模型、不等待插件、不联网。可把提示词复制到即梦 / 豆包 / 通义万相 / 可灵继续微调。手机壳图案模式只出图案；后续进入「图壳适配」时只叠图案、保留银色亮面壳身（不加底板、不遮宽幅三摄、不超出印刷安全区）。</p>
           </section>
         </section>
 

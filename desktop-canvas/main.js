@@ -386,7 +386,8 @@ function normalizeMobileSubmission(body) {
   if (sketch.length > 4_500_000) return { error: '画板图片过大，请清空后重新画一张' }
   if (!prompt && sketch.length < 800) return { error: '可以先画几笔，或者写一句创作灵感' }
   const drawing = normalizeMobileDrawing(body.drawing)
-  return { value: { nickname, prompt, sketch, ...(drawing ? { drawing } : {}) } }
+  const directUse = Boolean(body.directUse)
+  return { value: { nickname, prompt, sketch, ...(drawing ? { drawing } : {}), ...(directUse ? { directUse: true } : {}) } }
 }
 function startMobileServer() {
   const server = http.createServer((req, res) => {

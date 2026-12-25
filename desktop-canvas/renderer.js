@@ -130,7 +130,7 @@
     const point = drawPoint(event)
     brushEngine.move(point); pointer = point
   })
-  const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; invalidateCasePreview(); scheduleDraftSave() } }
+  const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; invalidateCasePreview(); scheduleDraftSave(); if (state.step === 1) { render(); if (isDirectGenerator() && state.hasDrawing) setNotice('已画好：点「下一步 · 使用画板原图」即可直接使用画板原图（不优化提示词、不消耗即梦积分）。') } } }
   board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
 
   async function buildArtwork(prompt, sketchDataUrl, promptOnly) {
@@ -226,8 +226,8 @@
   function setNotice(text) { state.notice = text; $('notice').textContent = text }
 
   function goStep(target, options = {}) {
-    if (target === 2 && !state.prompt.trim()) { setNotice('请先输入或说出指令。'); render(); return false }
-    if (target === 3 && !state.optimized) { setNotice('请先完成提示词优化。'); render(); return false }
+    if (target === 2 && !state.prompt.trim() && !(state.hasDrawing && isDirectGenerator())) { setNotice('请先输入或说出指令。'); render(); return false }
+    if (target === 3 && !state.optimized) { setNotice(isDirectGenerator() ? '请先把画板图直接加载到成品确认。' : '请先完成提示词优化。'); render(); return false }
     if (target === 4 && (!state.confirmed || !state.art)) { setNotice('请先查看最终成品并点击「确认成品」。'); state.step = 3; render(); return false }
     if (target === 1 && state.step === 3 && state.art && options.keepArt) { state.step = 1; render(); return true }
     state.step = target
@@ -256,11 +256,38 @@
       }
       catSel.innerHTML = html
       genSel.innerHTML = engine.GENERATORS.map(g => '<option value="' + g.id + '">' + escapeHtml(g.name) + '</option>').join('')
+      const genSel1 = $('promptGeneratorStep1')
+      if (genSel1) genSel1.innerHTML = engine.GENERATORS.map(g => '<option value="' + g.id + '">' + escapeHtml(g.name) + '</option>').join('')
       catSel.dataset.built = '1'
     }
     catSel.value = state.promptCategoryManual ? state.promptCategory : 'auto'
     genSel.value = state.promptGenerator
+    const genSel1 = $('promptGeneratorStep1'); if (genSel1) genSel1.value = state.promptGenerator
     if ($('promptMode')) $('promptMode').value = state.promptMode
+  }
+  function isDirectGenerator() { return state.promptGenerator === 'direct' }
+  function clearJimengWait() { state.jimengPending = false; if (state.jimengPollTimer) { clearTimeout(state.jimengPollTimer); state.jimengPollTimer = null } }
+  function directModeReset() {
+    state.promptResult = null; state.optimized = ''; state.source = '直接使用画板原图 · 未优化提示词'
+    state.art = ''; state.mode = ''; state.confirmed = false
+    state.jimengError = ''; state.jimengOutput = null; state.jimengStage = ''; state.jimengBusy = false; clearJimengWait()
+  }
+  function directArtDataUrl() {
+    if (!state.hasDrawing) return ''
+    if (state.loadedSubmissionSketch) return state.loadedSubmissionSketch
+    try { return board.toDataURL('image/png') } catch (error) { return '' }
+  }
+  function useBoardImageDirect() {
+    if (state.jimengBusy || state.jimengPending) { setNotice('即梦正在生成中，请稍候；要直接使用画板图，请等当前任务结束后再选。'); render(); return false }
+    const art = directArtDataUrl()
+    if (!art) { state.step = 2; directModeReset(); paintPromptResult(); setNotice('画板还没有画作，不能直接使用画板图：请先在画板上画几笔，或载入一张手机投稿；也可以把目标生成器切回即梦 / 豆包 / 通义万相 / 可灵。'); render(); return false }
+    directModeReset()
+    state.optimized = '直接使用画板原图，不经过提示词优化、不调用 AI 生成器。' + (String(state.prompt || '').trim() ? '\n用户想法：' + String(state.prompt).trim() : '')
+    state.source = '画板原图 · 直接使用（未优化提示词）'
+    state.art = art; state.mode = '画板原图 · 直接使用'; state.confirmed = false; state.step = 3
+    paintPromptResult(); render()
+    setNotice('已直接使用画板原图作为最终成品（不经过提示词优化与 AI 生成），并加载到「成品确认」；请查看后点「确认这张成品」。本次不消耗即梦积分。')
+    return true
   }
   function paintPromptResult() {
     const res = state.promptResult
@@ -270,6 +297,24 @@
     if (catSel) catSel.value = state.promptCategoryManual ? state.promptCategory : 'auto'
     if (genSel) genSel.value = state.promptGenerator
     if ($('promptMode')) $('promptMode').value = state.promptMode
+    if (isDirectGenerator()) {
+      if (modeField) modeField.hidden = true
+      if (badge) badge.textContent = '直接用画板图 · 不优化提示词'
+      ;['promptCategoryField', 'promptModeField', 'promptFixedSize', 'promptDraftLabel', 'prompt2', 'promptOutputHead', 'promptOutput', 'promptWhyWrap', 'promptCopyHint', 'promptDrawInfo', 'promptEngineHint', 'optimizeBtn'].forEach(id => { const el = $(id); if (el) el.hidden = true })
+      const box = $('directBoardBox'); if (box) box.hidden = false
+      if ($('promptOutput')) $('promptOutput').value = ''
+      if ($('promptOutputMeta')) $('promptOutputMeta').textContent = ''
+      if ($('promptWhy')) $('promptWhy').innerHTML = ''
+      if ($('promptCardTitle')) $('promptCardTitle').textContent = '02 · 直接用画板图'
+      if ($('promptCardSub')) $('promptCardSub').textContent = '不经过提示词优化、不调用 AI、不消耗即梦积分：把当前画板图（载入手机投稿时优先用原稿）直接加载到「成品确认」'
+      renderJimengUI()
+      return
+    }
+    ;['promptCategoryField', 'promptDraftLabel', 'prompt2', 'promptFixedSize', 'promptOutputHead', 'promptOutput', 'promptWhyWrap', 'promptEngineHint'].forEach(id => { const el = $(id); if (el) el.hidden = false })
+    const directBox = $('directBoardBox'); if (directBox) directBox.hidden = true
+    if ($('promptCopyHint')) $('promptCopyHint').hidden = false
+    if ($('promptCardTitle')) $('promptCardTitle').textContent = '02 · 提示词优化'
+    if ($('promptCardSub')) $('promptCardSub').textContent = '本地品类引擎：识别手机壳 / 文创，按品类补齐生图要素；不联网、不扫描设备、不等待插件'
     if (modeField) modeField.hidden = !((res && res.category.id === 'phonecase') || (!res && state.promptCategoryManual && state.promptCategory === 'phonecase'))
     if (badge) badge.textContent = res ? (state.promptCategoryManual ? '手动品类 · ' + res.category.name : (res.category.auto ? '自动识别 · ' + res.category.name : '未识别 · 通用文创方案')) : '自动识别'
     if (res) {
@@ -322,7 +367,11 @@
   function renderJimengUI() {
     const res = state.promptResult
     const isJimeng = Boolean(res && res.generator && res.generator.id === 'jimeng')
+    const isDirect = isDirectGenerator()
     const busy = Boolean(state.jimengBusy || state.jimengPending)
+    const genSel2 = $('promptGenerator'); if (genSel2 && genSel2.value !== state.promptGenerator) genSel2.value = state.promptGenerator
+    const genSel1 = $('promptGeneratorStep1'); if (genSel1 && genSel1.value !== state.promptGenerator) genSel1.value = state.promptGenerator
+    if ($('step1GenHint')) $('step1GenHint').textContent = isDirect ? '已选「直接用画板图」：不优化提示词、不调用 AI、不消耗即梦积分；点「下一步 · 使用画板原图」直接进入成品确认。' : '选「直接用画板图（不优化提示词）」可跳过优化：不调用 AI、不消耗即梦积分，直接把画板原图加载到「成品确认」。'
     const autoField = $('jimengAutoField'); const toggle = $('jimengAutoToggle')
     if (autoField) autoField.hidden = !isJimeng
     if (toggle) { toggle.checked = Boolean(state.jimengAuto); toggle.disabled = busy }
@@ -341,10 +390,11 @@
       status.hidden = !html; status.className = 'jimeng-status' + (cls ? ' ' + cls : ''); status.innerHTML = html
     }
     if ($('generateArtBtn')) {
-      $('generateArtBtn').disabled = state.generating || busy || !res
-      $('generateArtBtn').textContent = isJimeng && state.jimengAuto ? (state.jimengBusy ? '即梦生成中…' : (state.jimengPending ? '即梦生成中（后台等待回传）…' : (state.jimengOutput ? '用即梦重新生成成品' : '用即梦生成成品'))) : '下一步 · 生成概念成品'
+      $('generateArtBtn').disabled = state.generating || busy || (!res && !isDirect)
+      $('generateArtBtn').textContent = isDirect ? '下一步 · 使用画板原图' : (isJimeng && state.jimengAuto ? (state.jimengBusy ? '即梦生成中…' : (state.jimengPending ? '即梦生成中（后台等待回传）…' : (state.jimengOutput ? '用即梦重新生成成品' : '用即梦生成成品'))) : '下一步 · 生成概念成品')
     }
     if ($('jimengCollectBtn')) $('jimengCollectBtn').hidden = !(isJimeng && !state.jimengBusy && state.promptResult)
+    if ($('optimizeBtn')) $('optimizeBtn').hidden = isDirect
     if ($('jimengCollectBtn')) $('jimengCollectBtn').disabled = Boolean(state.jimengBusy)
     if ($('optimizeBtn')) $('optimizeBtn').disabled = state.generating || busy
     if ($('prompt2')) $('prompt2').disabled = busy
@@ -352,7 +402,10 @@
     if ($('promptGenerator')) $('promptGenerator').disabled = busy
     if ($('promptMode')) $('promptMode').disabled = busy
     if ($('backToBoard')) $('backToBoard').disabled = busy
-    if ($('nextBtn')) $('nextBtn').disabled = !(($('prompt1').value || '').trim()) || state.generating || busy
+    if ($('nextBtn')) {
+      $('nextBtn').disabled = !(Boolean(($('prompt1').value || '').trim()) || (isDirect && state.hasDrawing)) || state.generating || busy
+      $('nextBtn').textContent = isDirect ? (state.hasDrawing ? '下一步 · 使用画板原图' : '下一步 · 优化提示词') : '下一步 · 优化提示词'
+    }
   }
   function applyJimengResult(result) {
     state.jimengOutput = result
@@ -432,6 +485,11 @@
     const engine = promptEngine()
     if (!engine) { setNotice('本地提示词引擎未加载，请重启画板。'); return false }
     if (state.jimengBusy) { setNotice('即梦正在生成中，请稍候…'); return false }
+    if (isDirectGenerator()) {
+      directModeReset(); paintPromptResult(); render()
+      setNotice(state.hasDrawing ? '目标生成器已设为「直接用画板图」：不经过提示词优化；点「下一步 · 使用画板原图」即可把画板图加载到「成品确认」。' : '画板还没有画作，不能直接使用画板图：请先在画板上画几笔，或载入一张手机投稿；也可以把目标生成器切回即梦等 AI 生成器。')
+      return true
+    }
     const draft = promptDraft()
     const drawing = currentDrawingAnalysis()
     if (!draft && !state.promptCategoryManual && !drawing) {
@@ -1094,6 +1152,7 @@ async function exportCasePng(useModal) {
       v: 1, savedAt: new Date().toISOString(), board: board.toDataURL('image/png'), hasDrawing: Boolean(state.hasDrawing),
       prompt: $('prompt1').value, title: $('titleInput').value, qty: $('qtyInput').value, budget: $('budgetInput').value,
       purpose: state.purpose, color: state.color, brush: state.brush, brushType: state.brushType,
+      promptGenerator: state.promptGenerator,
       ref: state.ref ? { ...state.ref } : null,
       refs: (state.refLibrary || []).map(item => ({ ...item })),
       refTrash: (state.refTrash || []).map(item => ({ ...item })),
@@ -1145,6 +1204,7 @@ async function exportCasePng(useModal) {
       $('prompt1').value = String(d.prompt || ''); syncPrompt(String(d.prompt || ''))
       $('titleInput').value = String(d.title || ''); $('qtyInput').value = String(d.qty || ''); $('budgetInput').value = String(d.budget || '')
       state.purpose = d.purpose === 'batch' ? 'batch' : 'personal'
+      state.promptGenerator = d.promptGenerator === 'direct' ? 'direct' : 'jimeng'
       state.color = /^#[0-9a-f]{6}$/i.test(String(d.color || '')) ? String(d.color) : '#7c5cbf'
       state.brush = clamp(Number(d.brush) || 10, 2, 50)
       state.brushType = brushDefs().some(item => item.id === d.brushType) ? d.brushType : 'ink'
@@ -1180,9 +1240,10 @@ function render() {
     const done = n => n === 1 ? Boolean(state.prompt.trim()) || state.hasDrawing : n === 2 ? Boolean(state.optimized) : n === 3 ? Boolean(state.art) : state.confirmed
     if (state.step !== 1 && state.canvasMax) state.canvasMax = false
     document.body.classList.toggle('canvas-focus', Boolean(state.canvasMax) && state.step === 1)
-    $('stepRail').innerHTML = steps.map(item => '<button class="step' + (state.step === item.n ? ' active' : '') + (state.step > item.n || (state.step === 4 && item.n < 4) ? ' done' : '') + '" data-step="' + item.n + '"><span class="num">' + (state.step > item.n ? '✓' : item.n) + '</span><span><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
+    const railSteps = steps.map(item => (isDirectGenerator() && item.n === 2) ? { ...item, label: '直接用画板图', hint: '不优化提示词' } : item)
+    $('stepRail').innerHTML = railSteps.map(item => '<button class="step' + (state.step === item.n ? ' active' : '') + (state.step > item.n || (state.step === 4 && item.n < 4) ? ' done' : '') + '" data-step="' + item.n + '"><span class="num">' + (state.step > item.n ? '✓' : item.n) + '</span><span><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
     for (let i = 1; i <= 4; i += 1) $('panel' + i).hidden = state.step !== i
-    $('progressList').innerHTML = steps.map(item => '<button class="progress-item' + (state.step === item.n ? ' active' : '') + (done(item.n) ? ' done' : '') + '" data-step="' + item.n + '"><span class="p-dot">' + (done(item.n) ? '✓' : item.n) + '</span><span class="p-copy"><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
+    $('progressList').innerHTML = railSteps.map(item => '<button class="progress-item' + (state.step === item.n ? ' active' : '') + (done(item.n) ? ' done' : '') + '" data-step="' + item.n + '"><span class="p-dot">' + (done(item.n) ? '✓' : item.n) + '</span><span class="p-copy"><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
     const vp = $('viewport')
     if (state.canvasMax && state.step === 1 && vp) {
       const availW = Math.max(320, vp.clientWidth - 16)
@@ -1211,7 +1272,7 @@ function render() {
     if ($('draftStatus') && state.draftStatus) { $('draftStatus').textContent = state.draftStatus; $('draftStatus').style.color = state.draftStatus.indexOf('失败') === 0 ? '#b91c1c' : '' }
     if ($('promptOutput')) paintPromptResult()
     $('sourceStep2').textContent = sourceLabel()
-    $('nextBtn').disabled = !($('prompt1').value || '').trim() || state.generating
+    $('nextBtn').disabled = !(Boolean(($('prompt1').value || '').trim()) || (state.hasDrawing && state.promptGenerator === 'direct')) || state.generating
     $('confirmBtn').disabled = !state.art || state.generating
     $('sendBtn').disabled = state.sending || state.generating || !state.confirmed || !state.art
     $('sendBtn').textContent = state.sending ? '正在送入…' : '确认无误 · 送入 DSH 人才匹配并开工'
@@ -1289,9 +1350,9 @@ function render() {
     const value = event.target.value
     state.prompt = value; state.draft = value
     if ($('prompt1').value !== value) $('prompt1').value = value
-    state.optimized = ''; state.source = '尚未优化'; state.confirmed = false; state.art = ''; state.mode = ''; state.promptResult = null
+    state.optimized = ''; state.source = isDirectGenerator() ? '直接使用画板原图 · 未优化提示词' : '尚未优化'; state.confirmed = false; state.art = ''; state.mode = ''; state.promptResult = null
     if (promptCraftTimer) clearTimeout(promptCraftTimer)
-    promptCraftTimer = setTimeout(() => { promptCraftTimer = null; if (state.step === 2) runPromptCraft({ quiet: true }) }, 320)
+    if (!isDirectGenerator()) promptCraftTimer = setTimeout(() => { promptCraftTimer = null; if (state.step === 2) runPromptCraft({ quiet: true }) }, 320)
     render(); scheduleDraftSave()
   })
   for (const id of ['titleInput', 'qtyInput', 'budgetInput']) $(id).addEventListener('input', () => { readFields(); state.confirmed = false; render(); scheduleDraftSave() })
@@ -1300,14 +1361,16 @@ function render() {
   $('modeBatch').addEventListener('click', () => { state.purpose = 'batch'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「小批量生产」：保留数量 / 预算 / 交期，用于匹配量产团队与工序。'); render(); scheduleDraftSave() })
   $('nextBtn').addEventListener('click', () => {
     readFields(); const text = $('prompt1').value.trim()
-    if (!text) { setNotice('请先输入或说出指令。'); render(); return }
+    if (!text && !(state.hasDrawing && isDirectGenerator())) { setNotice('请先输入或说出指令。'); render(); return }
     state.prompt = text; state.draft = text; state.step = 2; $('prompt2').value = text
     state.promptCategoryManual = false; state.promptCategory = 'auto'; state.promptResult = null; state.optimized = ''; state.source = '尚未优化'; state.art = ''; state.mode = ''; state.confirmed = false
+    if (isDirectGenerator()) { if (useBoardImageDirect()) return; render(); return }
     render(); runPromptCraft({ autoJimeng: true })
   })
-  $('optimizeBtn').addEventListener('click', () => { void runPromptCraft({ autoJimeng: true }) })
+  $('optimizeBtn').addEventListener('click', () => { if (isDirectGenerator()) { useBoardImageDirect(); return } void runPromptCraft({ autoJimeng: true }) })
   $('jimengCollectBtn').addEventListener('click', () => { void collectLatestJimeng() })
   $('generateArtBtn').addEventListener('click', () => {
+    if (isDirectGenerator()) { useBoardImageDirect(); return }
     if (!state.promptResult) { runPromptCraft({ quiet: true }); if (!state.promptResult) return }
     if (state.promptResult.generator && state.promptResult.generator.id === 'jimeng' && state.jimengAuto) { void autoGenerateWithJimeng(); return }
     state.step = 3; void generate(false)
@@ -1326,8 +1389,24 @@ function render() {
     if (value === 'auto') { state.promptCategoryManual = false; state.promptCategory = 'auto' } else { state.promptCategoryManual = true; state.promptCategory = value }
     runPromptCraft({ quiet: false })
   })
+  $('promptGeneratorStep1').addEventListener('change', event => {
+    state.promptGenerator = event.target.value
+    scheduleDraftSave()
+    if (isDirectGenerator()) {
+      setNotice(state.hasDrawing ? '目标生成器已设为「直接用画板图」：点「下一步 · 使用画板原图」即可直接使用画板原图（不优化提示词、不消耗即梦积分）。' : '已选择「直接用画板图」：请先在画板上画几笔，或载入一张手机投稿；也可以把目标生成器切回即梦等 AI 生成器。')
+      render(); return
+    }
+    const gen = promptEngine() ? promptEngine().getGenerator(state.promptGenerator) : null
+    setNotice('目标生成器已设为「' + (gen ? gen.name : state.promptGenerator) + '」；进入下一步后会按该生成器优化提示词' + (state.promptGenerator === 'jimeng' && state.jimengAuto ? '并自动送入即梦。' : '。'))
+    render()
+  })
   $('promptGenerator').addEventListener('change', event => {
     state.promptGenerator = event.target.value
+    scheduleDraftSave()
+    if (isDirectGenerator()) {
+      if (!useBoardImageDirect()) { paintPromptResult(); render() }
+      return
+    }
     if (!state.promptResult && !promptDraft()) { render(); return }
     runPromptCraft({ quiet: true })
     const gen = promptEngine() ? promptEngine().getGenerator(state.promptGenerator) : null
@@ -1341,7 +1420,11 @@ function render() {
   $('backToBoard').addEventListener('click', () => goStep(1))
   $('regenSketch').addEventListener('click', () => { void generate(false) })
   $('regenPrompt').addEventListener('click', () => { void generate(true) })
-  $('backToOptimize').addEventListener('click', () => { state.step = 2; render() })
+  $('backToOptimize').addEventListener('click', () => {
+    state.step = 2
+    if (isDirectGenerator()) setNotice(state.hasDrawing ? '目标生成器：直接用画板图（不优化提示词）。点「下一步 · 使用画板原图」即可把画板图加载到「成品确认」。' : '画板还没有画作，不能直接使用画板图；请先在画板上画几笔，或切回即梦等 AI 生成器。')
+    render()
+  })
   $('confirmBtn').addEventListener('click', confirmArtwork)
   $('backToConfirm').addEventListener('click', () => { state.step = 3; render() })
   $('sendBtn').addEventListener('click', () => { void sendToDSH() })
@@ -1524,13 +1607,14 @@ function render() {
       state.hasDrawing = true
       state.loadedSubmissionDrawing = sub.drawing && !sub.drawing.empty ? sub.drawing : null
       state.loadedSubmissionSketch = sub.sketch || null
-      const base = sub.prompt || state.prompt || ''
+      state.promptGenerator = sub.directUse ? 'direct' : (state.promptGenerator === 'direct' ? 'jimeng' : state.promptGenerator)
+      const base = sub.prompt || ''
       $('prompt1').value = base; syncPrompt(base); state.draft = base
       if (!$('titleInput').value.trim()) $('titleInput').value = (sub.nickname || '手机创作者') + ' 的手机共创'
       readFields()
       state.step = 1; state.mobilePreviewId = ''
       state.ref = null; state.refLibrary = []; state.refTrash = []; updateRefUI()
-      setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改' + (state.loadedSubmissionDrawing ? '；已带画作解析，优化提示词时会结合画作内容与用色。' : '。'))
+      setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改' + (sub.directUse ? '；投稿选择了「直接用画板图」，点「下一步 · 使用画板原图」即可不优化提示词直接使用。' : (state.loadedSubmissionDrawing ? '；已带画作解析，优化提示词时会结合画作内容与用色。' : '。')))
       invalidateCasePreview()
       render()
       scheduleDraftSave()

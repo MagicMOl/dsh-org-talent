@@ -224,7 +224,7 @@
           <div class="prompt-helper-head"><b>✨ 生成 AI 绘图提示词</b><span>本地品类引擎 · 不联网、不扫描设备</span></div>
           <p class="prompt-helper-tip">自动识别手机壳 / 文创品类，补齐风格、配色、构图、材质工艺、文案位、负面词与 1200×1600（3:4）尺寸；可一键复制到即梦 / 豆包 / 通义万相 / 可灵。</p>
           <div class="prompt-helper-controls">
-            <label><span>品类</span><select id="mPromptCategory" class="m-select"></select></label>
+            <label id="mPromptCategoryField"><span>品类</span><select id="mPromptCategory" class="m-select"></select></label>
             <label><span>目标生成器</span><select id="mPromptGenerator" class="m-select"></select></label>
             <label id="mPromptModeField"><span>手机壳模式</span><select id="mPromptMode" class="m-select"><option value="pattern">图案模式 · 只出图案</option><option value="mockup">整壳效果图 · 银色壳身</option></select></label>
           </div>
@@ -750,8 +750,31 @@
       if (drawing && !drawing.empty) { el.hidden = false; el.textContent = '🖼 已结合你的画作：' + drawing.description + '（已写入提示词的画作依据 / 配色 / 构图）' }
       else { el.hidden = true; el.textContent = '' }
     }
+    function mIsDirectGen() {
+      var g = document.getElementById('mPromptGenerator'); return Boolean(g && g.value === 'direct')
+    }
+    function mApplyDirectUI(on) {
+      ;['mPromptCategoryField', 'mPromptModeField', 'mOptimizeBtn', 'mCopyPromptBtn', 'mCopyPositiveBtn', 'mCopyNegativeBtn', 'mPromptOutput', 'mPromptWhyWrap'].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = Boolean(on) })
+      var badge = document.getElementById('mPromptBadge'); var drawing = document.getElementById('mPromptDrawing')
+      if (on) {
+        if (badge) badge.textContent = '直接用画板图 · 不优化提示词'
+        if (drawing) { drawing.hidden = false; drawing.textContent = '🖼 已选择「直接用画板图」：不生成优化提示词，也不调用任何 AI；画好后直接提交，电脑端会直接使用这张画。' }
+      } else {
+        if (drawing) mShowPromptDrawing(mPromptResult ? mPromptResult.drawing : null)
+      }
+    }
+    function mRunDirectUI() {
+      mPromptResult = null; clearTimeout(mPromptTimer); mPromptTimer = null
+      mApplyDirectUI(true)
+      var hint = document.getElementById('mPromptHint')
+      if (hint) hint.textContent = '已选择「直接用画板图」：不用生成优化提示词；画好后直接点下方「提交到电脑画板」，电脑端会直接使用这张画（不消耗即梦积分）。'
+      hideError()
+      return true
+    }
     function mRunPromptCraft(quiet) {
       if (!mPromptEngine) { document.getElementById('mPromptHint').textContent = '本地提示词引擎未加载，请刷新页面重试。'; return false }
+      if (mIsDirectGen()) return mRunDirectUI()
+      mApplyDirectUI(false)
       var catSel = document.getElementById('mPromptCategory'); var genSel = document.getElementById('mPromptGenerator'); var modeSel = document.getElementById('mPromptMode')
       var draft = mPromptDraft(); var manual = Boolean(catSel && catSel.value !== 'auto')
       var drawing = mAnalyzeBoardDrawing(); if (drawing && drawing.empty) drawing = null
@@ -786,10 +809,15 @@
     document.getElementById('mCopyPositiveBtn').addEventListener('click', function () { mCopyPromptText(mPromptResult ? mPromptResult.positive : '', '正向提示词') })
     document.getElementById('mCopyNegativeBtn').addEventListener('click', function () { mCopyPromptText(mPromptResult ? mPromptResult.negative : '', '负面提示词') })
     document.getElementById('mPromptCategory').addEventListener('change', function () { mRunPromptCraft(true) })
-    document.getElementById('mPromptGenerator').addEventListener('change', function () { if (mPromptDraft() || document.getElementById('mPromptCategory').value !== 'auto') mRunPromptCraft(true); else mUpdatePromptUI(null) })
+    document.getElementById('mPromptGenerator').addEventListener('change', function () {
+      if (mIsDirectGen()) { mRunDirectUI(); return }
+      mApplyDirectUI(false)
+      if (mPromptDraft() || document.getElementById('mPromptCategory').value !== 'auto' || mAnalyzeBoardDrawing()) mRunPromptCraft(true)
+      else { mUpdatePromptUI(null); var hint = document.getElementById('mPromptHint'); if (hint) hint.textContent = '先写下上面的灵感（哪怕只写「做一款手机壳」），再点「生成优化提示词」。本地生成，不调用外部模型；生成后可复制到任意生图工具。' }
+    })
     document.getElementById('mPromptMode').addEventListener('change', function () { if (mPromptDraft()) mRunPromptCraft(true) })
     document.getElementById('prompt').addEventListener('input', function () {
-      if (!mPromptEngine) return
+      if (!mPromptEngine || mIsDirectGen()) return
       if (mPromptResult) {
         clearTimeout(mPromptTimer)
         mPromptTimer = setTimeout(function () { mPromptTimer = null; mRunPromptCraft(true) }, 520)
@@ -812,13 +840,14 @@
       hideError()
       var prompt = document.getElementById('prompt').value.trim()
       var nickname = document.getElementById('nickname').value.trim() || '手机创作者'
+      if (mIsDirectGen() && !state.hasDrawing) { showError('已选择「直接用画板图」：请先在画板上画几笔再提交。'); return }
       if (!state.hasDrawing && !prompt) { showError('先画几笔，或者写一句你的想法，再提交吧。'); return }
       var button = document.getElementById('submitBtn')
       state.submitting = true; button.disabled = true; button.textContent = '正在同步到电脑画板…'
       try {
         var response = await fetch('/api/mobile/submit?token=' + encodeURIComponent(token), {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png'), pin: pin, drawing: (mAnalyzeBoardDrawing() || undefined) }),
+          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png'), pin: pin, drawing: (mAnalyzeBoardDrawing() || undefined), directUse: mIsDirectGen() }),
         })
         var data = await response.json().catch(function () { return {} })
         if (!response.ok || !data.ok) throw new Error(data.error || ('提交失败（HTTP ' + response.status + '）'))
@@ -840,6 +869,8 @@
       state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.refLibrary = []; state.refTrash = []; state.submitted = false; state.draftRestored = true
       document.getElementById('prompt').value = ''
       mPromptResult = null; clearTimeout(mPromptTimer); mPromptTimer = null
+      var mGen = document.getElementById('mPromptGenerator'); if (mGen) mGen.value = 'jimeng'
+      mApplyDirectUI(false)
       var mCat = document.getElementById('mPromptCategory'); if (mCat) mCat.value = 'auto'
       var mOut = document.getElementById('mPromptOutput'); if (mOut) mOut.value = ''
       var mWhy = document.getElementById('mPromptWhy'); if (mWhy) mWhy.innerHTML = ''

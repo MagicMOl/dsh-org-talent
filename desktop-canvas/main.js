@@ -1,10 +1,11 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const http = require('node:http')
 const crypto = require('node:crypto')
-const { spawn } = require('node:child_process')
+const { spawn, spawnSync } = require('node:child_process')
 const QRCode = require('qrcode')
+const jimengAutomation = require('./jimeng-automation')
 
 app.setName('CanvasBoardDesktop')
 const userData = path.join(__dirname, '.userdata')
@@ -367,6 +368,15 @@ async function rotatePublicShare() {
   return publicShareInfo()
 }
 
+function normalizeMobileDrawing(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.description !== 'string' || !raw.description.trim()) return null
+  const colors = Array.isArray(raw.colors) ? raw.colors.slice(0, 5).map(c => ({ name: String(c && c.name || '').slice(0, 20), hex: String(c && c.hex || '').slice(0, 12), share: Math.max(0, Math.min(1, Number(c && c.share) || 0)) })) : []
+  return {
+    description: raw.description.slice(0, 480), short: String(raw.short || '').slice(0, 160), colorSummary: String(raw.colorSummary || '').slice(0, 280),
+    composition: String(raw.composition || '').slice(0, 240), style: String(raw.style || '').slice(0, 140), colors,
+    empty: Boolean(raw.empty), width: Number(raw.width) || 0, height: Number(raw.height) || 0,
+  }
+}
 function normalizeMobileSubmission(body) {
   if (!body || typeof body !== 'object') return { error: '提交内容为空' }
   const nickname = String(body.nickname || '').trim().slice(0, 20) || '手机创作者'
@@ -375,7 +385,8 @@ function normalizeMobileSubmission(body) {
   if (!sketch.startsWith('data:image/png;base64,') && !sketch.startsWith('data:image/jpeg;base64,')) return { error: '画板图片格式无效' }
   if (sketch.length > 4_500_000) return { error: '画板图片过大，请清空后重新画一张' }
   if (!prompt && sketch.length < 800) return { error: '可以先画几笔，或者写一句创作灵感' }
-  return { value: { nickname, prompt, sketch } }
+  const drawing = normalizeMobileDrawing(body.drawing)
+  return { value: { nickname, prompt, sketch, ...(drawing ? { drawing } : {}) } }
 }
 function startMobileServer() {
   const server = http.createServer((req, res) => {
@@ -596,6 +607,77 @@ ipcMain.handle('win:state', () => ({ alwaysOnTop: mainWindow ? mainWindow.isAlwa
 ipcMain.handle('voice:start', () => startVoice())
 ipcMain.handle('voice:stop', () => { stopVoice(); return true })
 ipcMain.handle('bridge:status', () => bridgeStatus())
+let jimengRunPromise = null
+function finalizeJimengResult(result, fallbackPrompt) {
+  const originalBuf = Buffer.from(result.imageBase64, 'base64')
+  const image = nativeImage.createFromBuffer(originalBuf)
+  if (image.isEmpty()) throw new Error('即梦返回的图片无法解析。')
+  const originalSize = image.getSize()
+  const finalImage = (originalSize.width === 1200 && originalSize.height === 1600) ? image : image.resize({ width: 1200, height: 1600, quality: 'best' })
+  const png = finalImage.toPNG()
+  const outDir = path.join(userData, 'jimeng-output')
+  fs.mkdirSync(outDir, { recursive: true })
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  const file = path.join(outDir, 'jimeng-' + stamp + '.png')
+  fs.writeFileSync(file, png)
+  let originalFile = ''
+  try { originalFile = file.replace(/\.png$/, '-original.png'); fs.writeFileSync(originalFile, originalBuf) } catch (error) {}
+  console.log('[jimeng] 成品已回传：' + originalSize.width + 'x' + originalSize.height + ' → 1200x1600，' + file)
+  return {
+    ok: true, dataUrl: 'data:image/png;base64,' + png.toString('base64'), mime: 'image/png',
+    width: 1200, height: 1600, originalWidth: originalSize.width, originalHeight: originalSize.height,
+    file, originalFile, model: result.model || 'Seedream 5.5', promptUsed: result.promptUsed || fallbackPrompt || '', elapsedMs: result.elapsedMs || 0,
+    source: result.source || 'jimeng-desktop', referenceAttached: Boolean(result.referenceAttached), isPreview: Boolean(result.isPreview),
+  }
+}
+ipcMain.handle('jimeng:status', async () => {
+  try { const status = await jimengAutomation.getStatus(); return { ok: true, ...status } } catch (error) { return { ok: false, error: error.message || '无法检查即梦状态' } }
+})
+ipcMain.handle('jimeng:generate', async (event, payload) => {
+  if (jimengRunPromise) return { ok: false, code: 'JIMENG_BUSY', error: '即梦正在生成中，请稍候…' }
+  const prompt = String(payload && payload.prompt || '').trim()
+  if (!prompt) return { ok: false, code: 'JIMENG_EMPTY_PROMPT', error: '缺少可送入即梦的提示词。' }
+  const sender = event.sender
+  const sketchDataUrl = String(payload && payload.sketch || '')
+  let clipboardTempFile = ''
+  if (sketchDataUrl.startsWith('data:image/')) {
+    try {
+      const rawBase64 = sketchDataUrl.split(',')[1] || ''
+      const dir = path.join(userData, 'jimeng-output'); fs.mkdirSync(dir, { recursive: true })
+      clipboardTempFile = path.join(dir, '_clipboard-ref-' + Date.now() + '.png')
+      fs.writeFileSync(clipboardTempFile, Buffer.from(rawBase64, 'base64'))
+      const helper = path.join(__dirname, 'clipboard-image.ps1')
+      const r = spawnSync('powershell.exe', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', helper, '-ImagePath', clipboardTempFile], { timeout: 15000, windowsHide: true, encoding: 'utf8' })
+      if (r.status === 0) console.log('[jimeng] 已将用户画作写入系统剪贴板，作为即梦参考图')
+      else console.error('[jimeng] 写入剪贴板失败', r.status, String(r.stderr || '').slice(0, 200))
+    } catch (error) { console.error('[jimeng] clipboard helper error:', error.message) }
+  }
+  const onProgress = stage => { try { if (sender && !sender.isDestroyed()) sender.send('jimeng:progress', { stage }) } catch (error) {} }
+  jimengRunPromise = (async () => {
+    try {
+      const result = await jimengAutomation.generate({ prompt, timeoutMs: 300000, useReferenceImage: sketchDataUrl.startsWith('data:image/'), log: message => console.log('[jimeng] ' + message), onProgress })
+      return finalizeJimengResult(result, prompt)
+    } catch (error) {
+      console.error('[jimeng] automation failed:', error && error.message || error)
+      return { ok: false, code: error && error.code || 'JIMENG_ERROR', error: (error && error.message) || '即梦自动生成失败，请稍后重试。' }
+    } finally {
+      jimengRunPromise = null
+      if (clipboardTempFile) { try { fs.unlinkSync(clipboardTempFile) } catch (error) {} }
+      onProgress('idle')
+    }
+  })()
+  return jimengRunPromise
+})
+ipcMain.handle('jimeng:collect-latest', async () => {
+  try {
+    const result = await jimengAutomation.collectLatestResult({ log: message => console.log('[jimeng] ' + message) })
+    if (!result.ok) return result
+    return finalizeJimengResult(result, '')
+  } catch (error) {
+    console.error('[jimeng] collect failed:', error && error.message || error)
+    return { ok: false, code: error && error.code || 'JIMENG_ERROR', error: (error && error.message) || '读取即梦当前成品失败。' }
+  }
+})
 ipcMain.handle('mobile:list', () => mobileSubmissions)
 ipcMain.handle('mobile:trash-list', () => mobileTrash)
 ipcMain.handle('mobile:delete', (event, id) => {

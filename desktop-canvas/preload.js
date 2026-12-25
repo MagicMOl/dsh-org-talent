@@ -41,6 +41,14 @@ contextBridge.exposeInMainWorld('desktopBridge', {
     ipcRenderer.on('mobile:submitted', listener)
     return () => ipcRenderer.removeListener('mobile:submitted', listener)
   },
+  jimengStatus: () => ipcRenderer.invoke('jimeng:status'),
+  jimengGenerate: payload => ipcRenderer.invoke('jimeng:generate', payload),
+  jimengCollectLatest: () => ipcRenderer.invoke('jimeng:collect-latest'),
+  onJimengProgress: callback => {
+    const listener = (_event, data) => callback(data)
+    ipcRenderer.on('jimeng:progress', listener)
+    return () => ipcRenderer.removeListener('jimeng:progress', listener)
+  },
   onBridgeChanged: callback => {
     const listener = (_event, status) => callback(status)
     ipcRenderer.on('bridge:changed', listener)

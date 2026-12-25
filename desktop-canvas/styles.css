@@ -283,3 +283,20 @@ body.canvas-focus .paint-tools{flex:none}
 .mobile-trash-body small{font-size:7.5px;color:#a8a29e}
 .mobile-trash-restore{flex:none;white-space:nowrap;border-color:#86efac!important;background:#f0fdf4!important;color:#166534!important;font-weight:700}
 .mobile-preview-delete{color:#b91c1c!important;border-color:#fecaca!important;background:#fff7f7!important}
+
+/* === 1.61.4: drawing-aware prompt + Jimeng desktop automation === */
+.prompt-draw-info{font-size:9.5px;line-height:1.65;color:#1d4ed8;background:#eff6ff;border:1px dashed #93c5fd;border-radius:9px;padding:6px 9px;margin:0}
+.prompt-draw-info[hidden]{display:none!important}
+.jimeng-auto-option{display:flex;align-items:center;gap:7px;font-size:9.5px;color:#1e3a5f;background:#f4f9ff;border:1px solid #c9dcf5;border-radius:9px;padding:6px 9px;cursor:pointer;user-select:none}
+.jimeng-auto-option[hidden]{display:none!important}
+.jimeng-auto-option input{accent-color:#2563eb;width:14px;height:14px;flex:none;cursor:pointer}
+.jimeng-auto-option span{line-height:1.5}
+.jimeng-status{font-size:9.5px;line-height:1.6;border-radius:9px;padding:7px 10px;margin:0;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
+.jimeng-status[hidden]{display:none!important}
+.jimeng-status.busy{border-color:#fde68a;background:#fffbeb;color:#92400e}
+.jimeng-status.done{border-color:#86efac;background:#f0fdf4;color:#166534}
+.jimeng-status.error{border-color:#fecaca;background:#fef2f2;color:#991b1b}
+.jimeng-status b{font-weight:800}
+.jimeng-status .jimeng-spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(146,64,14,.25);border-top-color:#b45309;border-radius:50%;animation:jimengSpin .9s linear infinite;margin-top:2px;flex:none}
+@keyframes jimengSpin{to{transform:rotate(360deg)}}
+.prompt-card .btn[disabled],.prompt-card select[disabled],.prompt-card textarea[disabled]{opacity:.6;cursor:not-allowed}

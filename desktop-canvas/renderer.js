@@ -37,7 +37,7 @@
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
     listCaseTemplates: async () => [],
     startVoice: async () => ({ ok: false, error: '本地语音仅支持桌面小窗' }), stopVoice: async () => false, onVoiceEvent() { return () => {} },
-    getMobileSubmissions: async () => [], getMobileTrash: async () => [], deleteMobileSubmission: async () => ({ ok: false }), restoreMobileSubmission: async () => ({ ok: false }), emptyMobileTrash: async () => ({ ok: false }), onMobileChanged() { return () => {} }, mobilePublicInfo: async () => ({ ok: false }), startMobilePublic: async () => ({ ok: false }), stopMobilePublic: async () => ({ ok: false }), rotateMobilePublic: async () => ({ ok: false }), onMobilePublicChanged() { return () => {} }, onMobileSubmitted() { return () => {} },
+    getMobileSubmissions: async () => [], getMobileTrash: async () => [], jimengStatus: async () => ({ ok: false }), jimengGenerate: async () => ({ ok: false, error: '即梦自动化仅在桌面画板可用' }), jimengCollectLatest: async () => ({ ok: false, error: '即梦自动化仅在桌面画板可用' }), onJimengProgress() { return () => {} }, deleteMobileSubmission: async () => ({ ok: false }), restoreMobileSubmission: async () => ({ ok: false }), emptyMobileTrash: async () => ({ ok: false }), onMobileChanged() { return () => {} }, mobilePublicInfo: async () => ({ ok: false }), startMobilePublic: async () => ({ ok: false }), stopMobilePublic: async () => ({ ok: false }), rotateMobilePublic: async () => ({ ok: false }), onMobilePublicChanged() { return () => {} }, onMobileSubmitted() { return () => {} },
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
@@ -50,6 +50,8 @@
     purpose: 'personal',
     promptCategory: 'auto', promptGenerator: 'jimeng', promptMode: 'pattern', promptResult: null, promptCategoryManual: false,
     mobileSubmissions: [],
+    loadedSubmissionDrawing: null, loadedSubmissionSketch: null,
+    jimengAuto: true, jimengBusy: false, jimengPending: false, jimengPendingAt: 0, jimengPollTimer: null, jimengStage: '', jimengError: '', jimengOutput: null, jimengRequestId: 0,
     mobileTrash: [],
     mobileTrashOpen: false,
     mobileTrashConfirm: false,
@@ -128,7 +130,7 @@
     const point = drawPoint(event)
     brushEngine.move(point); pointer = point
   })
-  const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); invalidateCasePreview(); scheduleDraftSave() } }
+  const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; invalidateCasePreview(); scheduleDraftSave() } }
   board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
 
   async function buildArtwork(prompt, sketchDataUrl, promptOnly) {
@@ -281,15 +283,159 @@
       $('promptWhy').innerHTML = '<li>写下你的想法后点「重新生成优化提示词」，或由「下一步」自动生成。引擎会先识别手机壳 / 文创品类，再补齐构图、材质工艺、文案位、负面词与目标生成器差异。</li>'
       $('promptCopyHint').textContent = ''
     }
-    if ($('generateArtBtn')) $('generateArtBtn').disabled = state.generating || !res
-    if ($('optimizeBtn')) $('optimizeBtn').disabled = state.generating
+    const drawInfo = $('promptDrawInfo')
+    if (drawInfo) {
+      if (res && res.drawing) { drawInfo.hidden = false; drawInfo.textContent = '🖼 已结合用户画作：' + res.drawing.description + '（已写入画作依据 / 配色 / 构图）' }
+      else { drawInfo.hidden = true; drawInfo.textContent = '' }
+    }
+    renderJimengUI()
+  }
+  function analyzeBoardDrawing() {
+    const engine = promptEngine()
+    if (!engine || typeof engine.analyzePixels !== 'function') return null
+    try {
+      const bctx = board.getContext('2d', { willReadFrequently: true })
+      const img = bctx.getImageData(0, 0, board.width, board.height)
+      return engine.analyzePixels(board.width, board.height, img.data)
+    } catch (error) { return null }
+  }
+  function currentDrawingAnalysis() {
+    if (!state.hasDrawing) return null
+    if (state.loadedSubmissionDrawing && state.loadedSubmissionDrawing.description) return state.loadedSubmissionDrawing
+    const drawn = analyzeBoardDrawing()
+    return drawn && !drawn.empty ? drawn : null
+  }
+  function jimengStageText(stage) {
+    return ({
+      connect: '正在连接即梦桌面端（如未启动会自动打开）…',
+      open: '正在打开即梦「图片生成」页…',
+      'new-chat': '正在即梦新建图片生成对话…',
+      settings: '正在设置即梦参数：3:4 / 1.5K / 1 张…',
+      prompt: '正在把优化后的提示词自动写入即梦…',
+      reference: '正在把用户画作作为参考图粘贴到即梦…',
+      generating: '即梦正在生成成品（排队/生成约 30 秒–5 分钟，请保持即梦窗口打开，不要重复点击）…',
+      fetch: '即梦已生成，正在回传原图并转成 1200×1600 成品…',
+      done: '即梦成品已回传并加载到「成品确认」。',
+      idle: ''
+    })[stage] || '正在处理即梦自动化…'
+  }
+  function renderJimengUI() {
+    const res = state.promptResult
+    const isJimeng = Boolean(res && res.generator && res.generator.id === 'jimeng')
+    const busy = Boolean(state.jimengBusy || state.jimengPending)
+    const autoField = $('jimengAutoField'); const toggle = $('jimengAutoToggle')
+    if (autoField) autoField.hidden = !isJimeng
+    if (toggle) { toggle.checked = Boolean(state.jimengAuto); toggle.disabled = busy }
+    const status = $('jimengStatus')
+    if (status) {
+      let cls = ''; let html = ''
+      if (state.jimengBusy) {
+        cls = 'busy'; html = '<span class="jimeng-spin"></span><span><b>即梦自动出图中：</b>' + escapeHtml(jimengStageText(state.jimengStage)) + '</span>'
+      } else if (state.jimengPending) {
+        cls = 'busy'; html = '<span class="jimeng-spin"></span><span><b>即梦已提交生成（已扣积分），仍在排队/生成：</b>画板会在后台自动取回成品并加载到「成品确认」，请保持即梦窗口打开，不要重复点击；也可点「读取即梦当前成品」查看是否已完成。</span>'
+      } else if (state.jimengError) {
+        cls = 'error'; html = '<span><b>即梦自动生成未完成：</b>' + escapeHtml(state.jimengError) + '</span>'
+      } else if (state.jimengOutput) {
+        cls = 'done'; html = '<span><b>即梦成品已回传：</b>' + escapeHtml(state.jimengOutput.model || '即梦 AI') + ' · 原图 ' + state.jimengOutput.originalWidth + '×' + state.jimengOutput.originalHeight + ' → 已转 ' + state.jimengOutput.width + '×' + state.jimengOutput.height + (state.jimengOutput.elapsedMs ? ' · 用时约 ' + Math.round(state.jimengOutput.elapsedMs / 1000) + ' 秒' : '') + '；已加载到「成品确认」栏。</span>'
+      }
+      status.hidden = !html; status.className = 'jimeng-status' + (cls ? ' ' + cls : ''); status.innerHTML = html
+    }
+    if ($('generateArtBtn')) {
+      $('generateArtBtn').disabled = state.generating || busy || !res
+      $('generateArtBtn').textContent = isJimeng && state.jimengAuto ? (state.jimengBusy ? '即梦生成中…' : (state.jimengPending ? '即梦生成中（后台等待回传）…' : (state.jimengOutput ? '用即梦重新生成成品' : '用即梦生成成品'))) : '下一步 · 生成概念成品'
+    }
+    if ($('jimengCollectBtn')) $('jimengCollectBtn').hidden = !(isJimeng && !state.jimengBusy && state.promptResult)
+    if ($('jimengCollectBtn')) $('jimengCollectBtn').disabled = Boolean(state.jimengBusy)
+    if ($('optimizeBtn')) $('optimizeBtn').disabled = state.generating || busy
+    if ($('prompt2')) $('prompt2').disabled = busy
+    if ($('promptCategory')) $('promptCategory').disabled = busy
+    if ($('promptGenerator')) $('promptGenerator').disabled = busy
+    if ($('promptMode')) $('promptMode').disabled = busy
+    if ($('backToBoard')) $('backToBoard').disabled = busy
+    if ($('nextBtn')) $('nextBtn').disabled = !(($('prompt1').value || '').trim()) || state.generating || busy
+  }
+  function applyJimengResult(result) {
+    state.jimengOutput = result
+    state.art = result.dataUrl
+    state.mode = '即梦 AI · ' + (result.model || 'Seedream 5.5') + ' · 即梦生成'
+    state.confirmed = false
+    state.source = '本地品类引擎（已结合画作） + 即梦桌面端 · ' + (result.model || 'Seedream 5.5') + ' · ' + result.width + '×' + result.height
+    state.jimengBusy = false; state.jimengPending = false; state.jimengError = ''; state.jimengStage = 'done'
+    if (state.jimengPollTimer) { clearTimeout(state.jimengPollTimer); state.jimengPollTimer = null }
+    if (state.step === 2) state.step = 3
+    setNotice('已通过即梦生成成品（原图 ' + result.originalWidth + '×' + result.originalHeight + ' → 成品 ' + result.width + '×' + result.height + (result.referenceAttached ? ' · 已用用户画作作参考图' : ' · 文字与画作解析') + (result.isPreview ? ' · 预览图放大' : '') + '），并加载到「成品确认」栏；请查看后点「确认这张成品」。')
+    renderJimengUI(); render()
+  }
+  async function pollJimengPending() {
+    if (!state.jimengPending) return
+    if (Date.now() - state.jimengPendingAt > 12 * 60 * 1000) {
+      state.jimengPending = false; state.jimengPollTimer = null
+      state.jimengError = '即梦仍在排队/生成（已后台等待 12 分钟）。请打开即梦窗口查看；稍后可点「读取即梦当前成品」。'
+      renderJimengUI(); render(); return
+    }
+    try {
+      const result = await bridge.jimengCollectLatest()
+      if (result && result.ok) { applyJimengResult(result); return }
+      if (result && result.code === 'JIMENG_BUSY') { state.jimengPollTimer = setTimeout(() => { void pollJimengPending() }, 4500); return }
+    } catch (error) {}
+    if (state.jimengPending) state.jimengPollTimer = setTimeout(() => { void pollJimengPending() }, 4500)
+  }
+  async function collectLatestJimeng() {
+    if (state.jimengBusy) return
+    try {
+      const result = await bridge.jimengCollectLatest()
+      if (!result || !result.ok) { setNotice('读取即梦当前成品未完成：' + ((result && result.error) || '未知错误')); render(); return }
+      applyJimengResult(result)
+    } catch (error) { setNotice('读取即梦当前成品失败：' + (error && error.message || '未知错误')); render() }
+  }
+  async function autoGenerateWithJimeng() {
+    const res = state.promptResult
+    if (!res || !res.generator || res.generator.id !== 'jimeng') { setNotice('当前目标生成器不是即梦。'); return false }
+    if (state.jimengBusy || state.jimengPending) { setNotice('即梦正在生成中，请稍候…'); return false }
+    if (state.generating) { setNotice('本地成品正在生成中，请稍候…'); return false }
+    if (!res.jimengPrompt) { setNotice('提示词尚未生成完成。'); return false }
+    if (state.jimengPollTimer) { clearTimeout(state.jimengPollTimer); state.jimengPollTimer = null }
+    const requestId = Date.now()
+    state.jimengRequestId = requestId
+    state.jimengBusy = true; state.jimengPending = false; state.jimengStage = 'connect'; state.jimengError = ''; state.jimengOutput = null
+    renderJimengUI(); render()
+    setNotice('正在把优化后的提示词自动送入即梦桌面端并生成 1 张成品（会消耗即梦积分；排队/生成可能约 30 秒–5 分钟），请稍候…')
+    try {
+      const sketchForJimeng = state.loadedSubmissionSketch || (state.hasDrawing ? board.toDataURL('image/png') : '')
+      const result = await bridge.jimengGenerate({ prompt: res.jimengPrompt, drawing: res.drawing || null, sketch: sketchForJimeng, ratio: '3:4', count: 1 })
+      if (state.jimengRequestId !== requestId) return false
+      if (!result || !result.ok) {
+        const code = result && result.code
+        if (code === 'JIMENG_TIMEOUT') {
+          state.jimengBusy = false; state.jimengPending = true; state.jimengPendingAt = Date.now(); state.jimengError = ''; state.jimengStage = ''
+          renderJimengUI(); render()
+          setNotice('即梦已提交生成（已扣积分），当前仍在排队/生成；画板会在后台自动取回成品，请保持即梦窗口打开，不要重复点击。')
+          void pollJimengPending()
+          return false
+        }
+        state.jimengError = (result && result.error) || '即梦自动生成失败。'
+        state.jimengBusy = false; state.jimengStage = 'error'
+        renderJimengUI(); render()
+        setNotice('即梦自动生成未完成：' + state.jimengError + (code === 'JIMENG_LOGIN_REQUIRED' ? ' 请在即梦窗口登录后点「用即梦重新生成成品」。' : ' 可点「用即梦重新生成成品」重试，或取消勾选自动接入后改用本地概念图。'))
+        return false
+      }
+      applyJimengResult(result)
+      return true
+    } catch (error) {
+      state.jimengBusy = false; state.jimengStage = 'error'; state.jimengError = (error && error.message) || '即梦自动生成异常'
+      renderJimengUI(); render()
+      setNotice('即梦自动生成失败：' + state.jimengError)
+      return false
+    }
   }
   function runPromptCraft(options = {}) {
     const engine = promptEngine()
     if (!engine) { setNotice('本地提示词引擎未加载，请重启画板。'); return false }
+    if (state.jimengBusy) { setNotice('即梦正在生成中，请稍候…'); return false }
     const draft = promptDraft()
-    if (!draft && !state.promptCategoryManual) {
-      setNotice('请先写下一句想法（哪怕只是「做一款手机壳」）；也可以先在上方手动选一个品类。'); render(); return false
+    const drawing = currentDrawingAnalysis()
+    if (!draft && !state.promptCategoryManual && !drawing) {
+      setNotice('请先写下一句想法（哪怕只是「做一款手机壳」），或在画板上画几笔；也可以先在上方手动选一个品类。'); render(); return false
     }
     if (draft && $('prompt1').value !== draft) $('prompt1').value = draft
     const res = engine.optimize({
@@ -297,14 +443,18 @@
       category: state.promptCategoryManual ? state.promptCategory : 'auto',
       generator: state.promptGenerator,
       mode: state.promptMode,
+      drawing: drawing || undefined,
     })
     state.promptResult = res
     state.prompt = draft; state.draft = draft
     state.optimized = res.copyText
-    state.source = '本地品类引擎 · ' + res.category.name + ' · ' + res.generator.name + (res.category.id === 'phonecase' ? ' · ' + res.modeName : '')
+    state.source = '本地品类引擎 · ' + res.category.name + ' · ' + res.generator.name + (res.category.id === 'phonecase' ? ' · ' + res.modeName : '') + (res.drawing ? ' · 已结合画作' : '')
     state.confirmed = false; state.art = ''; state.mode = ''
+    state.jimengError = ''; state.jimengOutput = null; state.jimengStage = ''
+    state.jimengPending = false; if (state.jimengPollTimer) { clearTimeout(state.jimengPollTimer); state.jimengPollTimer = null }
     paintPromptResult(); render()
-    if (!options.quiet) setNotice('已用本地品类引擎生成「' + res.category.name + '」提示词（' + res.generator.name + (res.category.id === 'phonecase' ? ' · ' + res.modeName : '') + '）；可一键复制，或点「下一步 · 生成概念成品」。')
+    if (!options.quiet) setNotice('已用本地品类引擎生成「' + res.category.name + '」提示词（' + res.generator.name + (res.category.id === 'phonecase' ? ' · ' + res.modeName : '') + (res.drawing ? ' · 已结合用户画作分析' : '') + '）；' + (res.generator.id === 'jimeng' && state.jimengAuto ? '正在自动送入即梦生成成品…' : '可一键复制，或点「下一步 · 生成概念成品」。'))
+    if (options.autoJimeng && res.generator.id === 'jimeng' && state.jimengAuto) { void autoGenerateWithJimeng() }
     return true
   }
   async function copyPromptText(text, label) {
@@ -1007,6 +1157,7 @@ async function exportCasePng(useModal) {
       else if (d.ref && d.ref.id) state.ref = state.refLibrary.find(item => item.id === String(d.ref.id)) || null
       else state.ref = null
       if (!state.ref && state.refLibrary.length) state.ref = state.refLibrary[state.refLibrary.length - 1]
+      state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null
       readFields(); updateRefUI(); state.restoringDraft = false
       render(); scheduleCasePreview()
       const t = draftTimeLabel(d.savedAt)
@@ -1124,11 +1275,12 @@ function render() {
     else if (action === 'restore') restoreReference(id)
   })
   $('undoBtn').addEventListener('click', () => {
+    state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null
     const prev = history.pop(); if (!prev) { setNotice('没有可撤销的笔迹'); render(); return }
     const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview(); scheduleDraftSave() }; img.src = prev
     setNotice('已撤销上一笔'); render()
   })
-  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; setNotice('画板已清空'); invalidateCasePreview(); scheduleDraftSave(); render() })
+  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; setNotice('画板已清空'); invalidateCasePreview(); scheduleDraftSave(); render() })
   $('zoomIn').addEventListener('click', () => { state.zoom = Math.min(2, Math.round((state.zoom + 0.25) * 100) / 100); render() })
   $('zoomOut').addEventListener('click', () => { state.zoom = Math.max(0.5, Math.round((state.zoom - 0.25) * 100) / 100); render() })
   $('zoomReset').addEventListener('click', () => { state.zoom = 1; render() })
@@ -1151,12 +1303,20 @@ function render() {
     if (!text) { setNotice('请先输入或说出指令。'); render(); return }
     state.prompt = text; state.draft = text; state.step = 2; $('prompt2').value = text
     state.promptCategoryManual = false; state.promptCategory = 'auto'; state.promptResult = null; state.optimized = ''; state.source = '尚未优化'; state.art = ''; state.mode = ''; state.confirmed = false
-    render(); runPromptCraft()
+    render(); runPromptCraft({ autoJimeng: true })
   })
-  $('optimizeBtn').addEventListener('click', () => { void runPromptCraft() })
+  $('optimizeBtn').addEventListener('click', () => { void runPromptCraft({ autoJimeng: true }) })
+  $('jimengCollectBtn').addEventListener('click', () => { void collectLatestJimeng() })
   $('generateArtBtn').addEventListener('click', () => {
     if (!state.promptResult) { runPromptCraft({ quiet: true }); if (!state.promptResult) return }
+    if (state.promptResult.generator && state.promptResult.generator.id === 'jimeng' && state.jimengAuto) { void autoGenerateWithJimeng(); return }
     state.step = 3; void generate(false)
+  })
+  $('jimengAutoToggle').addEventListener('change', event => {
+    state.jimengAuto = Boolean(event.target.checked)
+    if (!state.jimengAuto) state.jimengError = ''
+    renderJimengUI(); render()
+    setNotice(state.jimengAuto ? '已开启：提交提示词优化后会直接自动送入即梦生成成品。' : '已关闭自动接入即梦：提示词优化后需手动复制或生成本地概念图；需要时可再勾选。')
   })
   $('copyPromptBtn').addEventListener('click', () => { void copyPromptText(state.promptResult ? state.promptResult.copyText : '', '完整提示词') })
   $('copyPositiveBtn').addEventListener('click', () => { void copyPromptText(state.promptResult ? state.promptResult.positive : '', '正向提示词') })
@@ -1362,13 +1522,15 @@ function render() {
       const w = img.width * scale; const h = img.height * scale
       ctx.drawImage(img, (board.width - w) / 2, (board.height - h) / 2, w, h)
       state.hasDrawing = true
+      state.loadedSubmissionDrawing = sub.drawing && !sub.drawing.empty ? sub.drawing : null
+      state.loadedSubmissionSketch = sub.sketch || null
       const base = sub.prompt || state.prompt || ''
       $('prompt1').value = base; syncPrompt(base); state.draft = base
       if (!$('titleInput').value.trim()) $('titleInput').value = (sub.nickname || '手机创作者') + ' 的手机共创'
       readFields()
       state.step = 1; state.mobilePreviewId = ''
       state.ref = null; state.refLibrary = []; state.refTrash = []; updateRefUI()
-      setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改。')
+      setNotice('已载入 ' + (sub.nickname || '手机创作者') + ' 的手机共创（第 ' + sub.order + ' 位）到画板，可继续修改' + (state.loadedSubmissionDrawing ? '；已带画作解析，优化提示词时会结合画作内容与用色。' : '。'))
       invalidateCasePreview()
       render()
       scheduleDraftSave()
@@ -1389,6 +1551,11 @@ function render() {
     if (Array.isArray(payload.trash)) state.mobileTrash = payload.trash
     render()
     scheduleCasePreview()
+  })
+  if (bridge.onJimengProgress) bridge.onJimengProgress(payload => {
+    if (!payload || !state.jimengBusy || payload.stage === 'idle') return
+    state.jimengStage = payload.stage
+    renderJimengUI()
   })
   $('copyMobileUrl').addEventListener('click', async () => {
     const pub = state.publicShare || {}

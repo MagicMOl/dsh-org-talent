@@ -57,7 +57,7 @@ if (pkg) {
 const required = [
   'index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'CHANGELOG.md', 'PUBLISHING.md',
   'locale/en.json', 'locale/zh.json', 'docs/index.html',
-  'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html', 'desktop-canvas/brush-engine.js', 'desktop-canvas/prompt-craft.js',
+  'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/renderer.html', 'desktop-canvas/brush-engine.js', 'desktop-canvas/prompt-craft.js', 'desktop-canvas/jimeng-automation.js', 'desktop-canvas/clipboard-image.ps1',
   'desktop-canvas/mobile.html', 'desktop-canvas/styles.css', 'desktop-canvas/package.json',
   'desktop-canvas/logo-mark.png', 'desktop-canvas/logo-wordmark.png', 'desktop-canvas/icon.png',
   'desktop-canvas/launch.vbs', 'desktop-canvas/launch.cmd', 'desktop-canvas/voice-listener.ps1', 'desktop-canvas/bin/README.md',
@@ -65,7 +65,7 @@ const required = [
 for (const rel of required) add('存在：' + rel, exists(rel))
 
 // 3) JS 语法（含手机页内联脚本）
-for (const rel of ['index.js', 'client.js', 'scripts/daily-check.mjs', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/brush-engine.js', 'desktop-canvas/prompt-craft.js']) {
+for (const rel of ['index.js', 'client.js', 'scripts/daily-check.mjs', 'desktop-canvas/main.js', 'desktop-canvas/preload.js', 'desktop-canvas/renderer.js', 'desktop-canvas/brush-engine.js', 'desktop-canvas/prompt-craft.js', 'desktop-canvas/jimeng-automation.js']) {
   if (!exists(rel)) continue
   const r = syntaxCheck(rel)
   add('语法：' + rel, r.ok, r.detail)
@@ -124,6 +124,11 @@ if (exists('desktop-canvas/renderer.html')) {
   add('桌面端二维码放大与预览机制', html.includes('qrZoomMask') && html.includes('mobilePreview'))
   add('桌面端仅公网分享入口与口令展示（无局域网按钮）', html.includes('publicStartBtn') && html.includes('publicPin') && html.includes('publicStopBtn') && !html.includes('mobileModeLan') && !html.includes('allowFirewallBtn') && !html.includes('refreshMobile') && !html.includes('lanDiag'))
   add('桌面端品类提示词优化 UI（一键复制 / 生成器 / 说明）', html.includes('promptCategory') && html.includes('promptGenerator') && html.includes('promptMode') && html.includes('copyPromptBtn') && html.includes('promptWhy') && html.includes('prompt-craft.js'))
+  add('桌面端画作解析 + 即梦自动出图 UI（自动开关 / 状态 / 成品回传状态提示）', ['jimengAutoField', 'jimengAutoToggle', 'jimengStatus', 'promptDrawInfo', 'jimengCollectBtn'].every(x => html.includes(x)))
+  add('桌面端画作解析与即梦自动流程逻辑（后台等待回传 / 成品确认）', ['analyzeBoardDrawing', 'autoGenerateWithJimeng', 'applyJimengResult', 'pollJimengPending', 'collectLatestJimeng', 'jimengPrompt', 'loadedSubmissionDrawing'].every(x => read('desktop-canvas/renderer.js').includes(x)))
+  add('主进程即梦桌面端自动化桥（生成 / 读取当前成品 / 1200×1600 回传）', ['jimeng:generate', 'jimeng:collect-latest', 'finalizeJimengResult', 'jimengAutomation', 'clipboard-image.ps1', 'normalizeMobileDrawing'].every(x => read('desktop-canvas/main.js').includes(x)))
+  add('即梦自动化模块：CDP 接入 / 3:4 / 1.5K / 1 张 / 取回原图 / 后台读取成品', ['remote-debugging-port', 'jimeng.jianying.com', '3:4', '1.5K', '选择生成数量', 'KeyV', 'collectLatestResult', 'readLatestOriginal', 'useReferenceImage'].every(x => read('desktop-canvas/jimeng-automation.js').includes(x)))
+  add('preload 暴露即梦自动生成 / 读取成品 / 进度事件', ['jimengGenerate', 'jimengCollectLatest', 'onJimengProgress', 'jimengStatus'].every(x => read('desktop-canvas/preload.js').includes(x)))
   add('桌面画板：共享画笔引擎 / 7 类画笔 / 参考图 / 暂存 / 最大化', html.includes('brush-engine.js') && html.includes('brushGroups') && html.includes('refOverlay') && html.includes('saveDraftBtn') && html.includes('maxCanvasBtn'))
   add('桌面参考图暂存区：多图切换 / 删除进可恢复区 / 恢复 / 随草稿保存', html.includes('refTrayRow') && html.includes('id="refTrash"') && html.includes('删除（可恢复）') && ['deleteReference', 'restoreReference', 'refLibrary', 'refTrash', '已删除 · 可恢复'].every(x => read('desktop-canvas/renderer.js').includes(x)))
 }
@@ -134,6 +139,7 @@ if (exists('desktop-canvas/mobile.html')) {
   add('手机页公网口令闸门与验证接口', m.includes('id="pinInput"') && m.includes('/api/mobile/verify') && m.includes('accessExpired'))
   add('手机画板：共享画笔引擎 / 4:5 加大画布 / 参考图 / 暂存 / 全屏', m.includes('/mobile/brush-engine.js') && m.includes('aspect-ratio:900/1125') && m.includes('refOverlay') && m.includes('saveDraftBtn') && m.includes('fullscreenBtn'))
   add('手机页提示词优化器（品类 / 生成器 / 复制 / 写作说明）', m.includes('/mobile/prompt-craft.js') && m.includes('mPromptCategory') && m.includes('mPromptGenerator') && m.includes('mPromptMode') && m.includes('mCopyPromptBtn') && m.includes('mPromptWhy'))
+  add('手机页画作解析提示词（像素分析 / 画作依据 / 随投稿携带 drawing）', ['mAnalyzeBoardDrawing', 'mPromptDrawing', 'analyzePixels', 'drawing:'].every(x => m.includes(x)))
   add('手机页无局域网 / 同一 Wi-Fi 提示', !/局域网|同一 Wi-?Fi|防火墙|手机热点/.test(m))
   add('手机参考图暂存区：多图切换 / 删除进可恢复区 / 恢复 / 随草稿保存', m.includes('mRefTrayRow') && m.includes('id="mRefTrash"') && ['deleteReference', 'restoreReference', 'refLibrary', 'refTrash', '已删除 · 可恢复'].every(x => m.includes(x)))
   add('手机共创投稿删除 IPC 与持久化（最近删除 / 恢复 / 清空）', ['ipcMain.handle(\'mobile:delete\'', 'ipcMain.handle(\'mobile:restore\'', 'ipcMain.handle(\'mobile:purge-trash\'', 'mobileTrashFile', 'sortAndNumberMobileSubmissions'].every(x => read('desktop-canvas/main.js').includes(x)))
@@ -150,6 +156,7 @@ if (exists('desktop-canvas/prompt-craft.js')) {
   add('提示词引擎：手机壳图案/整壳模式与银色壳身约束', ['手机壳', '图案模式', '整壳效果图', '只出图案', '不画手机壳', '透明或纯白', '414×600', '462×648', '不遮挡', '奶油色印刷面板', '1200×1600'].every(x => pc.includes(x)))
   add('提示词引擎：文创多品类覆盖', ['书签', '冰箱贴', '明信片', '徽章', '亚克力立牌', '挂件', '贴纸', '帆布袋', '马克杯', '陶瓷碗', '香薰', '毛绒', '拼图', '手账本', '丝巾', '纸雕灯', '团扇', '非遗手作', '礼盒', '台历'].every(x => pc.includes(x)))
   add('提示词引擎：四个目标生成器与写作说明', ['即梦', '豆包', '通义万相', '可灵', 'why', '负面提示词'].every(x => pc.includes(x)))
+  add('提示词引擎：画作像素分析（主色 / 构图 / 留白 / 画作依据 / 即梦精简提示词）', ['analyzePixels', 'colorName', '画作依据（用户原画）', '用户画作实际用色为准', '不要改成与画作无关的题材', 'buildJimengPrompt', 'jimengPrompt'].every(x => pc.includes(x)))
 }
 if (exists('client.js')) {
   const c = read('client.js')

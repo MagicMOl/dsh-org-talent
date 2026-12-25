@@ -130,10 +130,17 @@
             <div class="row prompt-actions">
               <button class="btn primary" id="optimizeBtn" type="button">重新生成优化提示词</button>
               <button class="btn primary" id="generateArtBtn" type="button">下一步 · 生成概念成品</button>
+              <button class="btn small" id="jimengCollectBtn" type="button" hidden>读取即梦当前成品</button>
               <button class="btn small" id="backToBoard" type="button">返回画板</button>
               <span class="source" id="sourceStep2">尚未优化</span>
             </div>
+            <label class="jimeng-auto-option" id="jimengAutoField">
+              <input type="checkbox" id="jimengAutoToggle" checked>
+              <span>优化后自动送入即梦桌面端生成（1 张 · 消耗即梦积分），并把即梦成品加载到「成品确认」</span>
+            </label>
+            <div class="jimeng-status" id="jimengStatus" hidden></div>
             <p class="prompt-copy-hint" id="promptCopyHint"></p>
+            <p class="prompt-draw-info" id="promptDrawInfo" hidden></p>
             <div class="prompt-output-head">
               <b>生成的提示词</b>
               <span class="prompt-output-meta" id="promptOutputMeta"></span>

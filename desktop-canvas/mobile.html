@@ -118,6 +118,8 @@
     .m-select{width:100%;min-height:34px;border:1px solid var(--line2);border-radius:9px;background:#fff;color:var(--ink);padding:6px 8px;font-size:12px}
     .prompt-helper-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
     .prompt-helper-badge{font-size:10.5px;font-weight:700;color:#1d4ed8;background:#e8f1ff;border:1px solid #bfdbfe;border-radius:999px;padding:4px 9px;display:inline-block;margin-bottom:6px}
+    .prompt-helper-drawing{font-size:10px;line-height:1.65;color:#31577f;background:#fff;border:1px dashed #bfd6f5;border-radius:9px;padding:6px 8px;margin:0 0 6px}
+    .prompt-helper-drawing[hidden]{display:none!important}
     .prompt-helper-output{min-height:160px;font:11px/1.65 Consolas,"Microsoft YaHei",monospace;background:#fff;white-space:pre-wrap}
     .prompt-helper-why{margin:8px 0 0;font-size:11px;color:var(--muted)}
     .prompt-helper-why summary{cursor:pointer;font-weight:700;color:#3d5c81}
@@ -233,6 +235,7 @@
             <button class="tbtn" id="mCopyNegativeBtn" type="button">复制负面词</button>
           </div>
           <div class="prompt-helper-badge" id="mPromptBadge">自动识别 · 等待输入</div>
+          <div class="prompt-helper-drawing" id="mPromptDrawing" hidden></div>
           <textarea class="textarea prompt-helper-output" id="mPromptOutput" rows="7" readonly spellcheck="false" placeholder="生成后的提示词会显示在这里，可一键复制…"></textarea>
           <details class="prompt-helper-why" id="mPromptWhyWrap"><summary>为什么这样写（品类 / 模式 / 生成器适配）</summary><ul id="mPromptWhy"></ul></details>
           <p class="prompt-helper-hint" id="mPromptHint">先写下上面的灵感（哪怕只写「做一款手机壳」），再点「生成优化提示词」。本地生成，不调用外部模型；生成后可复制到任意生图工具。</p>
@@ -733,18 +736,34 @@
         if (hint) hint.textContent = '已生成「' + result.category.name + '」提示词（' + result.generator.name + (result.category.id === 'phonecase' ? ' · ' + result.modeName : '') + '）；可一键复制到即梦 / 豆包 / 通义万相 / 可灵。'
       } else if (badge) badge.textContent = '自动识别 · 等待输入'
     }
+    function mAnalyzeBoardDrawing() {
+      if (!mPromptEngine || typeof mPromptEngine.analyzePixels !== 'function') return null
+      try {
+        var b = document.getElementById('board')
+        var c = b.getContext('2d', { willReadFrequently: true })
+        var img = c.getImageData(0, 0, b.width, b.height)
+        return mPromptEngine.analyzePixels(b.width, b.height, img.data)
+      } catch (e) { return null }
+    }
+    function mShowPromptDrawing(drawing) {
+      var el = document.getElementById('mPromptDrawing'); if (!el) return
+      if (drawing && !drawing.empty) { el.hidden = false; el.textContent = '🖼 已结合你的画作：' + drawing.description + '（已写入提示词的画作依据 / 配色 / 构图）' }
+      else { el.hidden = true; el.textContent = '' }
+    }
     function mRunPromptCraft(quiet) {
       if (!mPromptEngine) { document.getElementById('mPromptHint').textContent = '本地提示词引擎未加载，请刷新页面重试。'; return false }
       var catSel = document.getElementById('mPromptCategory'); var genSel = document.getElementById('mPromptGenerator'); var modeSel = document.getElementById('mPromptMode')
       var draft = mPromptDraft(); var manual = Boolean(catSel && catSel.value !== 'auto')
-      if (!draft && !manual) {
-        document.getElementById('mPromptHint').textContent = '请先写下上面的灵感（哪怕只是「做一款手机壳」），或先手动选择一个品类；即使只写品类也可以生成。'
+      var drawing = mAnalyzeBoardDrawing(); if (drawing && drawing.empty) drawing = null
+      if (!draft && !manual && !drawing) {
+        document.getElementById('mPromptHint').textContent = '请先在画板上画几笔，或写下上面的灵感 / 手动选择品类，再点「生成优化提示词」。'
         return false
       }
-      var result = mPromptEngine.optimize({ text: draft, category: manual ? catSel.value : 'auto', generator: genSel ? genSel.value : 'jimeng', mode: modeSel ? modeSel.value : 'pattern' })
+      var result = mPromptEngine.optimize({ text: draft, category: manual ? catSel.value : 'auto', generator: genSel ? genSel.value : 'jimeng', mode: modeSel ? modeSel.value : 'pattern', drawing: drawing })
       mPromptResult = result
       mUpdatePromptUI(result)
-      if (!quiet) document.getElementById('mPromptHint').textContent = '已生成「' + result.category.name + '」提示词（' + result.generator.name + (result.category.id === 'phonecase' ? ' · ' + result.modeName : '') + '）；一键复制后可直接粘贴到即梦 / 豆包 / 通义万相 / 可灵。'
+      mShowPromptDrawing(result.drawing)
+      if (!quiet) document.getElementById('mPromptHint').textContent = '已生成「' + result.category.name + '」提示词（' + result.generator.name + (result.category.id === 'phonecase' ? ' · ' + result.modeName : '') + (result.drawing ? ' · 已结合画作' : '') + '）；一键复制后可直接粘贴到即梦 / 豆包 / 通义万相 / 可灵。'
       return true
     }
     async function mCopyPromptText(text, label) {
@@ -799,7 +818,7 @@
       try {
         var response = await fetch('/api/mobile/submit?token=' + encodeURIComponent(token), {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png'), pin: pin }),
+          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png'), pin: pin, drawing: (mAnalyzeBoardDrawing() || undefined) }),
         })
         var data = await response.json().catch(function () { return {} })
         if (!response.ok || !data.ok) throw new Error(data.error || ('提交失败（HTTP ' + response.status + '）'))
@@ -827,6 +846,7 @@
       var mBadge = document.getElementById('mPromptBadge'); if (mBadge) mBadge.textContent = '自动识别 · 等待输入'
       var mModeField = document.getElementById('mPromptModeField'); if (mModeField) mModeField.hidden = true
       var mHint = document.getElementById('mPromptHint'); if (mHint) mHint.textContent = '先写下上面的灵感（哪怕只写「做一款手机壳」），再点「生成优化提示词」。本地生成，不调用外部模型；生成后可复制到任意生图工具。'
+      mShowPromptDrawing(null)
       document.getElementById('drawState').textContent = '还没开始画'
       updateRefUI(); syncBrushUI(); updateDraftStatus('草稿会自动暂存到本机浏览器', false)
       document.getElementById('success').classList.remove('show'); document.getElementById('editor').style.display = ''

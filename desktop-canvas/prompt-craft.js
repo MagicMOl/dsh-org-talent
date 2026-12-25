@@ -415,7 +415,11 @@
 
   function cleanTheme(raw, cat, phoneMode) {
     var t = String(raw || '').replace(/\s+/g, ' ').trim()
-    t = t.replace(/^(请|帮我|帮忙|我想要|我想做|想做|做一款|做一张|设计一款|设计一张|制作一款|制作一张|生成一张|生成一款|来一款|来一张)[：:，,\s]*/, '')
+    for (var ci = 0; ci < 4; ci += 1) {
+      var before = t
+      t = t.replace(/^(请|帮我|帮忙|给我|我想要|我想做|想做|我要|要|做一款|做一张|做一个|做|设计一款|设计一张|设计|制作一款|制作一张|制作|生成一张|生成一款|生成|来一款|来一张|来个|来|一个|一款|一张)[：:，,\s]*/, '')
+      if (t === before) break
+    }
     if (cat.id === 'phonecase') {
       t = t.replace(/iPhone\s*\d*\s*(Pro\s*Max|Pro|Plus|mini)?(\s*风格)?/ig, ' ')
       t = t.replace(/(一款|一张|一个)?\s*(透明|亮面|镜面感|镜面|银色|奶油色|奶油|空白|宽幅三摄|三摄|磁吸|防摔|全包|软边|硬壳)*\s*(手机保护壳|手机保护套|手机壳|手机套|保护壳|保护套|壳子|壳身|机壳)/g, ' ')
@@ -434,6 +438,170 @@
   function shortText(text, max) {
     var t = String(text || '').replace(/\s+/g, ' ').trim()
     return t.length > max ? t.slice(0, max - 1) + '…' : t
+  }
+
+  // ---- 1.61.4: 用户画作像素分析（纯本地，无模型/无网络）----
+  function rgbToHex(r, g, b) {
+    function h(n) { var v = Math.max(0, Math.min(255, Math.round(n))).toString(16); return v.length < 2 ? '0' + v : v }
+    return '#' + h(r) + h(g) + h(b)
+  }
+  function colorName(r, g, b) {
+    var max = Math.max(r, g, b); var min = Math.min(r, g, b); var l = (max + min) / 510
+    var s = max === min ? 0 : (max - min) / (255 - Math.abs(max + min - 255))
+    var h = 0
+    if (max !== min) {
+      if (max === r) h = ((g - b) / (max - min)) % 6
+      else if (max === g) h = (b - r) / (max - min) + 2
+      else h = (r - g) / (max - min) + 4
+      h *= 60; if (h < 0) h += 360
+    }
+    if (s < 0.12 || l > 0.94) return l > 0.9 ? '纸白' : (l > 0.78 ? '暖灰' : '深灰')
+    if (l < 0.16) return '墨黑'
+    if (h < 15 || h >= 345) return l > 0.62 ? '珊瑚粉' : '朱砂红'
+    if (h < 38) return l > 0.72 ? '蜜桃橙' : (l < 0.42 ? '赭石棕' : '暖橙')
+    if (h < 68) return l > 0.74 ? '奶油黄' : (l < 0.45 ? '橄榄金' : '暖金黄')
+    if (h < 95) return l > 0.72 ? '嫩芽绿' : (l < 0.36 ? '墨绿' : '草木绿')
+    if (h < 160) return l > 0.72 ? '薄荷绿' : (l < 0.36 ? '松针绿' : '翠绿')
+    if (h < 200) return l > 0.72 ? '浅青' : '青蓝'
+    if (h < 250) return l > 0.72 ? '天蓝' : (l < 0.36 ? '靛蓝' : '湖蓝')
+    if (h < 290) return l > 0.72 ? '淡紫' : '葡萄紫'
+    return l > 0.72 ? '樱粉' : '玫瑰粉'
+  }
+  function analyzePixels(width, height, rgba) {
+    if (!width || !height || !rgba || rgba.length < 4) return null
+    var total = width * height
+    var step = Math.max(1, Math.floor(Math.sqrt(total / 160000)))
+    var cr = [0, 0, 0]; var cn = 0
+    var corners = [[2, 2], [width - 3, 2], [2, height - 3], [width - 3, height - 3]]
+    for (var ci = 0; ci < corners.length; ci += 1) {
+      var cx = Math.max(0, Math.min(width - 1, corners[ci][0])); var cy = Math.max(0, Math.min(height - 1, corners[ci][1]))
+      var cidx = (cy * width + cx) * 4
+      if (rgba[cidx + 3] > 20) { cr[0] += rgba[cidx]; cr[1] += rgba[cidx + 1]; cr[2] += rgba[cidx + 2]; cn += 1 }
+    }
+    var bg = cn ? [cr[0] / cn, cr[1] / cn, cr[2] / cn] : [255, 253, 249]
+    var ink = 0; var sampled = 0
+    var minX = width; var minY = height; var maxX = -1; var maxY = -1
+    var bins = {}
+    for (var y = 0; y < height; y += step) {
+      for (var x = 0; x < width; x += step) {
+        var i = (y * width + x) * 4
+        if (rgba[i + 3] < 20) continue
+        sampled += 1
+        var r = rgba[i]; var g = rgba[i + 1]; var b = rgba[i + 2]
+        var diff = Math.max(Math.abs(r - bg[0]), Math.abs(g - bg[1]), Math.abs(b - bg[2]))
+        if (diff <= 22) continue
+        ink += 1
+        if (x < minX) minX = x; if (x > maxX) maxX = x
+        if (y < minY) minY = y; if (y > maxY) maxY = y
+        var key = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5)
+        if (!bins[key]) bins[key] = { n: 0, r: 0, g: 0, b: 0 }
+        var bin = bins[key]; bin.n += 1; bin.r += r; bin.g += g; bin.b += b
+      }
+    }
+    var bgName = colorName(bg[0], bg[1], bg[2]); var bgHex = rgbToHex(bg[0], bg[1], bg[2])
+    if (!sampled) return null
+    var empty = ink < Math.max(8, sampled * 0.004)
+    if (empty) {
+      return {
+        width: width, height: height, empty: true, coverage: 0, colors: [], colorSummary: '',
+        composition: '画布上暂未发现明显笔迹（近乎空白）', style: '空白画布',
+        description: '用户画作：目前画布近乎空白，没有可分析的明显笔迹；将按文字描述与品类默认方案生成。',
+        short: '空白画布'
+      }
+    }
+    var coverage = ink / sampled
+    var bw = (maxX - minX + 1) / width; var bh = (maxY - minY + 1) / height
+    var centerX = (minX + maxX) / 2 / width; var centerY = (minY + maxY) / 2 / height
+    var horiz = centerX < 0.4 ? '偏左' : centerX > 0.6 ? '偏右' : '居中'
+    var vert = centerY < 0.4 ? '偏上' : centerY > 0.6 ? '偏下' : '中部'
+    var pos = (vert === '中部' && horiz === '居中') ? '画面正中' : (vert + '、' + horiz)
+    var mLeft = Math.round(minX / width * 100); var mRight = Math.round((width - 1 - maxX) / width * 100)
+    var mTop = Math.round(minY / height * 100); var mBottom = Math.round((height - 1 - maxY) / height * 100)
+    var composition = '主体位于' + pos + '，约占画面宽 ' + Math.round(bw * 100) + '%、高 ' + Math.round(bh * 100) + '%；留白：左 ' + mLeft + '% / 右 ' + mRight + '% / 上 ' + mTop + '% / 下 ' + mBottom + '%'
+    var raw = []
+    for (var k in bins) { if (Object.prototype.hasOwnProperty.call(bins, k)) { var bb = bins[k]; raw.push({ n: bb.n, r: bb.r / bb.n, g: bb.g / bb.n, b: bb.b / bb.n }) } }
+    raw.sort(function (a, c) { return c.n - a.n })
+    var merged = {}
+    for (var ri = 0; ri < raw.length; ri += 1) {
+      var item = raw[ri]; var nm = colorName(item.r, item.g, item.b)
+      if (!merged[nm]) merged[nm] = { n: 0, r: 0, g: 0, b: 0 }
+      merged[nm].n += item.n; merged[nm].r += item.r * item.n; merged[nm].g += item.g * item.n; merged[nm].b += item.b * item.n
+    }
+    var colorList = []
+    for (var nm2 in merged) {
+      if (!Object.prototype.hasOwnProperty.call(merged, nm2)) continue
+      var mm = merged[nm2]; if (mm.n / ink < 0.035) continue
+      colorList.push({ name: nm2, hex: rgbToHex(mm.r / mm.n, mm.g / mm.n, mm.b / mm.n), share: Math.round(mm.n / ink * 1000) / 1000 })
+    }
+    colorList.sort(function (a, c) { return c.share - a.share })
+    colorList = colorList.slice(0, 5)
+    var colorSummary = colorList.map(function (c) { return c.name + ' ' + c.hex + '（约 ' + Math.round(c.share * 100) + '%）' }).join('、')
+    var style = coverage < 0.07 ? '以线条勾勒为主，色块较少、留白充足' : (coverage < 0.22 ? '线条与淡彩铺陈结合，留白适中，带手绘涂鸦感' : '色彩铺陈较饱满，色块与水彩叠色较多，画面充实')
+    var aspect = width / height > 1.15 ? '横幅' : (width / height < 0.85 ? '竖幅' : '方幅')
+    var description = '用户画作：一幅' + aspect + '手绘稿（' + width + '×' + height + '，' + style + '）；' + composition + '；主要用色：' + colorSummary + '；画布底色为' + bgName + '（' + bgHex + '）。'
+    return {
+      width: width, height: height, empty: false, coverage: Math.round(coverage * 1000) / 1000,
+      colors: colorList, colorSummary: colorSummary, composition: composition, style: style,
+      aspect: aspect, background: bgName, backgroundHex: bgHex,
+      description: description, short: style.replace(/，.*$/, '') + '，主要用色 ' + colorList.slice(0, 3).map(function (c) { return c.name }).join('、') + '，主体' + pos
+    }
+  }
+  function normalizeDrawing(raw) {
+    if (!raw || typeof raw !== 'object') return null
+    if (!raw.description || typeof raw.description !== 'string') return null
+    return {
+      description: String(raw.description).slice(0, 420),
+      short: String(raw.short || raw.description).slice(0, 140),
+      colorSummary: String(raw.colorSummary || '').slice(0, 260),
+      composition: String(raw.composition || '').slice(0, 220),
+      style: String(raw.style || '').slice(0, 120),
+      colors: Array.isArray(raw.colors) ? raw.colors.slice(0, 5).map(function (c) { return { name: String(c.name || ''), hex: String(c.hex || ''), share: Number(c.share) || 0 } }) : [],
+      empty: Boolean(raw.empty), width: Number(raw.width) || 0, height: Number(raw.height) || 0
+    }
+  }
+  function applyDrawing(built, d, isPhonecase) {
+    var sections = built.sections
+    function sec(label) { for (var i = 0; i < sections.length; i += 1) if (sections[i].label === label) return sections[i]; return null }
+    var drawSection = { label: '画作依据（用户原画）', text: String(d.description || '').replace(/[。；\s]+$/, '') + '；请以用户画作为第一依据：保留原画的主体造型、相对位置、配色与手绘笔触气质，精修为完整成品；不要改成与画作无关的题材或替换主体。' }
+    sections.splice(1, 0, drawSection)
+    var generic = !built.cleanTheme || built.cleanTheme.length < 4
+    var themeSec = sec('画面主题')
+    if (themeSec) {
+      if (generic) themeSec.text = '严格依据用户画作中的手绘主体与场景（' + shortText(d.short || d.description, 84) + '）；保留原画造型、构图位置、配色与笔触，精修为完整设计' + (built.isPattern ? '；只画图案主体，不要出现手机壳、手机、镜头、边框、底纸或投影' : '')
+      else themeSec.text = '「' + built.cleanTheme + '」并结合用户画作中的主体与场景（' + shortText(d.short || d.description, 84) + '）；保留原画的主体造型、构图位置与配色，不要改成无关题材' + (built.isPattern ? '；只画图案主体，不要出现手机壳、手机、镜头、边框、底纸或投影' : '')
+      built.cleanTheme = generic ? '用户画作原场景' : built.cleanTheme
+    }
+    var styleSec = sec('风格与气质') || sec('题材与风格')
+    if (styleSec) styleSec.text += '；融入用户画作的笔触与质感（' + d.style + '），保持原画的手绘感与整体气质'
+    var palSec = sec('配色')
+    if (palSec && d.colorSummary) {
+      if (!built.userColors || !built.userColors.length) palSec.text = '以用户画作实际用色为准：' + d.colorSummary + '；辅以透明/纯白留白与少量同色系深浅变化，总色数 ≤5' + (built.isPattern ? '；图案底色透明或纯白，不带银色/奶油色底' : '')
+      else palSec.text += '；并结合画作实际用色：' + d.colorSummary + '；不要大面积改动原画主色'
+    }
+    var compSec = sec('构图与主体位置')
+    if (compSec) compSec.text = '用户原画构图：' + d.composition + '；' + compSec.text
+    built.negative += (isPhonecase && built.isPattern ? '；与用户画作无关的题材或替换主体、大面积改动原画主色、复杂写实场景、画面中出现文字/字母/水印' : '；与用户画作无关的题材或替换主体、大面积改动原画主色')
+    built.why = built.why.map(function (line) {
+      return line.replace('你没有写具体题材，使用该品类的默认题材', '你没有写具体题材，使用用户画作中的主体与场景作为题材')
+    })
+    built.why.unshift('已分析用户画作：' + shortText(d.description.replace(/^用户画作：/, ''), 120) + '；这些信息写入了「画作依据」与主题/配色/构图/风格，提示词不是只按文字套模板。')
+    built.drawing = d
+    return built
+  }
+  function buildJimengPrompt(built, gen) {
+    var sections = built.sections.filter(function (s) { return s.label !== '文案位与字数' })
+    var head = '请生成' + built.head + '（3:4 竖版，高清细节）。'
+    var tail = built.isPattern ? '\n【文字与画面禁区】画面中不要出现任何文字、字母、数字、签名、水印；不要画手机壳、手机、镜头、边框或阴影；文案位与字数仅作后期排版参考（' + shortText(built.copyPlan, 70) + '）。' : ''
+    var caps = [140, 120, 105, 92, 80, 70]
+    for (var ci = 0; ci < caps.length; ci += 1) {
+      var cap = caps[ci]
+      var text = head + '\n' + sections.map(function (s) {
+        var useCap = s.label === '画作依据（用户原画）' ? Math.max(cap, 220) : cap
+        return '【' + s.label + '】' + (s.text.length > useCap ? shortText(s.text, useCap) : s.text)
+      }).join('\n') + tail
+      if (text.length <= 1050) return text
+    }
+    return shortText(head + '\n' + sections.map(function (s) { return '【' + s.label + '】' + shortText(s.text, s.label === '画作依据（用户原画）' ? 220 : 70) }).join('\n') + tail, 1050)
   }
 
   function getGenerator(id) {
@@ -553,7 +721,10 @@
     var manual = Boolean(input.category) && input.category !== 'auto'
     var mode = input.mode === 'mockup' ? 'mockup' : 'pattern'
     var built = catId === 'phonecase' ? buildPhonecase({ text: rawText }, gen, mode) : buildCultural(cat, { text: rawText }, gen)
+    var drawing = normalizeDrawing(input.drawing)
+    if (drawing) built = applyDrawing(built, drawing, catId === 'phonecase')
     var positive = formatPositive(built, gen)
+    var jimengPrompt = gen.id === 'jimeng' ? buildJimengPrompt(built, gen) : ''
     var negative = built.negative
     var header = '【' + gen.name + ' · ' + cat.name + (catId === 'phonecase' ? ' · ' + built.modeName : '') + ' · ' + SIZE + '（' + RATIO + '）】'
     var lines = [header, '【正向提示词】', positive, '', '【负面提示词' + (gen.id === 'doubao' ? ' / 避免' : '（单独粘贴到反向词栏）') + '】', negative, '', '【文案位与字数】', built.copyPlan]
@@ -569,6 +740,7 @@
       ok: true, version: '1.0.0', category: { id: catId, name: cat.name, group: cat.group, auto: auto.auto && !manual, detected: auto.id, matched: auto.matched },
       generator: { id: gen.id, name: gen.name }, mode: built.mode, modeName: built.modeName,
       size: SIZE, ratio: RATIO, positive: positive, negative: negative, copyText: copyText, copyPlan: built.copyPlan,
+      drawing: drawing || null, jimengPrompt: jimengPrompt, jimengPromptLength: jimengPrompt.length,
       why: why, usage: gen.usage, shellRules: built.shellRules || [], sections: built.sections,
       cleanTheme: built.cleanTheme, userCopy: built.userCopy || [], userColors: built.userColors || [], userStyles: built.userStyles || [],
       emptyInput: !rawText
@@ -577,6 +749,6 @@
 
   global.MagicPromptCraft = {
     SIZE: SIZE, RATIO: RATIO, CATEGORY_LIST: CATEGORY_LIST, CATEGORIES: CATEGORIES, GENERATORS: GENERATORS,
-    detectCategory: detectCategory, optimize: optimize, getGenerator: getGenerator
+    detectCategory: detectCategory, optimize: optimize, getGenerator: getGenerator, analyzePixels: analyzePixels
   }
 })(typeof window !== 'undefined' ? window : globalThis)

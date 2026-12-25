@@ -8,7 +8,7 @@ DeepSeek Harness 插件：从项目需求出发，管理人才、组织与团队
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/canvas-v1611-desktop-ref-tray.png" width="760" alt="桌面画板：画板、参考图、提示词优化与手机共创">
+  <img src="docs/screenshots/canvas-v160-max.png" width="760" alt="桌面画板：放大的画板、多种画笔与参考图描摹">
 </p>
 
 ## 功能

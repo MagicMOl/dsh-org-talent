@@ -721,6 +721,7 @@
         })
         catSel.innerHTML = html
         genSel.innerHTML = engine.GENERATORS.map(function (g) { return '<option value="' + g.id + '">' + mPromptEsc(g.name) + '</option>' }).join('')
+        genSel.value = 'direct'
         catSel.dataset.built = '1'
       }
     }
@@ -826,7 +827,7 @@
         if (badge) { if (!draft) badge.textContent = '自动识别 · 等待输入'; else { var d = mPromptEngine.detectCategory(draft); badge.textContent = d.auto ? ('自动识别预览 · ' + d.name + '（点生成）') : '未识别 · 点生成按通用文创处理' } }
       }
     })
-    mUpdatePromptUI(null)
+    if (mIsDirectGen()) mRunDirectUI(); else mUpdatePromptUI(null)
 
     loadAccessConfig()
 
@@ -869,8 +870,8 @@
       state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.refLibrary = []; state.refTrash = []; state.submitted = false; state.draftRestored = true
       document.getElementById('prompt').value = ''
       mPromptResult = null; clearTimeout(mPromptTimer); mPromptTimer = null
-      var mGen = document.getElementById('mPromptGenerator'); if (mGen) mGen.value = 'jimeng'
-      mApplyDirectUI(false)
+      var mGen = document.getElementById('mPromptGenerator'); if (mGen) mGen.value = 'direct'
+      mRunDirectUI()
       var mCat = document.getElementById('mPromptCategory'); if (mCat) mCat.value = 'auto'
       var mOut = document.getElementById('mPromptOutput'); if (mOut) mOut.value = ''
       var mWhy = document.getElementById('mPromptWhy'); if (mWhy) mWhy.innerHTML = ''

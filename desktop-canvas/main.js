@@ -22,6 +22,8 @@ const MOBILE_PORT = Number(process.env.CANVAS_MOBILE_PORT || 17891)
 const PORT = Number(process.env.CANVAS_BRIDGE_PORT || 17890)
 let queue = []
 let lastAck = null
+let bridgeListening = false
+let bridgeError = ''
 const sseClients = new Set()
 const PUBLIC_TTL_MINUTES = Math.min(240, Math.max(5, Number(process.env.CANVAS_PUBLIC_TTL_MINUTES || 30)))
 const PUBLIC_TTL_MS = PUBLIC_TTL_MINUTES * 60 * 1000
@@ -66,6 +68,16 @@ for (const item of mobileSubmissions.concat(mobileTrash)) mobileSeq = Math.max(m
 try { queue = JSON.parse(fs.readFileSync(queueFile, 'utf8')) } catch (e) { queue = [] }
 if (!Array.isArray(queue)) queue = []
 function persistQueue() { try { fs.writeFileSync(queueFile, JSON.stringify(queue)) } catch (e) {} }
+// 1.61.6: collapse accidental identical intake duplicates (e.g. repeated clicks while DSH was not on the 人才匹配 panel). Keep the earliest queued copy.
+const seenQueuedIntakes = new Set()
+queue = queue.filter(item => {
+  if (!item || item.kind === 'enhance') return Boolean(item)
+  const key = [item.title || '', item.brief || '', item.mode || '', item.artwork || ''].join('\u0000')
+  if (seenQueuedIntakes.has(key)) return false
+  seenQueuedIntakes.add(key)
+  return true
+})
+persistQueue()
 function readWindowState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')) } catch (e) { return {} } }
 function saveWindowState(win) {
   try {
@@ -134,7 +146,7 @@ function broadcastBridge() {
     try { client.write('event: queue\ndata: ' + payload + '\n\n') } catch (error) { sseClients.delete(client) }
   }
 }
-function bridgeStatus() { return { ok: true, port: PORT, pending: queue.length, lastAck, listeners: sseClients.size } }
+function bridgeStatus() { return { ok: true, port: PORT, pending: queue.length, lastAck, listeners: sseClients.size, listening: bridgeListening, error: bridgeError } }
 
 function persistMobile() {
   try {
@@ -549,8 +561,18 @@ function startBridge() {
     }
     res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false }))
   })
-  server.on('error', error => { console.error('[canvas-bridge]', error.message) })
-  server.listen(PORT, '127.0.0.1', () => console.log('[canvas-bridge] listening on http://127.0.0.1:' + PORT))
+    let bridgeRetries = 0
+    server.on('listening', () => { bridgeListening = true; bridgeError = ''; console.log('[canvas-bridge] listening on http://127.0.0.1:' + PORT) })
+    server.on('error', error => {
+      bridgeListening = false; bridgeError = error.message
+      console.error('[canvas-bridge]', error.message)
+      // 1.61.6: a just-closed previous instance can leave the port briefly unavailable at startup; retry instead of staying silent.
+      if ((error.code === 'EADDRINUSE' || error.code === 'EACCES') && bridgeRetries < 12) {
+        bridgeRetries += 1
+        setTimeout(() => { try { server.listen(PORT, '127.0.0.1') } catch (retryError) { console.error('[canvas-bridge] retry failed:', retryError.message) } }, 1500)
+      }
+    })
+    server.listen(PORT, '127.0.0.1')
   return server
 }
 
@@ -751,14 +773,21 @@ ipcMain.handle('bridge:send', (event, payload) => {
   }
   if (!payload || !payload.brief || !payload.artwork) return { ok: false, error: '缺少提示词或最终成品' }
   const batch = payload.mode !== 'personal'
+  const title = String(payload.title || '画板创作需求').slice(0, 80)
+  const brief = String(payload.brief)
+  const mode = batch ? 'batch' : 'personal'
+  const artwork = String(payload.artwork)
+  // 1.61.6: repeated clicks / IPC retries for the same finished artwork reuse the queued item instead of creating duplicate projects.
+  const duplicate = queue.find(item => item && item.kind !== 'enhance' && item.title === title && item.brief === brief && item.mode === mode && item.artwork === artwork)
+  if (duplicate) { console.log('[canvas-bridge] duplicate intake reused queued item ' + duplicate.id); return { ok: true, id: duplicate.id, pending: queue.length, duplicate: true } }
   const item = {
     id: 'desk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
-    title: String(payload.title || '画板创作需求').slice(0, 80),
-    brief: String(payload.brief),
-    mode: batch ? 'batch' : 'personal',
+    title,
+    brief,
+    mode,
     quantity: batch ? (Number(payload.quantity) || 300) : 0,
     budget: batch ? (Number(payload.budget) || 180) : 0,
-    artwork: String(payload.artwork),
+    artwork,
     source: 'desktop-canvas',
     createdAt: new Date().toISOString(),
   }

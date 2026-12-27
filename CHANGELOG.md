@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.61.6 — 2026-12-27
+
+### 默认目标生成器改为「直接用画板图」+ 修复成品确认送入 DSH 的两个卡点
+- **默认使用画板图**：桌面端 `state.promptGenerator` 默认由 `jimeng` 改为 `direct`，第 1 步 / 第 2 步的目标生成器默认显示「直接用画板图（不优化提示词）」；手机端 `mPromptGenerator` 初始化默认 `direct`，首次进入即显示直用提示并隐藏优化 / 复制 / 品类 / 模式 / 输出控件。桌面草稿增加 `generatorDefaultVersion: 2`：旧草稿（无该版本标记）载入时一次性迁移为 `direct`；之后用户主动选即梦 / 豆包 / 通义万相 / 可灵会照常保存并在刷新后保留。默认 direct 时第 1 步按钮显示「下一步 · 使用画板原图」；画一笔（或载入投稿）即可点，不写文字也能直达成品确认。仍可手动切回 AI 生成器，即梦自动出图逻辑不变。
+- **为什么「成品确认 → 送入 DSH」当时没成功**：
+  1. 12:27 发出的队列项 `desk-my5cjy3h-0t20n` 本身已写入本机队列（`/health` 显示 `pending:1`、`listeners:0`，`lastAck` 仍是上一份），但 DSH 当时停在另一个会话「文创实验-书签设计」。DSH 侧的队列消费器原本只挂在「人才匹配」Page 内；Page 未挂载就不轮询 / 不监听，所以项目不会立即出现。12:37 打开「人才匹配」后该项被消费（`lastAck.id` 变为该项、`ok:true`），并创建项目「圣诞 的手机共创」（7 人 / 99 分 / 5 项技能需求）。DB 中可见之前重试产生的同名项目；不是发送丢失，而是「要等面板打开」。
+  2. 12:58 重启正常画板时，上一个实例刚退出、端口 17890 还未释放，新实例 `startBridge` 只在 `error` 里打印、不重试，导致 17890 没有监听；12:59:02–04 连续 4 次点击把 4 条完全相同的 intake（`desk-my5dp0s2-3ucdi` 等）写进队列，DSH 无法连接，形成「一直等待」。
+- **修复 1（DSH 常驻唤醒）**：`client.js` 的 `apply(ctx)` 新增 `org-talent: canvas bridge always-on wake` 常驻 effect：每 1.4 秒轻量读取 `http://127.0.0.1:17890/pending`（focus / visibilitychange 也会立即唤醒）；队列非空且 `layout.panelInfo.activePanelId !== 'org-talent'` 时调用 `ctx.layout.selectPanel('org-talent')`，让 Page 挂载并用原有消费器处理（不重复消费、不重复 ack）。DSH 被最小化或停在别的会话时也能自动切到「组织人才匹配」并接收。验证：DSH 最小化、未在人才匹配页时，从隔离画板发一条无害 `enhance` 项 `enh-my5dpecf-smk00` → 4.5 秒内 `pending` 1→0、`lastAck.kind='enhance'`、`ok=true`；未创建项目。
+- **修复 2（桥接健壮性）**：`main.js` 的 `startBridge` 监听 `listening` 维护 `bridgeListening/bridgeError`；遇 `EADDRINUSE/EACCES` 每 1.5 秒自动重试（最多 12 次）；`bridgeStatus` 增加 `listening/error`。启动时对队列做完全相同的 intake 去重（保留最早一条），`bridge:send` 对相同 title + brief + mode + artwork 的重复发送直接复用既有队列项（`duplicate:true`），不再生成新 id。桌面端 `sendToDSH` 在「已发送、未 ack、且 pending>0」时直接提示「不要重复点击」并只唤起 DSH；`bridgeLabel` 在端口未就绪时显示「本地桥接未就绪（正在重试端口…）」而不是误报就绪。
+- **修复后实测（正常画板 + DSH + 隔离验证）**：
+  - 隔离桌面（新默认）：重载后 `gen1=direct`、`gen2=direct`、提示「已选直接用画板图」；手绘一笔 → 按钮可用「下一步 · 使用画板原图」→ step3 原图 900×560、`artMode=画板原图 · 直接使用`、确认按钮可用；第 2 步切回即梦 → 正常 2081 字提示词、自动开关出现（未触发自动生成）。
+  - 正常画板干净重启后 `/health`：`listening:true`、`listeners:1`；启动去重把 4 条重复 intake 合并成 1 条；DSH 自动接收并 ack（`ok:true`）；随后 4 条重复项不再产生重复项目。正常画板数据保留（含新投稿 #3「丽」/ 2 份历史投稿）。
+  - 注意：12:37 及之后几次重试期间，DSH 里已创建过同名「圣诞 的手机共创」项目；这些是已成功的旧请求，未自动删除用户项目数据，可在 DSH 项目导览中删除多余副本。
+
 ## 1.61.5 — 2026-12-25
 
 ### 目标生成器新增「直接用画板图（不优化提示词）」——原图直达「成品确认」

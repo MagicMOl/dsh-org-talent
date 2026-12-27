@@ -13122,6 +13122,49 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
       inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, DICTS), 'org-talent: dictionaries')
+        // Desktop canvas bridge wake (1.61.6): the queue consumer below lives inside
+        // Page and only runs while the 人才匹配 panel is mounted. The standalone
+        // canvas can queue an intake while DSH is showing another session/panel;
+        // keep a tiny always-on watcher so the queued artwork is picked up by
+        // switching to this panel (or waking it if DSH was just launched).
+        ctx.effect(() => {
+          if (typeof window === 'undefined' || typeof fetch !== 'function') return () => {}
+          let stopped = false
+          let waking = false
+          const wake = async () => {
+            if (stopped || waking) return
+            waking = true
+            try {
+              const controller = new AbortController()
+              const abortTimer = window.setTimeout(() => controller.abort(), 1500)
+              let payload = null
+              try {
+                const response = await fetch('http://127.0.0.1:17890/pending', { signal: controller.signal })
+                if (response.ok) payload = await response.json().catch(() => null)
+              } finally { window.clearTimeout(abortTimer) }
+              const items = payload && Array.isArray(payload.items) ? payload.items : []
+              if (!items.length || stopped) return
+              const layout = typeof ctx.get === 'function' ? ctx.get('layout') : ctx.layout
+              if (!layout || typeof layout.selectPanel !== 'function') return
+              let activePanel = ''
+              try { activePanel = String(layout.panelInfo?.getSnapshot?.().activePanelId || '') } catch (error) { activePanel = '' }
+              if (activePanel === PANEL_ID) return
+              layout.selectPanel(PANEL_ID)
+              try { console.info('[org-talent] canvas bridge: switched to 人才匹配 to receive queued artwork') } catch (error) {}
+            } catch (error) { /* desktop bridge is not running */ } finally { waking = false }
+          }
+          const interval = window.setInterval(() => { void wake() }, 1400)
+          const onFocus = () => { void wake() }
+          window.addEventListener('focus', onFocus)
+          document.addEventListener('visibilitychange', onFocus)
+          void wake()
+          return () => {
+            stopped = true
+            window.clearInterval(interval)
+            window.removeEventListener('focus', onFocus)
+            document.removeEventListener('visibilitychange', onFocus)
+          }
+        }, 'org-talent: canvas bridge always-on wake')
         const translate = key => makeT(ctx.locale.getLocale().locale)(key)
 
         ctx.slots.inject('main', () => ctx.slots.register({

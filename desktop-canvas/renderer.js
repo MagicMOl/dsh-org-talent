@@ -48,7 +48,7 @@
     bridge: { ok: false, pending: 0, lastAck: null }, sentId: '', pinned: false, lastAckId: '',
     autoBold: true,
     purpose: 'personal',
-    promptCategory: 'auto', promptGenerator: 'jimeng', promptMode: 'pattern', promptResult: null, promptCategoryManual: false,
+    promptCategory: 'auto', promptGenerator: 'direct', promptMode: 'pattern', promptResult: null, promptCategoryManual: false,
     mobileSubmissions: [],
     loadedSubmissionDrawing: null, loadedSubmissionSketch: null,
     jimengAuto: true, jimengBusy: false, jimengPending: false, jimengPendingAt: 0, jimengPollTimer: null, jimengStage: '', jimengError: '', jimengOutput: null, jimengRequestId: 0,
@@ -73,6 +73,12 @@
     caseMiniHasArt: false,
     caseCurrentArt: null,
   }
+  // Built-in, white-ground sample artworks for 图壳适配.  The app's normal
+  // top-left paper-colour keying removes the white so only the vermilion
+  // linework lands on the silver case.
+  const CASE_SAMPLE_SOURCES = [
+    { id: 'nianhua-xinchun', label: '样例 · 喜上眉梢 · 新春大吉', file: 'case-samples/nianhua-xinchun.png' },
+  ]
   const PALETTE = [
     { name: '深紫', color: '#7c5cbf' }, { name: '丁香紫', color: '#c8a8e9' }, { name: '莓果', color: '#a94a6b' }, { name: '旧玫瑰粉', color: '#b7799a' },
     { name: '玫瑰粉', color: '#d98da9' }, { name: '珊瑚橘', color: '#e07a5f' }, { name: '朱砂', color: '#c94b47' }, { name: '奶油黄', color: '#f2d58c' },
@@ -404,7 +410,7 @@
     if ($('backToBoard')) $('backToBoard').disabled = busy
     if ($('nextBtn')) {
       $('nextBtn').disabled = !(Boolean(($('prompt1').value || '').trim()) || (isDirect && state.hasDrawing)) || state.generating || busy
-      $('nextBtn').textContent = isDirect ? (state.hasDrawing ? '下一步 · 使用画板原图' : '下一步 · 优化提示词') : '下一步 · 优化提示词'
+      $('nextBtn').textContent = isDirect ? '下一步 · 使用画板原图' : '下一步 · 优化提示词'
     }
   }
   function applyJimengResult(result) {
@@ -562,6 +568,12 @@
   async function sendToDSH() {
     if (state.sending) return
     if (!state.confirmed || !state.art) { setNotice('请先确认最终成品，确认后才可送入 DSH。'); state.step = 3; render(); return }
+    const alreadyAcked = Boolean(state.bridge.lastAck && state.sentId && state.bridge.lastAck.id === state.sentId)
+    if (state.sentId && !alreadyAcked && state.bridge.pending > 0) {
+      setNotice('这份成品已经在本机队列里等待 DSH 接收（' + state.sentId + '），不要重复点击；正在打开 DSH 的「组织人才匹配」面板，打开后会自动接收。')
+      await bridge.openDSH().catch(() => {})
+      render(); return
+    }
     state.sending = true; setNotice('正在写入本机桥接队列并打开 DSH…'); render()
     try {
       const autoTitle = String(state.draft || state.optimized || state.prompt || '').slice(0, 48).replace(/\s+/g, ' ').trim() || '画板创作需求'
@@ -571,15 +583,17 @@
       if (!result || !result.ok) throw new Error((result && result.error) || '桥接发送失败')
       state.sentId = result.id
       scheduleBridgeAckChecks()
-      setNotice('已写入桥接队列（' + result.id + '），正在打开 DSH 的「组织人才匹配」。若该面板已打开过，会自动匹配并开工；否则请到 DSH 左侧点「组织人才匹配」。')
+      setNotice('已写入桥接队列（' + result.id + '），正在打开 DSH 的「组织人才匹配」。DSH 会自动切到该面板并接收；请保持 DSH 运行，不要重复点击发送。')
       await bridge.openDSH().catch(() => {})
     } catch (error) { setNotice('送入 DSH 失败：' + (error && error.message || '未知错误')) } finally { state.sending = false; render() }
   }
 
   function bridgeLabel() {
-    if (!state.sentId) return { text: state.bridge.ok ? '桥接已就绪 · 127.0.0.1:' + (state.bridge.port || 17890) : '桥接等待中', cls: '' }
+    const listening = state.bridge.listening !== false
+    if (!state.sentId) return { text: !listening ? ('本地桥接未就绪' + (state.bridge.error ? '：' + state.bridge.error : '（正在重试端口…）')) : (state.bridge.ok ? '桥接已就绪 · 127.0.0.1:' + (state.bridge.port || 17890) : '桥接等待中'), cls: listening ? '' : 'wait' }
     if (state.bridge.lastAck && state.bridge.lastAck.id === state.sentId) return { text: state.bridge.lastAck.ok ? 'DSH 已接收 · 正在/已完成匹配与开工 ✓' : 'DSH 已接收，但处理未完成，请查看 DSH 提示', cls: state.bridge.lastAck.ok ? 'ok' : 'wait' }
-    if (state.bridge.pending > 0) return { text: '等待 DSH「组织人才匹配」后台桥接读取（请确认 DSH 中已打开该面板）', cls: 'wait' }
+    if (!listening) return { text: '已写入本机队列，但本地桥接端口尚未就绪（正在自动重试端口）；恢复后 DSH 会自动接收', cls: 'wait' }
+    if (state.bridge.pending > 0) return { text: '已送出，等待 DSH 接收（会自动切到「组织人才匹配」面板，请勿重复点击）', cls: 'wait' }
     return { text: '已送出 · 等待 DSH 接收', cls: 'wait' }
   }
 function bridgePill() { const info = bridgeLabel(); return '<span class="bridge-pill ' + info.cls + '">' + info.text + '</span>' }
@@ -696,6 +710,10 @@ function renderMobile() {
 function getCaseTemplate() { return (state.caseTemplates || [])[0] || null }
 function caseSourceLabel(source) {
   if (source === 'board') return '我的画板笔迹'
+  if (String(source).startsWith('sample:')) {
+    const sample = CASE_SAMPLE_SOURCES.find(item => 'sample:' + item.id === source)
+    if (sample) return sample.label
+  }
   const id = String(source || '').replace(/^mobile:/, '')
   const sub = (state.mobileSubmissions || []).find(item => item.id === id)
   return sub ? ('手机提交 #' + sub.order + ' · ' + (sub.nickname || '手机创作者')) : '手机提交作品'
@@ -703,13 +721,17 @@ function caseSourceLabel(source) {
 function miniCaseSource() {
   if (state.hasDrawing) return 'board'
   const list = mobileSortedList(state.mobileSubmissions)
-  return list.length ? 'mobile:' + list[list.length - 1].id : ''
+  if (list.length) return 'mobile:' + list[list.length - 1].id
+  return CASE_SAMPLE_SOURCES.length ? 'sample:' + CASE_SAMPLE_SOURCES[0].id : ''
 }
 function caseSourceOptions() {
   const options = []
   if (state.hasDrawing) options.push({ value: 'board', label: '我的画板笔迹' })
   for (const sub of mobileSortedList(state.mobileSubmissions)) {
     options.push({ value: 'mobile:' + sub.id, label: '手机提交 #' + sub.order + ' · ' + (sub.nickname || '手机创作者') })
+  }
+  for (const sample of CASE_SAMPLE_SOURCES) {
+    options.push({ value: 'sample:' + sample.id, label: sample.label })
   }
   if (!options.length) options.push({ value: 'board', label: '我的画板笔迹（还没有画）' })
   return options
@@ -774,6 +796,14 @@ async function loadCaseSourceArt(source) {
     const scale = Math.min(900 / img.width, 560 / img.height)
     const dw = img.width * scale; const dh = img.height * scale
     c.drawImage(img, (900 - dw) / 2, (560 - dh) / 2, dw, dh)
+  } else if (String(source).startsWith('sample:')) {
+    const sample = CASE_SAMPLE_SOURCES.find(item => 'sample:' + item.id === source)
+    if (!sample) return null
+    const img = await loadImageElement(sample.file)
+    sourceCanvas = document.createElement('canvas')
+    sourceCanvas.width = img.naturalWidth || img.width
+    sourceCanvas.height = img.naturalHeight || img.height
+    sourceCanvas.getContext('2d').drawImage(img, 0, 0)
   } else return null
   const art = extractArtworkFromCanvas(sourceCanvas)
   if (art) caseArtCache = { key, canvas: art }
@@ -885,7 +915,7 @@ async function loadCaseModalArt() {
 async function openCaseAdapt(options = {}) {
   const tpl = getCaseTemplate()
   if (!tpl) { setNotice(state.caseTemplatesLoaded ? '还没有可用壳型模板（case-templates 缺失）。' : '壳型模板还在加载，请稍候再试。'); render(); return }
-  if (!state.hasDrawing && !(state.mobileSubmissions || []).length) { setNotice('先在画板上画几笔，或等手机提交作品后再来套壳。'); render(); return }
+  if (!state.hasDrawing && !(state.mobileSubmissions || []).length && !CASE_SAMPLE_SOURCES.length) { setNotice('先在画板上画几笔，或等手机提交作品后再来套壳。'); render(); return }
   state.qrZoom = false; state.mobilePreviewId = ''
   const optionsList = caseSourceOptions()
   let source = options.sourceKey || state.caseSource || miniCaseSource() || 'board'
@@ -1152,7 +1182,7 @@ async function exportCasePng(useModal) {
       v: 1, savedAt: new Date().toISOString(), board: board.toDataURL('image/png'), hasDrawing: Boolean(state.hasDrawing),
       prompt: $('prompt1').value, title: $('titleInput').value, qty: $('qtyInput').value, budget: $('budgetInput').value,
       purpose: state.purpose, color: state.color, brush: state.brush, brushType: state.brushType,
-      promptGenerator: state.promptGenerator,
+      promptGenerator: state.promptGenerator, generatorDefaultVersion: 2,
       ref: state.ref ? { ...state.ref } : null,
       refs: (state.refLibrary || []).map(item => ({ ...item })),
       refTrash: (state.refTrash || []).map(item => ({ ...item })),
@@ -1204,7 +1234,7 @@ async function exportCasePng(useModal) {
       $('prompt1').value = String(d.prompt || ''); syncPrompt(String(d.prompt || ''))
       $('titleInput').value = String(d.title || ''); $('qtyInput').value = String(d.qty || ''); $('budgetInput').value = String(d.budget || '')
       state.purpose = d.purpose === 'batch' ? 'batch' : 'personal'
-      state.promptGenerator = d.promptGenerator === 'direct' ? 'direct' : 'jimeng'
+      state.promptGenerator = d.generatorDefaultVersion === 2 && ['jimeng', 'doubao', 'tongyi', 'kling', 'direct'].includes(d.promptGenerator) ? d.promptGenerator : 'direct'
       state.color = /^#[0-9a-f]{6}$/i.test(String(d.color || '')) ? String(d.color) : '#7c5cbf'
       state.brush = clamp(Number(d.brush) || 10, 2, 50)
       state.brushType = brushDefs().some(item => item.id === d.brushType) ? d.brushType : 'ink'

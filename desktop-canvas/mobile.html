@@ -225,7 +225,7 @@
           <p class="prompt-helper-tip">自动识别手机壳 / 文创品类，补齐风格、配色、构图、材质工艺、文案位、负面词与 1200×1600（3:4）尺寸；可一键复制到即梦 / 豆包 / 通义万相 / 可灵。</p>
           <div class="prompt-helper-controls">
             <label id="mPromptCategoryField"><span>品类</span><select id="mPromptCategory" class="m-select"></select></label>
-            <label><span>目标生成器</span><select id="mPromptGenerator" class="m-select"></select></label>
+            <label><span>目标生成器</span><select id="mPromptGenerator" class="m-select"><option value="jimeng">即梦</option><option value="doubao">豆包</option><option value="tongyi">通义万相</option><option value="kling">可灵</option><option value="direct" selected>直接用画板图（不优化提示词）</option></select></label>
             <label id="mPromptModeField"><span>手机壳模式</span><select id="mPromptMode" class="m-select"><option value="pattern">图案模式 · 只出图案</option><option value="mockup">整壳效果图 · 银色壳身</option></select></label>
           </div>
           <div class="prompt-helper-actions">
@@ -260,7 +260,6 @@
   </div>
 
   <script src="/mobile/brush-engine.js"></script>
-  <script src="/mobile/prompt-craft.js"></script>
   <script>
   (function () {
     'use strict'
@@ -277,7 +276,7 @@
     var BRUSH_GROUPS = window.MagicBrush.BRUSH_GROUPS
     var board = document.getElementById('board')
     var ctx = board.getContext('2d')
-    var state = { color: '#7c5cbf', brush: 12, brushType: 'ink', eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false, ref: null, refLibrary: [], refTrash: [], fullscreen: false, submitted: false, restoringDraft: false, draftStatus: '' }
+    var state = { color: '#7c5cbf', brush: 12, brushType: 'ink', eraser: false, drawing: false, pointer: null, history: [], hasDrawing: false, submitting: false, ref: null, refLibrary: [], refTrash: [], fullscreen: false, submitted: false, restoringDraft: false, draftStatus: '', submitAttemptId: '' }
     var DRAFT_KEY = 'magic.mobile.draft.v1'
     var REF_STAGE_MAX = 6
     var REF_TRASH_MAX = 6
@@ -301,6 +300,7 @@
     var UNDO_LIMIT = 50
     function snapshot() { state.history = state.history.concat([board.toDataURL('image/png')]).slice(-UNDO_LIMIT) }
     function startDraw(clientX, clientY) {
+      state.submitAttemptId = ''
       snapshot()
       var p = pointXY(clientX, clientY)
       brushEngine.begin(p)
@@ -633,8 +633,8 @@
       else if (action === 'delete') deleteReference(id)
       else if (action === 'restore') restoreReference(id)
     })
-    document.getElementById('prompt').addEventListener('input', scheduleDraftSave)
-    document.getElementById('nickname').addEventListener('input', scheduleDraftSave)
+    document.getElementById('prompt').addEventListener('input', function () { state.submitAttemptId = ''; scheduleDraftSave() })
+    document.getElementById('nickname').addEventListener('input', function () { state.submitAttemptId = ''; scheduleDraftSave() })
     window.addEventListener('pagehide', function () { if (draftTimer) { clearTimeout(draftTimer); draftTimer = null } saveDraft(false) })
     document.addEventListener('visibilitychange', function () { if (document.hidden && draftTimer) { clearTimeout(draftTimer); draftTimer = null; saveDraft(false) } })
 
@@ -704,14 +704,40 @@
     })
     // ---- 1.61.0: local category-aware prompt helper (same engine as desktop) ----
     var mPromptEngine = window.MagicPromptCraft || null
+    var mPromptEngineLoading = null
     var mPromptResult = null
     var mPromptTimer = null
     function mPromptEsc(value) { return String(value == null ? '' : value).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] }) }
     function mPromptDraft() { return (document.getElementById('prompt').value || '').trim() }
+    // 1.61.7: prompt-craft.js is 72 KB raw / 27 KB gzip — load it in the background after the page is usable (default direct mode never needs it).
+    function loadMPromptEngine() {
+      if (mPromptEngine) return Promise.resolve(mPromptEngine)
+      if (mPromptEngineLoading) return mPromptEngineLoading
+      mPromptEngineLoading = new Promise(function (resolve) {
+        function tryLoad(attempt) {
+          var s = document.createElement('script')
+          s.src = '/mobile/prompt-craft.js?ts=' + Date.now()
+          s.async = true
+          s.onload = function () {
+            mPromptEngine = window.MagicPromptCraft || null
+            if (mPromptEngine) { mPromptEngineLoading = null; initMPromptControls(); resolve(mPromptEngine); return }
+            s.remove()
+            if (attempt < 3) setTimeout(function () { tryLoad(attempt + 1) }, 1000); else { mPromptEngineLoading = null; resolve(null) }
+          }
+          s.onerror = function () {
+            s.remove()
+            if (attempt < 3) setTimeout(function () { tryLoad(attempt + 1) }, 1000); else { mPromptEngineLoading = null; resolve(null) }
+          }
+          document.head.appendChild(s)
+        }
+        tryLoad(1)
+      })
+      return mPromptEngineLoading
+    }
     function initMPromptControls() {
       var engine = mPromptEngine; var catSel = document.getElementById('mPromptCategory'); var genSel = document.getElementById('mPromptGenerator')
-      if (!engine || !catSel || !genSel) return
-      if (!catSel.dataset.built) {
+      if (!catSel || !genSel) return
+      if (engine && !catSel.dataset.built) {
         var groups = []; engine.CATEGORY_LIST.forEach(function (c) { if (groups.indexOf(c.group) === -1) groups.push(c.group) })
         var html = '<option value="auto">自动识别</option>'
         groups.forEach(function (g) {
@@ -720,10 +746,9 @@
           html += '</optgroup>'
         })
         catSel.innerHTML = html
-        genSel.innerHTML = engine.GENERATORS.map(function (g) { return '<option value="' + g.id + '">' + mPromptEsc(g.name) + '</option>' }).join('')
-        genSel.value = 'direct'
         catSel.dataset.built = '1'
       }
+      if (!genSel.options.length) genSel.innerHTML = '<option value="jimeng">即梦</option><option value="doubao">豆包</option><option value="tongyi">通义万相</option><option value="kling">可灵</option><option value="direct" selected>直接用画板图（不优化提示词）</option>'
     }
     function mUpdatePromptUI(result) {
       var catSel = document.getElementById('mPromptCategory'); var modeField = document.getElementById('mPromptModeField'); var modeSel = document.getElementById('mPromptMode')
@@ -773,14 +798,23 @@
       return true
     }
     function mRunPromptCraft(quiet) {
-      if (!mPromptEngine) { document.getElementById('mPromptHint').textContent = '本地提示词引擎未加载，请刷新页面重试。'; return false }
       if (mIsDirectGen()) return mRunDirectUI()
+      if (!mPromptEngine) {
+        document.getElementById('mPromptHint').textContent = '提示词引擎加载中（公网较慢会自动重试）… 若长时间未就绪，可切回「直接用画板图」。'
+        loadMPromptEngine().then(function (engine) {
+          if (engine) { mRunPromptCraft(quiet); return }
+          document.getElementById('mPromptHint').textContent = '提示词引擎加载失败（公网网络波动）；请再点一次生成，或切回「直接用画板图」。'
+        })
+        return false
+      }
       mApplyDirectUI(false)
       var catSel = document.getElementById('mPromptCategory'); var genSel = document.getElementById('mPromptGenerator'); var modeSel = document.getElementById('mPromptMode')
       var draft = mPromptDraft(); var manual = Boolean(catSel && catSel.value !== 'auto')
       var drawing = mAnalyzeBoardDrawing(); if (drawing && drawing.empty) drawing = null
       if (!draft && !manual && !drawing) {
         document.getElementById('mPromptHint').textContent = '请先在画板上画几笔，或写下上面的灵感 / 手动选择品类，再点「生成优化提示词」。'
+        var emptyBadge = document.getElementById('mPromptBadge'); if (emptyBadge) emptyBadge.textContent = '自动识别 · 等待输入'
+        var emptyMode = document.getElementById('mPromptModeField'); if (emptyMode) emptyMode.hidden = true
         return false
       }
       var result = mPromptEngine.optimize({ text: draft, category: manual ? catSel.value : 'auto', generator: genSel ? genSel.value : 'jimeng', mode: modeSel ? modeSel.value : 'pattern', drawing: drawing })
@@ -813,7 +847,8 @@
     document.getElementById('mPromptGenerator').addEventListener('change', function () {
       if (mIsDirectGen()) { mRunDirectUI(); return }
       mApplyDirectUI(false)
-      if (mPromptDraft() || document.getElementById('mPromptCategory').value !== 'auto' || mAnalyzeBoardDrawing()) mRunPromptCraft(true)
+      var genChangeDrawing = mAnalyzeBoardDrawing()
+      if (mPromptDraft() || document.getElementById('mPromptCategory').value !== 'auto' || (genChangeDrawing && !genChangeDrawing.empty)) mRunPromptCraft(true)
       else { mUpdatePromptUI(null); var hint = document.getElementById('mPromptHint'); if (hint) hint.textContent = '先写下上面的灵感（哪怕只写「做一款手机壳」），再点「生成优化提示词」。本地生成，不调用外部模型；生成后可复制到任意生图工具。' }
     })
     document.getElementById('mPromptMode').addEventListener('change', function () { if (mPromptDraft()) mRunPromptCraft(true) })
@@ -828,6 +863,7 @@
       }
     })
     if (mIsDirectGen()) mRunDirectUI(); else mUpdatePromptUI(null)
+    setTimeout(function () { if (!mPromptEngine && !mPromptEngineLoading) loadMPromptEngine() }, 1200)
 
     loadAccessConfig()
 
@@ -843,22 +879,54 @@
       var nickname = document.getElementById('nickname').value.trim() || '手机创作者'
       if (mIsDirectGen() && !state.hasDrawing) { showError('已选择「直接用画板图」：请先在画板上画几笔再提交。'); return }
       if (!state.hasDrawing && !prompt) { showError('先画几笔，或者写一句你的想法，再提交吧。'); return }
+      // 1.61.7: stable id across retries so a lost tunnel response never creates a duplicate on the desktop.
+      if (!state.submitAttemptId) state.submitAttemptId = 'm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
       var button = document.getElementById('submitBtn')
       state.submitting = true; button.disabled = true; button.textContent = '正在同步到电脑画板…'
+      var payload = JSON.stringify({
+        nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png'), pin: pin,
+        drawing: (mAnalyzeBoardDrawing() || undefined), directUse: mIsDirectGen(), clientSubmitId: state.submitAttemptId,
+      })
+      var success = null; var lastError = null
       try {
-        var response = await fetch('/api/mobile/submit?token=' + encodeURIComponent(token), {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ nickname: nickname, prompt: prompt, sketch: board.toDataURL('image/png'), pin: pin, drawing: (mAnalyzeBoardDrawing() || undefined), directUse: mIsDirectGen() }),
-        })
-        var data = await response.json().catch(function () { return {} })
-        if (!response.ok || !data.ok) throw new Error(data.error || ('提交失败（HTTP ' + response.status + '）'))
+        for (var attempt = 1; attempt <= 3 && !success; attempt++) {
+          if (attempt > 1) {
+            button.textContent = '网络较慢，正在重试 ' + (attempt - 1) + '/2…'
+            await new Promise(function (resolve) { setTimeout(resolve, 1200 * (attempt - 1)) })
+          }
+          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+          var timeoutId = controller ? setTimeout(function () { controller.abort() }, 22000) : null
+          try {
+            var response = await fetch('/api/mobile/submit?token=' + encodeURIComponent(token), {
+              method: 'POST', headers: { 'content-type': 'application/json' }, body: payload,
+              signal: controller ? controller.signal : undefined,
+            })
+            if (timeoutId) clearTimeout(timeoutId)
+            var data = await response.json().catch(function () { return {} })
+            if (!response.ok || !data.ok) {
+              var httpError = new Error(data.error || ('提交失败（HTTP ' + response.status + '）'))
+              httpError.noRetry = response.status >= 400 && response.status < 500
+              throw httpError
+            }
+            success = data
+          } catch (error) {
+            if (timeoutId) clearTimeout(timeoutId)
+            lastError = error
+            if (error && error.noRetry) break
+          }
+        }
+        if (!success) throw lastError || new Error('网络不可用')
+        state.submitAttemptId = ''
         document.getElementById('editor').style.display = 'none'
         document.getElementById('success').classList.add('show')
-        document.getElementById('orderText').textContent = '第 ' + data.order + ' 位提交 · ' + formatTime(data.submittedAt || new Date().toISOString())
-        document.getElementById('successText').textContent = '你的画和想法已经到达电脑端。当前共收到 ' + data.total + ' 份手机创作；可以让下一位朋友继续扫同一个二维码。'
+        document.getElementById('orderText').textContent = '第 ' + success.order + ' 位提交 · ' + formatTime(success.submittedAt || new Date().toISOString())
+        document.getElementById('successText').textContent = '你的画和想法已经到达电脑端。当前共收到 ' + success.total + ' 份手机创作；可以让下一位朋友继续扫同一个二维码。'
         setFullscreen(false); clearDraftAfterSubmit()
       } catch (error) {
-        showError('提交失败：' + (error && error.message || '网络不可用') + '。请确认网络连接后再试。')
+        var reason = (error && error.message) || '网络不可用'
+        if (error && error.name === 'AbortError') reason = '请求超时（公网隧道较慢）'
+        var retryNote = error && error.noRetry ? '' : '网络或公网隧道可能短暂不稳定：请先看一下电脑端是否已收到；再点一次「提交」可安全重试——同一作品不会重复保存。'
+        showError('提交暂未确认成功：' + reason + '。' + retryNote)
       } finally {
         state.submitting = false; button.disabled = false; button.textContent = '画好了 · 提交到电脑画板'
       }
@@ -867,7 +935,7 @@
       setFullscreen(false); clearTimeout(draftTimer); draftTimer = null
       try { localStorage.removeItem(DRAFT_KEY) } catch (e) {}
       ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height)
-      state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.refLibrary = []; state.refTrash = []; state.submitted = false; state.draftRestored = true
+      state.hasDrawing = false; state.history = []; state.eraser = false; state.ref = null; state.refLibrary = []; state.refTrash = []; state.submitted = false; state.draftRestored = true; state.submitAttemptId = ''
       document.getElementById('prompt').value = ''
       mPromptResult = null; clearTimeout(mPromptTimer); mPromptTimer = null
       var mGen = document.getElementById('mPromptGenerator'); if (mGen) mGen.value = 'direct'

@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage } = require('ele
 const path = require('node:path')
 const fs = require('node:fs')
 const http = require('node:http')
+const zlib = require('node:zlib')
 const crypto = require('node:crypto')
 const { spawn, spawnSync } = require('node:child_process')
 const QRCode = require('qrcode')
@@ -278,7 +279,7 @@ async function startCloudflaredTunnel() {
 async function startLocalhostRunTunnel() {
   const ssh = findSsh()
   const knownHosts = path.join(userData, 'tunnel_known_hosts')
-  const child = spawn(ssh, ['-T', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=' + knownHosts, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=25', '-o', 'ServerAliveCountMax=3', '-o', 'ExitOnForwardFailure=yes', '-R', '80:127.0.0.1:' + MOBILE_PORT, 'nokey@localhost.run'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn(ssh, ['-C', '-T', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=' + knownHosts, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=25', '-o', 'ServerAliveCountMax=3', '-o', 'ExitOnForwardFailure=yes', '-R', '80:127.0.0.1:' + MOBILE_PORT, 'nokey@localhost.run'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
   publicTunnelProcess = child
   let output = ''
   let settled = false
@@ -399,7 +400,19 @@ function normalizeMobileSubmission(body) {
   if (!prompt && sketch.length < 800) return { error: '可以先画几笔，或者写一句创作灵感' }
   const drawing = normalizeMobileDrawing(body.drawing)
   const directUse = Boolean(body.directUse)
-  return { value: { nickname, prompt, sketch, ...(drawing ? { drawing } : {}), ...(directUse ? { directUse: true } : {}) } }
+  const clientSubmitId = String(body.clientSubmitId || '').trim().slice(0, 80)
+  return { value: { nickname, prompt, sketch, ...(drawing ? { drawing } : {}), ...(directUse ? { directUse: true } : {}), ...(clientSubmitId ? { clientSubmitId } : {}) } }
+}
+// 1.61.7: public mobile tunnels (localhost.run) are high-latency and sometimes drop large responses;
+// gzip shrinks the mobile page + scripts (~148 KB -> ~33 KB) so the phone can load them more reliably.
+function sendCompressedText(req, res, contentType, text, extraHeaders) {
+  const headers = { 'content-type': contentType, ...(extraHeaders || {}) }
+  let body = Buffer.isBuffer(text) ? text : Buffer.from(String(text))
+  if (body.length > 512 && String(req.headers['accept-encoding'] || '').includes('gzip')) {
+    try { body = zlib.gzipSync(body, { level: 6 }); headers['content-encoding'] = 'gzip'; headers.vary = 'Accept-Encoding' } catch (error) {}
+  }
+  headers['content-length'] = body.length
+  res.writeHead(200, headers); res.end(body)
 }
 function startMobileServer() {
   const server = http.createServer((req, res) => {
@@ -445,7 +458,7 @@ function startMobileServer() {
       try {
         const fileName = url.pathname === '/mobile/prompt-craft.js' ? 'prompt-craft.js' : 'brush-engine.js'
         const js = fs.readFileSync(path.join(__dirname, fileName))
-        res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' }); res.end(js)
+        sendCompressedText(req, res, 'application/javascript; charset=utf-8', js, { 'cache-control': 'no-store' })
       } catch (error) { res.writeHead(404); res.end() }
       return
     }
@@ -458,10 +471,21 @@ function startMobileServer() {
         const accessConfig = { mode: 'public', pinRequired: true, expiresAt: publicShare.expiresAt, ttlMinutes: Math.max(1, Math.ceil((publicShare.expiresAt - Date.now()) / 60000)) }
         const inject = '<script>window.__MAGIC_ACCESS__ = ' + JSON.stringify(accessConfig).replace(/</g, '\\u003c') + ';</script>\n  '
         if (html.includes('<script>')) html = html.replace('<script>', inject + '<script>')
-        res.writeHead(200, {
-          'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+        // 1.61.7: inline only the tiny brush engine so the first paint needs ONE request through the flaky free tunnel.
+        // prompt-craft.js (72 KB raw / 27 KB gzip) is lazy-loaded after the page is usable — direct-board mode doesn't need it.
+        try {
+          for (const [tag, file] of [
+            ['<script src="/mobile/brush-engine.js"></script>', 'brush-engine.js'],
+          ]) {
+            if (!html.includes(tag)) continue
+            const inline = fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/<\/script/gi, '<\\/script')
+            html = html.replace(tag, '<script>\n' + inline + '\n</script>')
+          }
+        } catch (error) { console.error('[canvas-mobile] inline scripts failed:', error.message) }
+        sendCompressedText(req, res, 'text/html; charset=utf-8', html, {
+          'cache-control': 'no-store',
           'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
-        }); res.end(html)
+        })
       } catch (error) { res.writeHead(500); res.end('mobile page missing') }
       return
     }
@@ -476,14 +500,24 @@ function startMobileServer() {
         try {
           const raw = JSON.parse(body || '{}')
           const ip = mobileClientIp(req)
+          if (!pinMatches(raw.pin)) {
+            res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '访问口令已失效或不正确，请重新打开画板并输入最新口令' })); return
+          }
+          // 1.61.7: retries of the same submission (lost tunnel response) are idempotent and do not consume the rate limit or create duplicates.
+          const clientSubmitId = String(raw.clientSubmitId || '').trim().slice(0, 80)
+          if (clientSubmitId) {
+            const existing = mobileSubmissions.find(item => item.clientSubmitId === clientSubmitId) || mobileTrash.find(item => item.clientSubmitId === clientSubmitId)
+            if (existing) {
+              res.writeHead(200, { 'content-type': 'application/json' })
+              res.end(JSON.stringify({ ok: true, duplicate: true, order: existing.order || 0, total: mobileSubmissions.length, submittedAt: existing.submittedAt, id: existing.id }))
+              return
+            }
+          }
           if (!mobileRateAllow('submit:' + ip, 8, 60 * 1000)) {
             res.writeHead(429, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '提交太频繁，请一分钟后再试' })); return
           }
           if (publicShare.submissions >= PUBLIC_MAX_SUBMISSIONS) {
             res.writeHead(429, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '本次公网分享收到的作品已达上限（' + PUBLIC_MAX_SUBMISSIONS + ' 份），请让主持人重新开启分享' })); return
-          }
-          if (!pinMatches(raw.pin)) {
-            res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: '访问口令已失效或不正确，请重新打开画板并输入最新口令' })); return
           }
           const parsed = normalizeMobileSubmission(raw)
           if (parsed.error) { res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: parsed.error })); return }

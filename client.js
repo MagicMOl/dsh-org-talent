@@ -9912,29 +9912,37 @@ const SEED = [
             }),
             h(Btn, { small: true, tone: 'primary', onClick: () => { setXhsQueryOverride(xhsQueryInput.trim()); setXhsReload(value => value + 1) } }, xhsSearch.loading ? '检索中…' : '检索小红书'),
             h('a', { className: 'ot-xhs-open', href: 'https://www.xiaohongshu.com/search_result?keyword=' + encodeURIComponent(xhsKeyword || '手作 定制'), target: '_blank', rel: 'noopener' }, '打开小红书搜索 ↗')),
-          xhsSearch.loading
-            ? h('div', { className: 'ot-direct-empty' }, h('p', null, '正在检索小红书适配创作者…'), h('span', null, '通过 DSH 搜索公开主页，请稍候。'))
-            : xhsSearch.error
-              ? h('div', { className: 'ot-direct-empty' }, h('p', null, xhsSearch.error), h('span', null, '可点「检索小红书」重试，或直接打开小红书搜索。'))
-              : xhsResults.length
-                ? h('div', { className: 'ot-xhs-list' }, xhsResults.map(item => h('article', { key: item.id, className: 'ot-xhs-card' + (xhsSelectedId === item.id ? ' selected' : '') },
-                    h('span', { className: 'ot-xhs-avatar' }, String(item.name || '小').trim().slice(0, 1)),
-                    h('div', { className: 'ot-xhs-main' },
-                      h('div', { className: 'ot-xhs-title' },
-                        h('b', null, item.name),
-                        h('span', { className: 'ot-direct-type' }, item.type),
-                        h('span', { className: 'ot-xhs-source' }, '小红书公开主页')),
-                      h('p', null, item.snippet || '公开主页暂无简介'),
-                      h('div', { className: 'ot-xhs-stats' },
-                        item.fansText ? h('span', null, '粉丝 ' + item.fansText) : null,
-                        item.likesText ? h('span', null, '获赞 ' + item.likesText) : null,
-                        h('span', null, '销量 / 评分 未公开'))),
-                    h('div', { className: 'ot-xhs-actions' },
-                      h('a', { className: 'ot-btn ot-btn-sm ot-xhs-profile', href: item.profileUrl, target: '_blank', rel: 'noopener' }, '小红书主页 ↗'),
-                      h(Btn, { small: true, tone: 'primary', onClick: () => { setXhsSelectedId(item.id); setNote('已选 ' + item.name + '，可打开小红书主页私信联系。') } }, xhsSelectedId === item.id ? '已选' : '选用')))))
-                : h('div', { className: 'ot-direct-empty' },
-                    h('p', null, arrivedDemand ? '没有检索到适配的小红书创作者' : '等待需求到达'),
-                    h('span', null, arrivedDemand ? '可换一个更具体的需求关键词，再点「检索小红书」。' : '有需求后会自动检索；也可以直接输入关键词。')),
+          h('div', { className: 'ot-xhs-scroll-row' },
+            h('button', {
+              type: 'button', id: 'xhsScrollDownBtn', className: 'ot-xhs-scroll-btn',
+              disabled: xhsSearch.loading || !xhsResults.length,
+              'aria-label': '下滑查看创作者',
+              onClick: () => { const target = document.getElementById('ot-direct-creator-results'); if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+            }, '下滑查看创作者 ', h('span', { className: 'ot-xhs-scroll-arrow', 'aria-hidden': 'true' }, '↓'), xhsResults.length ? '（' + xhsResults.length + ' 位）' : '')),
+          h('div', { id: 'ot-direct-creator-results', className: 'ot-xhs-results-anchor' },
+            xhsSearch.loading
+              ? h('div', { className: 'ot-direct-empty' }, h('p', null, '正在检索小红书适配创作者…'), h('span', null, '通过 DSH 搜索公开主页，请稍候。'))
+              : xhsSearch.error
+                ? h('div', { className: 'ot-direct-empty' }, h('p', null, xhsSearch.error), h('span', null, '可点「检索小红书」重试，或直接打开小红书搜索。'))
+                : xhsResults.length
+                  ? h('div', { className: 'ot-xhs-list' }, xhsResults.map(item => h('article', { key: item.id, className: 'ot-xhs-card' + (xhsSelectedId === item.id ? ' selected' : '') },
+                      h('span', { className: 'ot-xhs-avatar' }, String(item.name || '小').trim().slice(0, 1)),
+                      h('div', { className: 'ot-xhs-main' },
+                        h('div', { className: 'ot-xhs-title' },
+                          h('b', null, item.name),
+                          h('span', { className: 'ot-direct-type' }, item.type),
+                          h('span', { className: 'ot-xhs-source' }, '小红书公开主页')),
+                        h('p', null, item.snippet || '公开主页暂无简介'),
+                        h('div', { className: 'ot-xhs-stats' },
+                          item.fansText ? h('span', null, '粉丝 ' + item.fansText) : null,
+                          item.likesText ? h('span', null, '获赞 ' + item.likesText) : null,
+                          h('span', null, '销量 / 评分 未公开'))),
+                      h('div', { className: 'ot-xhs-actions' },
+                        h('a', { className: 'ot-btn ot-btn-sm ot-xhs-profile', href: item.profileUrl, target: '_blank', rel: 'noopener' }, '小红书主页 ↗'),
+                        h(Btn, { small: true, tone: 'primary', onClick: () => { setXhsSelectedId(item.id); setNote('已选 ' + item.name + '，可打开小红书主页私信联系。') } }, xhsSelectedId === item.id ? '已选' : '选用')))))
+                  : h('div', { className: 'ot-direct-empty' },
+                      h('p', null, arrivedDemand ? '没有检索到适配的小红书创作者' : '等待需求到达'),
+                      h('span', null, arrivedDemand ? '可换一个更具体的需求关键词，再点「检索小红书」。' : '有需求后会自动检索；也可以直接输入关键词。'))),
           h('p', { className: 'ot-direct-simple-note' }, xhsSearch.note || '结果来自小红书公开搜索；仅展示公开主页信息，销量 / 评分未公开时不伪造。')),
         h('section', { className: 'ot-direct-filter-card' },
           h('div', { className: 'ot-direct-filter-head' }, h('b', null, '2 · 筛选条件'), h('span', null, '按公开互动与创作者类型筛选，不编造销量 / 评分')),
@@ -12893,6 +12901,14 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-xhs-stats span{font-size:9px;border:1px solid var(--ot-line);background:var(--ot-card);border-radius:999px;padding:2px 6px;color:var(--ot-muted)}
 .ot-xhs-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}
 @media(max-width:650px){.ot-xhs-card{grid-template-columns:34px minmax(0,1fr)}.ot-xhs-avatar{width:34px;height:34px}.ot-xhs-actions{grid-column:2;justify-content:flex-start;flex-wrap:wrap}.ot-xhs-searchbar .ot-input{min-width:160px}}
+.ot-xhs-scroll-row{display:flex;justify-content:center;margin:0 0 12px}
+.ot-xhs-scroll-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 28%,var(--ot-line));border-radius:999px;background:var(--ot-card-2);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:10.5px;font-weight:600;line-height:29px;padding:0 14px;cursor:pointer;transition:background .15s,border-color .15s}
+.ot-xhs-scroll-btn:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--ot-card-2));border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 48%,var(--ot-line))}
+.ot-xhs-scroll-btn:disabled{opacity:.45;cursor:not-allowed}
+.ot-xhs-scroll-arrow{display:inline-block;font-size:13px;line-height:1;animation:ot-xhs-bob 1.4s ease-in-out infinite}
+@keyframes ot-xhs-bob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.ot-xhs-scroll-arrow{animation:none}}
+.ot-xhs-results-anchor{scroll-margin-top:16px}
 
 /* project delivery checklist -> creator recommendation -> handoff */
 .ot-deliver-flow{margin-top:12px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,var(--ot-line));border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 3%,var(--ot-card));padding:12px;display:flex;flex-direction:column;gap:9px}

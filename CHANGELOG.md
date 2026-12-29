@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.62.0 — 2026-12-29
+
+### 需求直达增加下滑键：一键查看创作者列表
+- 在需求摘要 / 检索栏下方新增居中的「下滑查看创作者 ↓（N 位）」按钮；点击平滑滚动到创作者结果区 `#ot-direct-creator-results`（`scrollIntoView({behavior:'smooth', block:'start'})`）。
+- 结果区增加滚动锚点与 `scroll-margin-top:16px`；加载中或无结果时按钮禁用，避免空滚动。
+- 下滑箭头带轻微上下浮动动效，支持 `prefers-reduced-motion` 关闭动效；移动端保持居中并自适应宽度。
+- 验证：client.js 语法通过；npm run daily:check 120 项通过。
+
 ## 1.61.9 — 2026-12-29
 
 ### 需求直达：移除创作者入驻与网页展示，改为小红书公开主页直搜

@@ -4965,6 +4965,8 @@ const SEED = [
       const [xhsReload, setXhsReload] = useState(0)
       const [xhsSearch, setXhsSearch] = useState({ loading: false, error: '', candidates: [], query: '', searchedAt: '', note: '' })
       const [xhsSelectedId, setXhsSelectedId] = useState('')
+      const xhsHoldRef = useRef({ timer: null, interval: null })
+      useEffect(() => () => { const hold = xhsHoldRef.current; if (hold && hold.timer) clearTimeout(hold.timer); if (hold && hold.interval) clearInterval(hold.interval) }, [])
       const [creatorJoinOpen, setCreatorJoinOpen] = useState(false)
       const [creatorJoinForm, setCreatorJoinForm] = useState({ name: '', avatar: '', direction: '', shopUrl: '', email: '', quote: '', sampleAdvice: '' })
       const [creatorJoinError, setCreatorJoinError] = useState('')
@@ -9836,7 +9838,7 @@ const SEED = [
         return pick(b, 'fans') - pick(a, 'fans')
       })
       // 右侧下滑键：直接滚动真正的 overflow 容器（没有时退回文档滚动），不再用 scrollIntoView 带动整个 DSH 页面。
-      const scrollCreatorList = direction => {
+      const getCreatorScroller = () => {
         const anchor = document.getElementById('ot-direct-creator-results')
         let scroller = null
         let node = anchor ? anchor.parentElement : null
@@ -9848,18 +9850,45 @@ const SEED = [
         }
         const documentScroller = document.scrollingElement || document.documentElement
         if (!scroller && documentScroller && documentScroller.scrollHeight > documentScroller.clientHeight + 6) scroller = documentScroller
-        const viewHeight = scroller ? scroller.clientHeight : window.innerHeight
+        return { anchor, scroller: scroller || documentScroller || null, documentScroller }
+      }
+      // 右侧下滑键：单击滚动约 72% 视口；按住 320ms 后每 16ms 连续滚动，松手即停（先找真正的 overflow 容器，不带动整个 DSH 页面）。
+      const scrollCreatorList = direction => {
+        const { anchor, scroller, documentScroller } = getCreatorScroller()
+        if (!scroller) { if (anchor && direction > 0) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+        const viewHeight = scroller.clientHeight || window.innerHeight
         const step = Math.max(240, Math.round(viewHeight * 0.72))
         let delta = direction * step
         if (direction > 0 && anchor) {
-          const viewTop = scroller && scroller !== documentScroller ? scroller.getBoundingClientRect().top : 0
+          const viewTop = scroller !== documentScroller ? scroller.getBoundingClientRect().top : 0
           const anchorTop = anchor.getBoundingClientRect().top - viewTop
           if (anchorTop > 72) delta = Math.min(Math.max(anchorTop - 16, 120), Math.round(step * 1.5))
         }
-        if (scroller && typeof scroller.scrollBy === 'function') scroller.scrollBy({ top: delta, behavior: 'smooth' })
-        else if (anchor && direction > 0) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        else window.scrollBy({ top: delta, behavior: 'smooth' })
+        scroller.scrollBy({ top: delta, behavior: 'smooth' })
       }
+      const scrollCreatorBy = amount => {
+        const { scroller } = getCreatorScroller()
+        if (scroller && typeof scroller.scrollBy === 'function') scroller.scrollBy({ top: amount, behavior: 'auto' })
+      }
+      const stopCreatorScrollHold = () => {
+        const hold = xhsHoldRef.current
+        if (!hold) return
+        if (hold.timer) { clearTimeout(hold.timer); hold.timer = null }
+        if (hold.interval) { clearInterval(hold.interval); hold.interval = null }
+      }
+      const beginCreatorScrollHold = direction => {
+        stopCreatorScrollHold()
+        scrollCreatorList(direction)
+        const hold = xhsHoldRef.current
+        hold.timer = setTimeout(() => { hold.interval = setInterval(() => scrollCreatorBy(direction * 12), 16) }, 320)
+      }
+      const creatorHoldProps = direction => ({
+        onPointerDown: event => { if (event.button != null && event.button !== 0) return; event.preventDefault(); beginCreatorScrollHold(direction) },
+        onPointerUp: stopCreatorScrollHold,
+        onPointerLeave: stopCreatorScrollHold,
+        onPointerCancel: stopCreatorScrollHold,
+        onClick: event => { if (event.detail === 0) scrollCreatorList(direction) },
+      })
       const creatorJoinModal = creatorJoinOpen ? h('div', {
         className: 'ot-modal-scrim',
         onClick: () => setCreatorJoinOpen(false),
@@ -9917,9 +9946,24 @@ const SEED = [
             h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION · 小红书直搜'),
             h('h2', { className: 'ot-page-title' }, '需求直达'),
             h('p', { className: 'ot-page-sub' }, '需求到达后直接检索小红书公开主页，找到可承接的手作创作者与店铺经营者。'))),
+        h('section', { className: 'ot-direct-filter-card' },
+          h('div', { className: 'ot-direct-filter-head' }, h('b', null, '筛选条件'), h('span', null, '按公开互动与创作者类型筛选，不编造销量 / 评分')),
+          h('div', { className: 'ot-direct-filter-row' },
+            h('div', { className: 'ot-direct-filter-group' },
+              h('span', { className: 'ot-direct-filter-label' }, '排序'),
+              [['fans', '粉丝最多'], ['likes', '获赞最多'], ['sales', '销量最高'], ['rating', '评价最好']].map(([value, label]) => h('button', {
+                key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorSort === value ? ' active' : ''), 'aria-pressed': directCreatorSort === value,
+                onClick: () => setDirectCreatorSort(value),
+              }, label))),
+            h('div', { className: 'ot-direct-filter-group' },
+              h('span', { className: 'ot-direct-filter-label' }, '类型'),
+              [['all', '全部'], ['手工创作者', '手工创作者'], ['店铺经营者', '店铺经营者']].map(([value, label]) => h('button', {
+                key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorType === value ? ' active' : ''), 'aria-pressed': directCreatorType === value,
+                onClick: () => setDirectCreatorType(value),
+              }, label))))),
         h('section', { className: 'ot-direct-results-card' },
           h('div', { className: 'ot-direct-results-head' },
-            h('div', null, h('b', null, '1 · 可承接需求'), h('span', null, arrivedDemand ? '当前需求：' + arrivedDemand.title + ' · ' + arrivedDemand.category : '等待需求到达')),
+            h('div', null, h('b', null, '可承接需求'), h('span', null, arrivedDemand ? '当前需求：' + arrivedDemand.title + ' · ' + arrivedDemand.category : '等待需求到达')),
             h('span', { className: 'ot-direct-count' }, xhsSearch.loading ? '检索中…' : xhsResults.length + ' 位小红书创作者')),
           arrivedDemand
             ? h('div', { className: 'ot-direct-demand-brief' },
@@ -9962,26 +10006,12 @@ const SEED = [
                       h('p', null, arrivedDemand ? '没有检索到适配的小红书创作者' : '等待需求到达'),
                       h('span', null, arrivedDemand ? '可换一个更具体的需求关键词，再点「检索小红书」。' : '有需求后会自动检索；也可以直接输入关键词。'))),
           h('p', { className: 'ot-direct-simple-note' }, xhsSearch.note || '结果来自小红书公开搜索；仅展示公开主页信息，销量 / 评分未公开时不伪造。')),
-        h('section', { className: 'ot-direct-filter-card' },
-          h('div', { className: 'ot-direct-filter-head' }, h('b', null, '2 · 筛选条件'), h('span', null, '按公开互动与创作者类型筛选，不编造销量 / 评分')),
-          h('div', { className: 'ot-direct-filter-row' },
-            h('div', { className: 'ot-direct-filter-group' },
-              h('span', { className: 'ot-direct-filter-label' }, '排序'),
-              [['fans', '粉丝最多'], ['likes', '获赞最多'], ['sales', '销量最高'], ['rating', '评价最好']].map(([value, label]) => h('button', {
-                key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorSort === value ? ' active' : ''), 'aria-pressed': directCreatorSort === value,
-                onClick: () => setDirectCreatorSort(value),
-              }, label))),
-            h('div', { className: 'ot-direct-filter-group' },
-              h('span', { className: 'ot-direct-filter-label' }, '类型'),
-              [['all', '全部'], ['手工创作者', '手工创作者'], ['店铺经营者', '店铺经营者']].map(([value, label]) => h('button', {
-                key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorType === value ? ' active' : ''), 'aria-pressed': directCreatorType === value,
-                onClick: () => setDirectCreatorType(value),
-              }, label))))),
-                h('p', { className: 'ot-direct-simple-note' }, '小红书公开搜索不返回销量与评价分，因此销量最高 / 评价最好暂无可排序数据；默认按粉丝 / 获赞等公开互动排序，避免伪造排名。'),
+        h('p', { className: 'ot-direct-simple-note' }, '小红书公开搜索不返回销量与评价分，因此销量最高 / 评价最好暂无可排序数据；默认按粉丝 / 获赞等公开互动排序，避免伪造排名。'),
         xhsResults.length
           ? h('div', { className: 'ot-xhs-side-scroll', role: 'group', 'aria-label': '创作者列表滚动' },
-              h('button', { type: 'button', className: 'ot-xhs-side-btn up', 'aria-label': '向上滚动', title: '向上滚动', onClick: () => scrollCreatorList(-1) }, '↑'),
-              h('button', { type: 'button', id: 'xhsScrollDownBtn', className: 'ot-xhs-side-btn down', 'aria-label': '下滑查看创作者', title: '下滑查看创作者', onClick: () => scrollCreatorList(1) }, h('span', { className: 'ot-xhs-side-arrow', 'aria-hidden': 'true' }, '↓'), h('small', null, '下滑')))
+              h('span', { className: 'ot-xhs-side-total', title: '当前候选创作者数量' }, xhsResults.length),
+              h('button', { type: 'button', className: 'ot-xhs-side-btn up', 'aria-label': '向上滚动', title: '向上滚动（可按住）', ...creatorHoldProps(-1) }, '↑'),
+              h('button', { type: 'button', id: 'xhsScrollDownBtn', className: 'ot-xhs-side-btn down', 'aria-label': '下滑查看创作者', title: '单击下滑一屏，按住连续下滑', ...creatorHoldProps(1) }, h('span', { className: 'ot-xhs-side-arrow', 'aria-hidden': 'true' }, '↓'), h('small', null, '下滑'), h('em', null, '按住')))
           : null)
       const toggleProjectChecklist = (projectId, itemId) => {
         setData(previous => ({
@@ -12910,8 +12940,8 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-xhs-searchbar .ot-btn{height:32px;white-space:nowrap}
 .ot-xhs-open{font-size:10px;color:var(--ot-muted);text-decoration:none;white-space:nowrap}
 .ot-xhs-open:hover{color:var(--dsw-alias-label-primary)}
-.ot-xhs-list{display:flex;flex-direction:column;gap:8px}
-.ot-xhs-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:11px;align-items:start;border:1px solid var(--ot-line);border-radius:12px;padding:11px 12px;background:var(--ot-card-2)}
+.ot-xhs-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.ot-xhs-card{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--ot-line);border-radius:12px;padding:10px 11px;background:var(--ot-card-2);transition:border-color .15s,background .15s}
 .ot-xhs-card.selected{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 48%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--ot-card-2))}
 .ot-xhs-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,var(--ot-card));color:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,var(--dsw-alias-label-primary));font-weight:700;font-size:14px}
 .ot-xhs-main{min-width:0}
@@ -12921,18 +12951,22 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-xhs-main p{font-size:10.5px;line-height:1.55;color:var(--ot-muted);margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ot-xhs-stats{display:flex;gap:5px;flex-wrap:wrap}
 .ot-xhs-stats span{font-size:9px;border:1px solid var(--ot-line);background:var(--ot-card);border-radius:999px;padding:2px 6px;color:var(--ot-muted)}
-.ot-xhs-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.ot-xhs-actions{grid-column:2;display:flex;gap:6px;align-items:center;flex-wrap:wrap;white-space:nowrap;margin-top:2px}
+@media(max-width:920px){.ot-xhs-list{grid-template-columns:1fr}}
 @media(max-width:650px){.ot-xhs-card{grid-template-columns:34px minmax(0,1fr)}.ot-xhs-avatar{width:34px;height:34px}.ot-xhs-actions{grid-column:2;justify-content:flex-start;flex-wrap:wrap}.ot-xhs-searchbar .ot-input{min-width:160px}}
 .ot-xhs-results-anchor{scroll-margin-top:16px}
-.ot-xhs-side-scroll{position:fixed;right:20px;top:50%;transform:translateY(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;padding:5px;border:1px solid var(--ot-line);border-radius:999px;background:color-mix(in srgb,var(--ot-card) 94%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.16);backdrop-filter:blur(8px)}
-.ot-xhs-side-btn{appearance:none;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted);cursor:pointer;border-radius:999px;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0;transition:transform .15s,background .15s}
+.ot-xhs-side-scroll{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:7px;padding:6px;border:1px solid var(--ot-line);border-radius:999px;background:color-mix(in srgb,var(--ot-card) 95%,transparent);box-shadow:0 10px 28px rgba(0,0,0,.2);backdrop-filter:blur(8px)}
+.ot-xhs-side-btn{appearance:none;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted);cursor:pointer;border-radius:999px;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0;transition:transform .15s,background .15s;touch-action:none;user-select:none}
 .ot-xhs-side-btn:hover{transform:translateY(-1px)}
-.ot-xhs-side-btn.up{width:30px;height:30px;font-size:14px;line-height:1}
-.ot-xhs-side-btn.down{width:38px;height:48px;flex-direction:column;gap:1px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-color:var(--dsw-alias-label-primary);font-size:17px;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.ot-xhs-side-btn.down small{font-size:8px;font-weight:600;line-height:1}
+.ot-xhs-side-btn:active{transform:scale(.95)}
+.ot-xhs-side-total{display:flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--ot-card-2);border:1px solid var(--ot-line);color:var(--ot-muted);font-size:9.5px;font-weight:700;line-height:1}
+.ot-xhs-side-btn.up{width:32px;height:32px;font-size:15px;line-height:1}
+.ot-xhs-side-btn.down{width:44px;height:66px;flex-direction:column;gap:0;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-color:var(--dsw-alias-label-primary);font-size:18px;line-height:1;box-shadow:0 5px 14px rgba(0,0,0,.24)}
+.ot-xhs-side-btn.down small{font-size:9px;font-weight:600;line-height:1.2}
+.ot-xhs-side-btn.down em{font-style:normal;font-size:7px;line-height:1.2;opacity:.65;margin-top:2px}
 .ot-xhs-side-arrow{display:inline-block;line-height:1;animation:ot-xhs-side-bob 1.4s ease-in-out infinite}
 @keyframes ot-xhs-side-bob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(2px)}}
-@media(max-width:820px){.ot-xhs-side-scroll{right:8px}}
+@media(max-width:820px){.ot-xhs-side-scroll{right:7px}}
 @media(prefers-reduced-motion:reduce){.ot-xhs-side-btn{transition:none}.ot-xhs-side-arrow{animation:none}}
 
 /* project delivery checklist -> creator recommendation -> handoff */

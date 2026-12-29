@@ -243,34 +243,30 @@
     const el = $('requirementInference'); if (!el) return
     if (!state.hasDrawing || !requirementText()) { el.hidden = true; el.textContent = ''; return }
     const analysis = currentDrawingAnalysis()
+    const description = analysis && !analysis.empty ? String(analysis.description || '') : ''
+    const subject = (description.match(/主体位于[^；]+/) || [''])[0]
+    const whitespace = (description.match(/留白[：:][^；]+/) || [''])[0]
+    const colors = (description.match(/主要用色[：:][^；]+/) || [''])[0]
+    const parts = [subject, colors, whitespace].filter(Boolean)
     el.hidden = false
-    el.textContent = analysis && !analysis.empty ? '边画边推演：' + (analysis.description || '已识别当前画面') + ' · 继续补充细节，最终以你的画面为准。' : '边画边推演：先画几笔，我会结合当前需求辅助理解。'
+    el.textContent = '边画边推演：' + (parts.length ? parts.join(' · ') : description ? description.slice(0, 90) + '…' : '先画几笔，我会结合当前需求辅助理解') + ' · 继续补充细节，最终以你的画面为准。'
   }
   function paintRequirementEntry() {
-    const entry = $('requirementEntry'); const input = $('requirementInput')
+    const entry = $('requirementEntry'); const input = $('requirementInput'); const card = $('drawCard')
     if (!entry || !input) return
     input.value = state.requirementOriginal || state.prompt || ''
     entry.hidden = !state.requirementGateOpen
+    if (card) {
+      card.classList.toggle('requirement-pending', Boolean(state.requirementGateOpen))
+      card.classList.toggle('requirement-confirmed', !state.requirementGateOpen && Boolean(requirementText()))
+    }
   }
   function openRequirementGate() {
-    const original = window.prompt('先说一句：你想画什么，或者想把它做成什么？', state.requirementOriginal || state.prompt || '')
-    if (original === null) return false
-    const text = String(original).trim()
-    state.requirementOriginal = text
-    if (!text) { state.requirementOptimized = ''; state.requirementMode = ''; syncPrompt(''); paintRequirementContext(); state.requirementGateOpen = false; paintRequirementEntry(); setNotice('已跳过需求输入，可以直接使用原画板。'); render(); return true }
-    const useOptimized = window.confirm('是否先优化这句话？\n\n确定：使用提示词优化版本\n取消：直接使用你的原话')
-    state.requirementMode = useOptimized ? 'optimized' : 'original'
-    if (useOptimized) {
-      const engine = promptEngine()
-      try {
-        const result = engine && engine.optimize ? engine.optimize({ text, category: 'auto', generator: state.promptGenerator === 'direct' ? 'jimeng' : state.promptGenerator, mode: state.promptMode }) : null
-        state.requirementOptimized = result && result.copyText ? result.copyText : text
-      } catch (error) { state.requirementOptimized = text; state.requirementMode = 'original' }
-    } else state.requirementOptimized = ''
-    const chosen = requirementText()
-    syncPrompt(chosen); paintRequirementContext(); state.requirementGateOpen = false
-    paintRequirementEntry(); updateRequirementInference(); setNotice(state.requirementMode === 'optimized' ? '已使用优化后的需求进入原画板；画板主体保持不变。' : '已使用你的原话进入原画板；画板主体保持不变。')
-    render(); scheduleDraftSave(); return true
+    state.requirementGateOpen = true
+    paintRequirementEntry(); paintRequirementContext(); updateRequirementInference(); render()
+    const input = $('requirementInput')
+    if (input) { if (state.requirementOriginal) input.value = state.requirementOriginal; try { input.focus() } catch (error) {} }
+    return true
   }
   function setNotice(text) { state.notice = text; $('notice').textContent = text }
 
@@ -1422,10 +1418,11 @@ function render() {
     setNotice('已撤销上一笔'); render()
   })
   $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; setNotice('画板已清空'); invalidateCasePreview(); scheduleDraftSave(); render() })
-  $('editRequirementBtn').addEventListener('click', () => { state.requirementGateOpen = true; openRequirementGate() })
+  $('editRequirementBtn').addEventListener('click', () => { openRequirementGate() })
   $('optimizeRequirementBtn').addEventListener('click', () => { const input = $('requirementInput'); state.requirementOriginal = input ? input.value.trim() : ''; if (!state.requirementOriginal) { setNotice('先输入一句需求，或者点击「先跳过」。'); render(); return } const engine = promptEngine(); let optimized = state.requirementOriginal; try { const result = engine && engine.optimize ? engine.optimize({ text: state.requirementOriginal, category: 'auto', generator: state.promptGenerator === 'direct' ? 'jimeng' : state.promptGenerator, mode: state.promptMode }) : null; if (result && result.copyText) optimized = result.copyText } catch (error) {} state.requirementOptimized = optimized; state.requirementMode = 'optimized'; syncPrompt(optimized); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); setNotice('已使用优化后的需求进入原画板；画板主体保持不变。'); render(); scheduleDraftSave() })
-  $('useOriginalRequirementBtn').addEventListener('click', () => { const input = $('requirementInput'); state.requirementOriginal = input ? input.value.trim() : ''; state.requirementOptimized = ''; state.requirementMode = state.requirementOriginal ? 'original' : ''; syncPrompt(state.requirementOriginal); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); setNotice(state.requirementOriginal ? '已使用你的原话进入原画板；画板主体保持不变。' : '已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
-  $('skipRequirementBtn').addEventListener('click', () => { state.requirementOriginal = ''; state.requirementOptimized = ''; state.requirementMode = ''; syncPrompt(''); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); setNotice('已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
+  $('useOriginalRequirementBtn').addEventListener('click', () => { const input = $('requirementInput'); state.requirementOriginal = input ? input.value.trim() : ''; state.requirementOptimized = ''; state.requirementMode = state.requirementOriginal ? 'original' : ''; syncPrompt(state.requirementOriginal); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); setNotice(state.requirementOriginal ? '已使用你的原话进入原画板；画板主体保持不变。' : '已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
+  $('skipRequirementBtn').addEventListener('click', () => { state.requirementOriginal = ''; state.requirementOptimized = ''; state.requirementMode = ''; syncPrompt(''); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); setNotice('已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
+  document.querySelectorAll('.req-example').forEach(button => { button.addEventListener('click', () => { const input = $('requirementInput'); if (input) { input.value = button.dataset.text || ''; input.focus() } }) })
   $('zoomIn').addEventListener('click', () => { state.zoom = Math.min(2, Math.round((state.zoom + 0.25) * 100) / 100); render() })
   $('zoomOut').addEventListener('click', () => { state.zoom = Math.max(0.5, Math.round((state.zoom - 0.25) * 100) / 100); render() })
   $('zoomReset').addEventListener('click', () => { state.zoom = 1; render() })

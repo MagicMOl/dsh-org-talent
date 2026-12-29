@@ -40,10 +40,16 @@
               </div>
             </div>
             <div class="requirement-entry" id="requirementEntry">
-              <div class="requirement-entry-title"><b>进入画板前，先说一句</b><span>可跳过，后面也能修改</span></div>
-              <textarea class="textarea requirement-input" id="requirementInput" rows="2" placeholder="你想画什么，或者想把它做成什么？例如：一朵适合做冰箱贴的向日葵"></textarea>
-              <div class="requirement-entry-actions"><button class="btn primary" id="optimizeRequirementBtn" type="button">优化后进入画板</button><button class="btn" id="useOriginalRequirementBtn" type="button">用原话进入画板</button><button class="link-btn" id="skipRequirementBtn" type="button">先跳过</button></div>
-              <p class="requirement-entry-hint" id="requirementEntryHint">需求只作为辅助上下文，不会改动画板主体。</p>
+              <div class="requirement-step">第一步 · 确认需求</div>
+              <div class="requirement-entry-title"><b>你想做什么？先写一句，再进入画板。</b><span>确认后才显示原画板</span></div>
+              <textarea class="textarea requirement-input" id="requirementInput" rows="3" placeholder="例如：一朵适合做冰箱贴的向日葵 / 紫色猫咪手机壳 / 春节主题明信片"></textarea>
+              <div class="requirement-examples">
+                <button type="button" class="req-example" data-text="一朵适合做冰箱贴的向日葵">向日葵冰箱贴</button>
+                <button type="button" class="req-example" data-text="一个紫色猫咪手机壳">紫色猫咪手机壳</button>
+                <button type="button" class="req-example" data-text="一套春节主题的手写明信片">春节手写明信片</button>
+              </div>
+              <div class="requirement-entry-actions"><button class="btn primary" id="optimizeRequirementBtn" type="button">优化后进入画板</button><button class="btn" id="useOriginalRequirementBtn" type="button">用原话进入画板</button><button class="link-btn" id="skipRequirementBtn" type="button">先跳过，直接画</button></div>
+              <p class="requirement-entry-hint" id="requirementEntryHint">原画板与画笔保持不变；需求只作为上下文辅助，可以随时点「修改」。</p>
             </div>
             <div class="paint-tools">
               <div class="paint-row">

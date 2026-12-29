@@ -316,3 +316,21 @@ body.canvas-focus .paint-tools{flex:none}
 .requirement-context{margin:10px 0 0;border:1px solid #c7d5e8;border-radius:10px;background:#eef4fb;padding:9px 11px;color:#2d5e9c}.requirement-context-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}.requirement-context-text{font-size:12px;line-height:1.55;margin-top:3px;color:#1d3554;white-space:pre-wrap;max-height:72px;overflow:auto}.requirement-context .source{display:block;margin-top:4px;font-size:9px;color:#6681a3}
 .requirement-entry{margin:10px 0 12px;border:1px solid #e0d6c6;border-radius:12px;background:#fffaf1;padding:11px 12px}.requirement-entry-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.requirement-entry-title b{font-size:12px}.requirement-entry-title span{font-size:9px;color:#958b7d}.requirement-input{min-height:58px;margin:7px 0}.requirement-entry-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.requirement-entry-actions .btn{font-size:11px;padding:7px 10px}.requirement-entry-hint{font-size:9px;color:#958b7d;margin:6px 0 0}
 .requirement-inference{margin-top:6px;padding-top:6px;border-top:1px solid #c7d5e8;font-size:10px;line-height:1.5;color:#37618e}
+#drawCard.requirement-pending{padding:30px 32px 28px;min-height:430px;display:flex;flex-direction:column;justify-content:center}
+#drawCard.requirement-pending > :not(#requirementEntry){display:none!important}
+#drawCard.requirement-pending #requirementEntry{margin:0;padding:0;border:0;background:transparent}
+.requirement-step{font-size:10px;letter-spacing:.18em;color:#a07d4f;text-transform:uppercase;margin-bottom:8px}
+#drawCard.requirement-pending .requirement-entry-title{display:block}
+#drawCard.requirement-pending .requirement-entry-title b{display:block;font-size:24px;line-height:1.35;font-family:"Songti SC","Noto Serif SC",serif}
+#drawCard.requirement-pending .requirement-entry-title span{display:block;font-size:11px;color:#8c8273;margin-top:6px}
+#drawCard.requirement-pending .requirement-input{min-height:112px;font-size:15px;line-height:1.75;margin:14px 0 10px;padding:12px 14px;border-color:#d9cdb8;background:#fffdf8}
+.requirement-examples{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px}
+.req-example{appearance:none;border:1px solid #e0d5c4;background:#fffdf8;color:#766b5c;font-family:inherit;font-size:11px;line-height:28px;padding:0 12px;border-radius:999px;cursor:pointer}
+.req-example:hover{border-color:#b99b6b;color:#4d3f2c;background:#fff}
+#drawCard.requirement-pending .requirement-entry-actions{gap:9px}
+#drawCard.requirement-pending .requirement-entry-actions .btn{font-size:13px;padding:10px 16px}
+#drawCard.requirement-pending .requirement-entry-hint{font-size:11px;margin-top:13px}
+#drawCard.requirement-confirmed > #prompt1,
+#drawCard.requirement-confirmed > .voice-row{display:none!important}
+#drawCard.requirement-confirmed .requirement-context{margin-top:12px}
+.requirement-context-text{max-height:52px}

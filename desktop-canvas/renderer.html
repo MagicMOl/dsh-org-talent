@@ -39,6 +39,12 @@
                 <button class="mini-btn" id="clearBtn" type="button">清空</button>
               </div>
             </div>
+            <div class="requirement-entry" id="requirementEntry">
+              <div class="requirement-entry-title"><b>进入画板前，先说一句</b><span>可跳过，后面也能修改</span></div>
+              <textarea class="textarea requirement-input" id="requirementInput" rows="2" placeholder="你想画什么，或者想把它做成什么？例如：一朵适合做冰箱贴的向日葵"></textarea>
+              <div class="requirement-entry-actions"><button class="btn primary" id="optimizeRequirementBtn" type="button">优化后进入画板</button><button class="btn" id="useOriginalRequirementBtn" type="button">用原话进入画板</button><button class="link-btn" id="skipRequirementBtn" type="button">先跳过</button></div>
+              <p class="requirement-entry-hint" id="requirementEntryHint">需求只作为辅助上下文，不会改动画板主体。</p>
+            </div>
             <div class="paint-tools">
               <div class="paint-row">
                 <span class="tool-label">颜色</span>
@@ -86,6 +92,12 @@
             </div>
             <div class="viewport" id="viewport"><div class="stage" id="stage"><div class="board-stack"><canvas id="board" width="900" height="560" aria-label="创作画板"></canvas><img id="refOverlay" class="ref-overlay" alt="参考图（仅描摹辅助）" hidden draggable="false"></div></div></div>
             <p class="hint">画板笔迹只作为你自己的「概念作品」底稿；不会读取、下载或拼贴「需求直达」里任何创作者的产品图片。</p>
+            <div class="requirement-context" id="requirementContext" hidden>
+              <div class="requirement-context-head"><b>当前需求上下文</b><button class="link-btn" id="editRequirementBtn" type="button">修改</button></div>
+              <div class="requirement-context-text" id="requirementContextText"></div>
+              <span class="source" id="requirementContextMode"></span>
+              <div class="requirement-inference" id="requirementInference" hidden></div>
+            </div>
             <div class="voice-row">
               <button class="mini-btn" id="voiceBtn">语音指令</button>
               <span class="voice-text" id="voiceText">点击语音说出指令，或直接输入文字；独立桌面版也支持在输入框按 Win+H 系统听写。</span>

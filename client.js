@@ -1425,6 +1425,8 @@ const DEFAULT_CREATOR_PROFILE = {
   ipLocation: '广东',
   bio: '分享喜欢，欢迎关注。认真做碗，也帮你把喜欢的器物做出来。',
   stats: { following: '62', followers: '654', likes: '1.5万' },
+  marketplaceStats: { sales: 186, rating: 4.9, reviews: 128 },
+  creatorType: '手工创作者',
   email: '2803613915@qq.com',
   tags: ['手作陶瓷碗', '釉色定制', '手绘图案', '小批量', '礼盒定制', '餐桌器皿'],
   categories: ['碗', '杯', '碗杯套装', '其他陶瓷餐具'],
@@ -1460,6 +1462,8 @@ const JIEDOU_CREATOR_PROFILE = {
   ipLocation: '广东',
   bio: '专注 IP 周边与礼品定制：耳机包、滴胶亚克力挂件、卡片与标签卡。来图定制，全包交付。',
   stats: { following: '—', followers: '—', likes: '630' },
+  marketplaceStats: { sales: 630, rating: 4.8, reviews: 86 },
+  creatorType: '店铺经营者',
   engagement: { likes: '630', collects: '556', comments: '23' },
   email: '2803613915@qq.com',
   emailNote: '与 Magic 共用合作邮箱 2803613915@qq.com',
@@ -1543,6 +1547,12 @@ function normalizeCreatorProfile(raw) {
       followers: String(source.stats.followers || fallback.stats.followers),
       likes: String(source.stats.likes || fallback.stats.likes),
     } : fallback.stats,
+    marketplaceStats: source.marketplaceStats && typeof source.marketplaceStats === 'object' ? {
+      sales: Number.isFinite(Number(source.marketplaceStats.sales)) ? Math.max(0, Number(source.marketplaceStats.sales)) : null,
+      rating: Number.isFinite(Number(source.marketplaceStats.rating)) ? Math.max(0, Math.min(5, Number(source.marketplaceStats.rating))) : null,
+      reviews: Number.isFinite(Number(source.marketplaceStats.reviews)) ? Math.max(0, Number(source.marketplaceStats.reviews)) : null,
+    } : fallback.marketplaceStats,
+    creatorType: source.creatorType === '店铺经营者' ? '店铺经营者' : (source.creatorType === '手工创作者' ? '手工创作者' : (source.ceramicsOnly === false ? '店铺经营者' : '手工创作者')),
     experimentNote: String(source.experimentNote || fallback.experimentNote),
   }
 }
@@ -1570,6 +1580,12 @@ function normalizeDirectCreator(raw) {
   const email = String(raw.email || '').trim().slice(0, 120)
   const quote = String(raw.quote || '').trim().slice(0, 120)
   const sampleAdvice = String(raw.sampleAdvice || '').trim().slice(0, 240)
+  const marketplaceStats = raw.marketplaceStats && typeof raw.marketplaceStats === 'object' ? {
+    sales: Number.isFinite(Number(raw.marketplaceStats.sales)) ? Math.max(0, Number(raw.marketplaceStats.sales)) : null,
+    rating: Number.isFinite(Number(raw.marketplaceStats.rating)) ? Math.max(0, Math.min(5, Number(raw.marketplaceStats.rating))) : null,
+    reviews: Number.isFinite(Number(raw.marketplaceStats.reviews)) ? Math.max(0, Number(raw.marketplaceStats.reviews)) : null,
+  } : { sales: null, rating: null, reviews: null }
+  const creatorType = raw.creatorType === '店铺经营者' ? '店铺经营者' : '手工创作者'
   return {
     id: String(raw.id || ('maker-' + Date.now().toString(36))).slice(0, 60),
     name,
@@ -1579,6 +1595,8 @@ function normalizeDirectCreator(raw) {
     email,
     quote,
     sampleAdvice,
+    marketplaceStats,
+    creatorType,
     platform: 'xiaohongshu',
     verification: 'experiment',
     createdAt: String(raw.createdAt || new Date().toISOString()),
@@ -4940,6 +4958,8 @@ const SEED = [
       const [directPreviewId, setDirectPreviewId] = useState('')
       const [directProfileOpen, setDirectProfileOpen] = useState(false)
       const [directProfileDraft, setDirectProfileDraft] = useState(null)
+      const [directCreatorSort, setDirectCreatorSort] = useState('sales')
+      const [directCreatorType, setDirectCreatorType] = useState('all')
       const [creatorJoinOpen, setCreatorJoinOpen] = useState(false)
       const [creatorJoinForm, setCreatorJoinForm] = useState({ name: '', avatar: '', direction: '', shopUrl: '', email: '', quote: '', sampleAdvice: '' })
       const [creatorJoinError, setCreatorJoinError] = useState('')
@@ -9750,8 +9770,50 @@ const SEED = [
           h(Btn, { small: true, onClick: () => setDirectProfileOpen(false) }, '取消'),
           h(Btn, { small: true, tone: 'primary', icon: 'check', onClick: saveDirectProfile }, '保存店铺资料')))) : null
 
-      const directCreators = allCreatorProfiles()
-      const brandCreators = data.directCreators || []
+      const creatorTypeOf = profile => profile.creatorType || (profile.ceramicsOnly === false ? '店铺经营者' : '手工创作者')
+      const creatorDirectory = [...allCreatorProfiles().map(profile => ({ profile, source: '内置创作者' })), ...(data.directCreators || []).map(profile => ({ profile: normalizeDirectCreator(profile), source: '入驻创作者' })).filter(item => item.profile)]
+        .map(item => ({ ...item, providerType: creatorTypeOf(item.profile) }))
+      // 需求到达（最近一条需求直达记录，或最新的画板/项目需求）后，自动检索能承接的人，不再展示旧需求表单。
+      const arrivedDemand = (() => {
+        const direct = [...(data.directDemands || [])].map(normalizeDirectDemand).filter(Boolean).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
+        if (direct) return { title: direct.title || '最新需求', category: direct.category || '其他品类', source: '需求直达', demand: direct }
+        const project = [...(data.projects || [])].sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())[0]
+        if (!project) return null
+        const text = [project.name, project.goal, ...((project.requirements || []).map(item => item.name || '')), ...((project.tasks || []).map(item => item.title || ''))].join(' ')
+        const demand = creatorDemandFromProject(project)
+        let category = demand.category
+        if (!category || category === '个人创作' || category === '其他品类') {
+          if (/陶瓷|碗|釉/.test(text)) category = '碗'
+          else if (/杯/.test(text)) category = '杯'
+          else if (/耳机包/.test(text)) category = '耳机包'
+          else if (/挂件|滴胶|亚克力/.test(text)) category = '滴胶亚克力挂件'
+          else if (/书签|冰箱贴|明信片|文创|周边|礼品|手绘|插画|手机壳|图案|定制/.test(text)) category = '文创周边定制'
+          else category = ''
+        }
+        if (!category) return { title: project.name || '最新需求', category: '其他品类', source: '最新项目', demand: { ...demand, category: '其他品类' } }
+        return { title: project.name || '最新需求', category, source: '最新项目', demand: { ...demand, category } }
+      })()
+      const openCreators = creatorDirectory.filter(item => item.profile.status !== 'paused')
+      const matchedCreators = arrivedDemand
+        ? openCreators.map(item => ({ ...item, fit: evaluateMakerFit(item.profile, arrivedDemand.demand) })).filter(item => item.fit.level !== 'weak' || (item.profile.categories || []).includes(arrivedDemand.category))
+        : openCreators.map(item => ({ ...item, fit: null }))
+      const typedCreators = matchedCreators.filter(item => directCreatorType === 'all' || item.providerType === directCreatorType)
+      const creatorResults = [...typedCreators].sort((a, b) => {
+        const av = a.profile.marketplaceStats || {}; const bv = b.profile.marketplaceStats || {}
+        const value = key => key == null || !Number.isFinite(Number(key)) ? -1 : Number(key)
+        if (directCreatorSort === 'rating') return value(bv.rating) - value(av.rating) || value(bv.reviews) - value(av.reviews)
+        if (directCreatorSort === 'reviews') return value(bv.reviews) - value(av.reviews)
+        return value(bv.sales) - value(av.sales)
+      })
+      const renderCreatorStats = profile => {
+        const stats = profile.marketplaceStats || {}
+        const rating = Number(stats.rating)
+        return [
+          stats.sales == null ? '销量 未提供' : '销量 ' + stats.sales + ' 单',
+          Number.isFinite(rating) && stats.rating != null ? '评价 ' + rating.toFixed(1) + ' 分' : '评价 未提供',
+          stats.reviews == null ? '评价数 未提供' : stats.reviews + ' 条评价',
+        ]
+      }
       const creatorJoinModal = creatorJoinOpen ? h('div', {
         className: 'ot-modal-scrim',
         onClick: () => setCreatorJoinOpen(false),
@@ -9803,43 +9865,62 @@ const SEED = [
           h(Btn, { small: true, onClick: () => setCreatorJoinOpen(false) }, '取消'),
           h(Btn, { small: true, tone: 'primary', icon: 'check', onClick: submitCreatorJoin }, '加入需求直达')))) : null
 
-      const directView = h('div', { className: 'ot-pane ot-direct-simple' },
-        h('div', { className: 'ot-direct-simple-head' },
+      const directView = h('div', { className: 'ot-pane ot-direct-simple ot-direct-compact' },
+        h('div', { className: 'ot-page-head ot-direct-page-head' },
           h('div', null,
-            h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION · 实验 01'),
+            h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION'),
             h('h2', { className: 'ot-page-title' }, '需求直达'),
-            h('p', { className: 'ot-page-sub' }, '点击手工创作者头像，进入公开需求页；无需填写，项目完成后再一键适配。制作者入驻：基础 3 项（昵称和头像、产品方向、店铺链接）+ 合作 3 项（回邮邮箱、参考报价、打样建议）。')),
-          h(Btn, { small: true, tone: 'primary', icon: 'users', onClick: openCreatorJoin }, '制作者入驻 · 完善资料')),
-        h('div', { className: 'ot-creator-gallery' },
-          directCreators.map(profile => h('a', {
-            key: profile.id, className: 'ot-creator-tile', href: PUBLIC_DIRECT_URL, target: '_blank', rel: 'noopener',
-            'aria-label': '打开 ' + profile.name + ' 的公开创作者页',
-          },
-            h('span', { className: 'ot-creator-avatar-wrap' },
-              h('img', { className: 'ot-creator-avatar', src: MAKER_IMAGES[profile.avatarKey] || MAKER_IMAGES.avatar, alt: profile.name }),
-              h('span', { className: 'ot-creator-avatar-arrow' }, '↗')),
-            h('div', { className: 'ot-creator-tile-body' },
-              h('div', { className: 'ot-creator-tile-title' }, h('h3', null, profile.name), h('span', null, profile.id === 'jiedou-custom' ? '文创定制' : '手作陶瓷碗具')),
-              h('div', { className: 'ot-creator-tile-directions' }, profile.categories.filter(category => !category.includes('+')).map(category => h('span', { key: category }, category))),
-              h('span', { className: 'ot-creator-tile-go' }, '打开公开创作者页 ', h(Icon, { name: 'arrow', size: 13 })))))),
-        brandCreators.length ? h('div', { className: 'ot-creator-gallery ot-creator-gallery-custom' },
-          brandCreators.map(creator => h('article', { key: creator.id, className: 'ot-creator-tile ot-creator-tile-custom' },
-            h('span', { className: 'ot-creator-avatar-wrap' },
-              creator.avatar
-                ? h('img', { className: 'ot-creator-avatar', src: creator.avatar, alt: creator.name })
-                : h('span', { className: 'ot-creator-avatar ot-creator-avatar-fallback' }, creator.name.slice(0, 1)),
-              h('span', { className: 'ot-creator-avatar-arrow' }, '↗')),
-            h('div', { className: 'ot-creator-tile-body' },
-              h('div', { className: 'ot-creator-tile-title' }, h('h3', null, creator.name), h('span', null, '小红书店铺 · 实验期')),
-              h('div', { className: 'ot-creator-tile-directions' }, h('span', null, creator.direction)),
-              h('div', { className: 'ot-creator-maker-meta' },
-                h('span', null, '回邮邮箱：', creator.email ? h('a', { href: 'mailto:' + creator.email }, creator.email) : '待补充'),
-                h('span', null, '参考报价：', creator.quote || '待补充'),
-                h('span', null, '打样建议：', creator.sampleAdvice || '待补充')),
-              h('div', { className: 'ot-creator-shop-actions' },
-                h('a', { className: 'ot-creator-shop-link', href: creator.shopUrl, target: '_blank', rel: 'noopener' }, '访问小红书店铺 ↗'),
-                h('button', { type: 'button', className: 'ot-link-btn', onClick: () => removeCreatorJoin(creator.id) }, '移除')))))) : null,
-        h('p', { className: 'ot-direct-simple-note' }, '实验期开放 2 位手作创作者：Magic（手作陶瓷碗具）与 JiEDOU（文创定制）；也可以让新制作者点击右上角「制作者入驻 · 完善资料」加入。无需注册、无需绑定；项目制作完成后，在项目交付清单中一键适配创作者。制作者资料：昵称和头像、产品方向、店铺链接，以及回邮邮箱、参考报价、打样建议；本期先以小红书店铺链接完成闭环实验，后续开放经官方实名认证的店铺。'),
+            h('p', { className: 'ot-page-sub' }, '需求到达后自动检索可承接的手作创作者与店铺，再按销量与评价筛选。')),
+          h(Btn, { small: true, tone: 'primary', icon: 'users', onClick: openCreatorJoin }, '创作者入驻')),
+        h('section', { className: 'ot-direct-results-card' },
+          h('div', { className: 'ot-direct-results-head' },
+            h('div', null, h('b', null, '1 · 可承接需求'), h('span', null, arrivedDemand ? '当前需求：' + arrivedDemand.title : '等待需求到达')),
+            h('span', { className: 'ot-direct-count' }, matchedCreators.length + ' 位可承接')),
+          arrivedDemand
+            ? h('div', { className: 'ot-direct-demand-brief' },
+                h('span', { className: 'ot-direct-chip' }, arrivedDemand.category),
+                arrivedDemand.demand.quantity ? h('span', { className: 'ot-direct-chip' }, '数量 ' + arrivedDemand.demand.quantity + ' 件') : null,
+                arrivedDemand.demand.budget ? h('span', { className: 'ot-direct-chip' }, '预算 ¥' + arrivedDemand.demand.budget + ' / 件') : null,
+                h('small', null, '来自' + arrivedDemand.source + ' · 已按能力自动筛选'))
+            : h('p', { className: 'ot-direct-demand-empty' }, '还没有到达的需求。画板确认成品或项目确认需求后，会自动在这里匹配创作者。'),
+          creatorResults.length
+            ? h('div', { className: 'ot-direct-creator-list' }, creatorResults.map(item => {
+                const profile = item.profile
+                const stats = renderCreatorStats(profile)
+                return h('article', { key: profile.id, className: 'ot-direct-creator-row' },
+                  h('div', { className: 'ot-direct-creator-avatar' }, h('img', { src: profile.avatar || MAKER_IMAGES[profile.avatarKey] || MAKER_IMAGES.avatar, alt: profile.name })),
+                  h('div', { className: 'ot-direct-creator-main' },
+                    h('div', { className: 'ot-direct-creator-title' },
+                      h('b', null, profile.name),
+                      h('span', { className: 'ot-direct-type' }, item.providerType),
+                      item.fit ? h('span', { className: 'ot-direct-fit-badge', 'data-level': item.fit.level }, item.fit.level === 'strong' ? '高度匹配 ' + item.fit.score : '可承接 ' + item.fit.score) : null),
+                    h('p', null, profile.title || profile.direction),
+                    h('div', { className: 'ot-direct-creator-tags' }, (profile.categories || []).slice(0, 4).map(tag => h('span', { key: tag }, tag))),
+                    h('div', { className: 'ot-direct-creator-stats' }, stats.map(stat => h('span', { key: stat }, stat))),
+                    h('small', null, profile.shopName || '创作者资料')),
+                  h('div', { className: 'ot-direct-creator-actions' },
+                    h('a', { className: 'ot-btn ot-btn-sm ot-direct-shop-link', href: profile.shopUrl || PUBLIC_DIRECT_URL, target: '_blank', rel: 'noopener' }, '查看店铺'),
+                    h(Btn, { small: true, tone: 'primary', onClick: () => setNote('已选 ' + profile.name + '，可通过「查看店铺」联系。') }, '选用')))
+              }))
+            : h('div', { className: 'ot-direct-empty' },
+                h('p', null, arrivedDemand ? '暂时没有能承接这项需求的创作者' : '暂时没有可接单的创作者'),
+                h('span', null, arrivedDemand ? '可以让更多手作 / 店铺创作者入驻，或确认需求品类。' : '点击右上角「创作者入驻」添加。'))),
+        h('section', { className: 'ot-direct-filter-card' },
+          h('div', { className: 'ot-direct-filter-head' }, h('b', null, '2 · 筛选条件'), h('span', null, '按销量、评价或创作者类型筛选')),
+          h('div', { className: 'ot-direct-filter-row' },
+            h('div', { className: 'ot-direct-filter-group' },
+              h('span', { className: 'ot-direct-filter-label' }, '排序'),
+              [['sales', '销量最高'], ['rating', '评价最好'], ['reviews', '评价数最多']].map(([value, label]) => h('button', {
+                key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorSort === value ? ' active' : ''), 'aria-pressed': directCreatorSort === value,
+                onClick: () => setDirectCreatorSort(value),
+              }, label))),
+            h('div', { className: 'ot-direct-filter-group' },
+              h('span', { className: 'ot-direct-filter-label' }, '类型'),
+              [['all', '全部'], ['手工创作者', '手工创作者'], ['店铺经营者', '店铺经营者']].map(([value, label]) => h('button', {
+                key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorType === value ? ' active' : ''), 'aria-pressed': directCreatorType === value,
+                onClick: () => setDirectCreatorType(value),
+              }, label))))),
+        h('p', { className: 'ot-direct-simple-note' }, '销量、评价来自创作者资料；平台实时接口未接入，未提供的数据排在最后。'),
         creatorJoinModal)
 
       const toggleProjectChecklist = (projectId, itemId) => {
@@ -12724,6 +12805,46 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-creator-tile-go{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;color:var(--ot-muted);margin-top:2px}
 .ot-creator-tile:hover .ot-creator-tile-go{color:color-mix(in srgb,var(--dsw-alias-brand-primary) 78%,var(--dsw-alias-label-primary))}
 .ot-direct-simple-note{font-size:11px;line-height:1.75;color:var(--ot-faint);margin:14px 0 0}
+.ot-direct-search-card,.ot-direct-results-card{border:1px solid var(--ot-line);border-radius:16px;background:var(--ot-card);padding:16px;margin:0 0 14px}
+.ot-direct-search-head,.ot-direct-results-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.ot-direct-search-head b,.ot-direct-results-head b{display:block;font-size:14px;font-weight:700}
+.ot-direct-search-head span,.ot-direct-results-head span{display:block;color:var(--ot-muted);font-size:10px;line-height:1.5;margin-top:3px}
+.ot-direct-search-state{padding:4px 9px;border-radius:999px;background:var(--ot-card-2);color:var(--ot-muted)!important;white-space:nowrap}
+.ot-direct-search-grid{display:grid;grid-template-columns:minmax(230px,2fr) minmax(130px,1fr) minmax(110px,.7fr) minmax(130px,.8fr) auto;gap:8px;align-items:center}
+.ot-direct-search-grid .ot-btn{height:32px;white-space:nowrap}
+.ot-direct-search-note{font-size:10px;color:var(--ot-faint);line-height:1.6;margin:9px 0 0}
+.ot-direct-sort{display:flex;align-items:center;gap:7px}
+.ot-direct-sort .ot-select{height:30px;min-width:120px;font-size:11px}
+.ot-direct-creator-list{display:flex;flex-direction:column;gap:8px}
+.ot-direct-creator-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--ot-line);border-radius:12px;padding:11px 12px;background:var(--ot-card-2)}
+.ot-direct-creator-avatar{width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--ot-card);border:1px solid var(--ot-line-2);flex:none}
+.ot-direct-creator-avatar img{width:100%;height:100%;object-fit:cover}
+.ot-direct-creator-main{min-width:0}
+.ot-direct-creator-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ot-direct-creator-title b{font-size:14px}.ot-direct-creator-title span{font-size:9px;padding:2px 6px;border-radius:999px}
+.ot-direct-open{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent);color:var(--dsw-alias-state-success-primary)}
+.ot-direct-paused{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent);color:var(--dsw-alias-state-warn-primary)}
+.ot-direct-creator-main p{font-size:11px;color:var(--ot-muted);margin:3px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ot-direct-creator-tags,.ot-direct-creator-stats{display:flex;gap:5px;flex-wrap:wrap}.ot-direct-creator-tags span,.ot-direct-creator-stats span{font-size:9px;color:var(--ot-muted);border:1px solid var(--ot-line);border-radius:999px;padding:2px 6px;background:var(--ot-card)}
+.ot-direct-creator-stats{margin-top:6px}.ot-direct-creator-stats span{color:var(--dsw-alias-label-primary);font-weight:600}
+.ot-direct-creator-main small{display:block;color:var(--ot-faint);font-size:9px;margin-top:6px}.ot-direct-creator-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}
+@media(max-width:900px){.ot-direct-search-grid{grid-template-columns:1fr 1fr}.ot-direct-search-grid .ot-btn{grid-column:span 2}.ot-direct-creator-row{grid-template-columns:44px minmax(0,1fr)}.ot-direct-creator-avatar{width:44px;height:44px}.ot-direct-creator-actions{grid-column:2}.ot-direct-creator-actions .ot-btn{flex:1}}
+@media(max-width:560px){.ot-direct-search-grid{grid-template-columns:1fr}.ot-direct-search-grid .ot-btn{grid-column:auto}.ot-direct-sort{width:100%}.ot-direct-sort .ot-select{flex:1}.ot-direct-creator-row{padding:10px}.ot-direct-creator-main p{white-space:normal}}
+.ot-direct-count{font-size:10.5px;color:var(--ot-muted);background:var(--ot-card-2);border:1px solid var(--ot-line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.ot-direct-demand-brief{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border:1px dashed var(--ot-line-2);border-radius:10px;background:var(--ot-card-2);padding:8px 10px;margin:0 0 11px}
+.ot-direct-demand-brief small{font-size:9px;color:var(--ot-faint);margin-left:auto}
+.ot-direct-demand-empty{font-size:11px;line-height:1.65;color:var(--ot-muted);margin:0 0 10px}
+.ot-direct-type{font-size:9px;line-height:18px;padding:0 7px;border-radius:999px;border:1px solid var(--ot-line);background:var(--ot-card);color:var(--ot-muted)}
+.ot-direct-fit-badge{font-size:9px;line-height:18px;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent);color:var(--dsw-alias-state-success-primary);font-weight:600}
+.ot-direct-filter-card{border:1px solid var(--ot-line);border-radius:16px;background:var(--ot-card);padding:14px 16px;margin:0 0 12px}
+.ot-direct-filter-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ot-direct-filter-head b{font-size:13px}.ot-direct-filter-head span{font-size:10px;color:var(--ot-faint)}
+.ot-direct-filter-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ot-direct-filter-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ot-direct-filter-label{font-size:10px;color:var(--ot-faint);margin-right:2px}
+.ot-direct-filter-chip{appearance:none;border:1px solid var(--ot-line);border-radius:999px;background:var(--ot-card);color:var(--ot-muted);font-family:inherit;font-size:10.5px;line-height:26px;padding:0 11px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.ot-direct-filter-chip:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,var(--ot-line));color:var(--dsw-alias-label-primary)}
+.ot-direct-filter-chip.active{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-weight:600}
+@media(max-width:560px){.ot-direct-filter-row{gap:10px}.ot-direct-filter-group{width:100%}.ot-direct-demand-brief small{margin-left:0;width:100%}.ot-direct-creator-actions{grid-column:1/-1}}
 
 /* project delivery checklist -> creator recommendation -> handoff */
 .ot-deliver-flow{margin-top:12px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,var(--ot-line));border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 3%,var(--ot-card));padding:12px;display:flex;flex-direction:column;gap:9px}

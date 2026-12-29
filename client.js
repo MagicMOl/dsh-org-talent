@@ -4958,8 +4958,13 @@ const SEED = [
       const [directPreviewId, setDirectPreviewId] = useState('')
       const [directProfileOpen, setDirectProfileOpen] = useState(false)
       const [directProfileDraft, setDirectProfileDraft] = useState(null)
-      const [directCreatorSort, setDirectCreatorSort] = useState('sales')
+      const [directCreatorSort, setDirectCreatorSort] = useState('fans')
       const [directCreatorType, setDirectCreatorType] = useState('all')
+      const [xhsQueryInput, setXhsQueryInput] = useState('')
+      const [xhsQueryOverride, setXhsQueryOverride] = useState('')
+      const [xhsReload, setXhsReload] = useState(0)
+      const [xhsSearch, setXhsSearch] = useState({ loading: false, error: '', candidates: [], query: '', searchedAt: '', note: '' })
+      const [xhsSelectedId, setXhsSelectedId] = useState('')
       const [creatorJoinOpen, setCreatorJoinOpen] = useState(false)
       const [creatorJoinForm, setCreatorJoinForm] = useState({ name: '', avatar: '', direction: '', shopUrl: '', email: '', quote: '', sampleAdvice: '' })
       const [creatorJoinError, setCreatorJoinError] = useState('')
@@ -9770,10 +9775,7 @@ const SEED = [
           h(Btn, { small: true, onClick: () => setDirectProfileOpen(false) }, '取消'),
           h(Btn, { small: true, tone: 'primary', icon: 'check', onClick: saveDirectProfile }, '保存店铺资料')))) : null
 
-      const creatorTypeOf = profile => profile.creatorType || (profile.ceramicsOnly === false ? '店铺经营者' : '手工创作者')
-      const creatorDirectory = [...allCreatorProfiles().map(profile => ({ profile, source: '内置创作者' })), ...(data.directCreators || []).map(profile => ({ profile: normalizeDirectCreator(profile), source: '入驻创作者' })).filter(item => item.profile)]
-        .map(item => ({ ...item, providerType: creatorTypeOf(item.profile) }))
-      // 需求到达（最近一条需求直达记录，或最新的画板/项目需求）后，自动检索能承接的人，不再展示旧需求表单。
+      // 需求到达（最近一条需求直达记录，或最新的画板/项目需求）后，直接检索小红书公开主页，不再使用本地假资料或入驻表单。
       const arrivedDemand = (() => {
         const direct = [...(data.directDemands || [])].map(normalizeDirectDemand).filter(Boolean).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
         if (direct) return { title: direct.title || '最新需求', category: direct.category || '其他品类', source: '需求直达', demand: direct }
@@ -9790,30 +9792,49 @@ const SEED = [
           else if (/书签|冰箱贴|明信片|文创|周边|礼品|手绘|插画|手机壳|图案|定制/.test(text)) category = '文创周边定制'
           else category = ''
         }
-        if (!category) return { title: project.name || '最新需求', category: '其他品类', source: '最新项目', demand: { ...demand, category: '其他品类' } }
-        return { title: project.name || '最新需求', category, source: '最新项目', demand: { ...demand, category } }
+        return { title: project.name || '最新需求', category: category || '其他品类', source: '最新项目', demand: { ...demand, category: category || '其他品类' } }
       })()
-      const openCreators = creatorDirectory.filter(item => item.profile.status !== 'paused')
-      const matchedCreators = arrivedDemand
-        ? openCreators.map(item => ({ ...item, fit: evaluateMakerFit(item.profile, arrivedDemand.demand) })).filter(item => item.fit.level !== 'weak' || (item.profile.categories || []).includes(arrivedDemand.category))
-        : openCreators.map(item => ({ ...item, fit: null }))
-      const typedCreators = matchedCreators.filter(item => directCreatorType === 'all' || item.providerType === directCreatorType)
-      const creatorResults = [...typedCreators].sort((a, b) => {
-        const av = a.profile.marketplaceStats || {}; const bv = b.profile.marketplaceStats || {}
-        const value = key => key == null || !Number.isFinite(Number(key)) ? -1 : Number(key)
-        if (directCreatorSort === 'rating') return value(bv.rating) - value(av.rating) || value(bv.reviews) - value(av.reviews)
-        if (directCreatorSort === 'reviews') return value(bv.reviews) - value(av.reviews)
-        return value(bv.sales) - value(av.sales)
+      const autoXhsKeyword = arrivedDemand ? (() => {
+        const text = [arrivedDemand.title, arrivedDemand.category, arrivedDemand.demand.custom].filter(Boolean).join(' ')
+        if (/手机壳|手机|壳/.test(text)) return '手机壳 定制'
+        if (/陶瓷|碗|杯|釉/.test(text)) return '陶瓷 碗 定制'
+        if (/耳机包/.test(text)) return '耳机包 定制'
+        if (/挂件|亚克力|滴胶/.test(text)) return '亚克力 挂件 定制'
+        if (/书签|冰箱贴|明信片|文创|周边|礼品|手绘|插画|图案|定制/.test(text)) return '文创 插画 定制'
+        return String(arrivedDemand.category || arrivedDemand.title || '').replace(/其他品类|个人创作/g, '').trim().slice(0, 36)
+      })() : ''
+      const xhsKeyword = (xhsQueryOverride || autoXhsKeyword || '').trim()
+      useEffect(() => {
+        if (!xhsKeyword) { setXhsSearch({ loading: false, error: '', candidates: [], query: '', searchedAt: '', note: '' }); return undefined }
+        let cancelled = false
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+        const timer = controller ? setTimeout(() => controller.abort(), 45000) : null
+        setXhsSearch(previous => ({ ...previous, loading: true, error: '' }))
+        fetch('http://127.0.0.1:17896/xhs/search?q=' + encodeURIComponent(xhsKeyword) + (xhsReload ? '&refresh=1' : ''), { signal: controller ? controller.signal : undefined })
+          .then(response => response.json().catch(() => ({})))
+          .then(payload => {
+            if (cancelled) return
+            if (!payload || !payload.ok) {
+              setXhsSearch({ loading: false, error: (payload && payload.error) || '小红书检索没有返回结果。', candidates: [], query: xhsKeyword, searchedAt: '', note: '' })
+              return
+            }
+            setXhsSearch({ loading: false, error: '', candidates: Array.isArray(payload.candidates) ? payload.candidates : [], query: payload.query || xhsKeyword, searchedAt: payload.searchedAt || '', note: payload.note || '' })
+          })
+          .catch(error => {
+            if (cancelled) return
+            setXhsSearch({ loading: false, error: error && error.name === 'AbortError' ? '小红书检索超时，请稍后再试。' : '无法连接本机检索服务：' + (error && error.message || '网络错误'), candidates: [], query: xhsKeyword, searchedAt: '', note: '' })
+          })
+          .finally(() => { if (timer) clearTimeout(timer) })
+        return () => { cancelled = true; if (timer) clearTimeout(timer); if (controller) controller.abort() }
+      }, [xhsKeyword, xhsReload])
+      const xhsFiltered = (xhsSearch.candidates || []).filter(item => directCreatorType === 'all' || item.type === directCreatorType)
+      const xhsResults = [...xhsFiltered].sort((a, b) => {
+        const pick = (item, key) => item && item[key] != null && Number.isFinite(Number(item[key])) ? Number(item[key]) : -1
+        if (directCreatorSort === 'sales') return pick(b, 'sales') - pick(a, 'sales')
+        if (directCreatorSort === 'rating') return pick(b, 'rating') - pick(a, 'rating') || pick(b, 'reviews') - pick(a, 'reviews')
+        if (directCreatorSort === 'likes') return pick(b, 'likes') - pick(a, 'likes')
+        return pick(b, 'fans') - pick(a, 'fans')
       })
-      const renderCreatorStats = profile => {
-        const stats = profile.marketplaceStats || {}
-        const rating = Number(stats.rating)
-        return [
-          stats.sales == null ? '销量 未提供' : '销量 ' + stats.sales + ' 单',
-          Number.isFinite(rating) && stats.rating != null ? '评价 ' + rating.toFixed(1) + ' 分' : '评价 未提供',
-          stats.reviews == null ? '评价数 未提供' : stats.reviews + ' 条评价',
-        ]
-      }
       const creatorJoinModal = creatorJoinOpen ? h('div', {
         className: 'ot-modal-scrim',
         onClick: () => setCreatorJoinOpen(false),
@@ -9868,49 +9889,59 @@ const SEED = [
       const directView = h('div', { className: 'ot-pane ot-direct-simple ot-direct-compact' },
         h('div', { className: 'ot-page-head ot-direct-page-head' },
           h('div', null,
-            h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION'),
+            h('div', { className: 'ot-page-kicker' }, 'DIRECT COMMISSION · 小红书直搜'),
             h('h2', { className: 'ot-page-title' }, '需求直达'),
-            h('p', { className: 'ot-page-sub' }, '需求到达后自动检索可承接的手作创作者与店铺，再按销量与评价筛选。')),
-          h(Btn, { small: true, tone: 'primary', icon: 'users', onClick: openCreatorJoin }, '创作者入驻')),
+            h('p', { className: 'ot-page-sub' }, '需求到达后直接检索小红书公开主页，找到可承接的手作创作者与店铺经营者。'))),
         h('section', { className: 'ot-direct-results-card' },
           h('div', { className: 'ot-direct-results-head' },
-            h('div', null, h('b', null, '1 · 可承接需求'), h('span', null, arrivedDemand ? '当前需求：' + arrivedDemand.title : '等待需求到达')),
-            h('span', { className: 'ot-direct-count' }, matchedCreators.length + ' 位可承接')),
+            h('div', null, h('b', null, '1 · 可承接需求'), h('span', null, arrivedDemand ? '当前需求：' + arrivedDemand.title + ' · ' + arrivedDemand.category : '等待需求到达')),
+            h('span', { className: 'ot-direct-count' }, xhsSearch.loading ? '检索中…' : xhsResults.length + ' 位小红书创作者')),
           arrivedDemand
             ? h('div', { className: 'ot-direct-demand-brief' },
                 h('span', { className: 'ot-direct-chip' }, arrivedDemand.category),
                 arrivedDemand.demand.quantity ? h('span', { className: 'ot-direct-chip' }, '数量 ' + arrivedDemand.demand.quantity + ' 件') : null,
                 arrivedDemand.demand.budget ? h('span', { className: 'ot-direct-chip' }, '预算 ¥' + arrivedDemand.demand.budget + ' / 件') : null,
-                h('small', null, '来自' + arrivedDemand.source + ' · 已按能力自动筛选'))
-            : h('p', { className: 'ot-direct-demand-empty' }, '还没有到达的需求。画板确认成品或项目确认需求后，会自动在这里匹配创作者。'),
-          creatorResults.length
-            ? h('div', { className: 'ot-direct-creator-list' }, creatorResults.map(item => {
-                const profile = item.profile
-                const stats = renderCreatorStats(profile)
-                return h('article', { key: profile.id, className: 'ot-direct-creator-row' },
-                  h('div', { className: 'ot-direct-creator-avatar' }, h('img', { src: profile.avatar || MAKER_IMAGES[profile.avatarKey] || MAKER_IMAGES.avatar, alt: profile.name })),
-                  h('div', { className: 'ot-direct-creator-main' },
-                    h('div', { className: 'ot-direct-creator-title' },
-                      h('b', null, profile.name),
-                      h('span', { className: 'ot-direct-type' }, item.providerType),
-                      item.fit ? h('span', { className: 'ot-direct-fit-badge', 'data-level': item.fit.level }, item.fit.level === 'strong' ? '高度匹配 ' + item.fit.score : '可承接 ' + item.fit.score) : null),
-                    h('p', null, profile.title || profile.direction),
-                    h('div', { className: 'ot-direct-creator-tags' }, (profile.categories || []).slice(0, 4).map(tag => h('span', { key: tag }, tag))),
-                    h('div', { className: 'ot-direct-creator-stats' }, stats.map(stat => h('span', { key: stat }, stat))),
-                    h('small', null, profile.shopName || '创作者资料')),
-                  h('div', { className: 'ot-direct-creator-actions' },
-                    h('a', { className: 'ot-btn ot-btn-sm ot-direct-shop-link', href: profile.shopUrl || PUBLIC_DIRECT_URL, target: '_blank', rel: 'noopener' }, '查看店铺'),
-                    h(Btn, { small: true, tone: 'primary', onClick: () => setNote('已选 ' + profile.name + '，可通过「查看店铺」联系。') }, '选用')))
-              }))
-            : h('div', { className: 'ot-direct-empty' },
-                h('p', null, arrivedDemand ? '暂时没有能承接这项需求的创作者' : '暂时没有可接单的创作者'),
-                h('span', null, arrivedDemand ? '可以让更多手作 / 店铺创作者入驻，或确认需求品类。' : '点击右上角「创作者入驻」添加。'))),
+                h('small', null, '来自' + arrivedDemand.source + ' · 自动匹配关键词'))
+            : h('p', { className: 'ot-direct-demand-empty' }, '还没有到达的需求。画板确认成品或项目确认需求后，会自动检索小红书创作者；也可以直接输入关键词检索。'),
+          h('div', { className: 'ot-xhs-searchbar' },
+            h('input', {
+              id: 'xhsQueryInput', className: 'ot-input', value: xhsQueryInput,
+              placeholder: autoXhsKeyword ? '当前检索：' + autoXhsKeyword : '输入需求关键词，例如：手机壳 定制',
+              onChange: event => setXhsQueryInput(event.target.value),
+              onKeyDown: event => { if (event.key === 'Enter') { setXhsQueryOverride(xhsQueryInput.trim()); setXhsReload(value => value + 1) } },
+            }),
+            h(Btn, { small: true, tone: 'primary', onClick: () => { setXhsQueryOverride(xhsQueryInput.trim()); setXhsReload(value => value + 1) } }, xhsSearch.loading ? '检索中…' : '检索小红书'),
+            h('a', { className: 'ot-xhs-open', href: 'https://www.xiaohongshu.com/search_result?keyword=' + encodeURIComponent(xhsKeyword || '手作 定制'), target: '_blank', rel: 'noopener' }, '打开小红书搜索 ↗')),
+          xhsSearch.loading
+            ? h('div', { className: 'ot-direct-empty' }, h('p', null, '正在检索小红书适配创作者…'), h('span', null, '通过 DSH 搜索公开主页，请稍候。'))
+            : xhsSearch.error
+              ? h('div', { className: 'ot-direct-empty' }, h('p', null, xhsSearch.error), h('span', null, '可点「检索小红书」重试，或直接打开小红书搜索。'))
+              : xhsResults.length
+                ? h('div', { className: 'ot-xhs-list' }, xhsResults.map(item => h('article', { key: item.id, className: 'ot-xhs-card' + (xhsSelectedId === item.id ? ' selected' : '') },
+                    h('span', { className: 'ot-xhs-avatar' }, String(item.name || '小').trim().slice(0, 1)),
+                    h('div', { className: 'ot-xhs-main' },
+                      h('div', { className: 'ot-xhs-title' },
+                        h('b', null, item.name),
+                        h('span', { className: 'ot-direct-type' }, item.type),
+                        h('span', { className: 'ot-xhs-source' }, '小红书公开主页')),
+                      h('p', null, item.snippet || '公开主页暂无简介'),
+                      h('div', { className: 'ot-xhs-stats' },
+                        item.fansText ? h('span', null, '粉丝 ' + item.fansText) : null,
+                        item.likesText ? h('span', null, '获赞 ' + item.likesText) : null,
+                        h('span', null, '销量 / 评分 未公开'))),
+                    h('div', { className: 'ot-xhs-actions' },
+                      h('a', { className: 'ot-btn ot-btn-sm ot-xhs-profile', href: item.profileUrl, target: '_blank', rel: 'noopener' }, '小红书主页 ↗'),
+                      h(Btn, { small: true, tone: 'primary', onClick: () => { setXhsSelectedId(item.id); setNote('已选 ' + item.name + '，可打开小红书主页私信联系。') } }, xhsSelectedId === item.id ? '已选' : '选用')))))
+                : h('div', { className: 'ot-direct-empty' },
+                    h('p', null, arrivedDemand ? '没有检索到适配的小红书创作者' : '等待需求到达'),
+                    h('span', null, arrivedDemand ? '可换一个更具体的需求关键词，再点「检索小红书」。' : '有需求后会自动检索；也可以直接输入关键词。')),
+          h('p', { className: 'ot-direct-simple-note' }, xhsSearch.note || '结果来自小红书公开搜索；仅展示公开主页信息，销量 / 评分未公开时不伪造。')),
         h('section', { className: 'ot-direct-filter-card' },
-          h('div', { className: 'ot-direct-filter-head' }, h('b', null, '2 · 筛选条件'), h('span', null, '按销量、评价或创作者类型筛选')),
+          h('div', { className: 'ot-direct-filter-head' }, h('b', null, '2 · 筛选条件'), h('span', null, '按公开互动与创作者类型筛选，不编造销量 / 评分')),
           h('div', { className: 'ot-direct-filter-row' },
             h('div', { className: 'ot-direct-filter-group' },
               h('span', { className: 'ot-direct-filter-label' }, '排序'),
-              [['sales', '销量最高'], ['rating', '评价最好'], ['reviews', '评价数最多']].map(([value, label]) => h('button', {
+              [['fans', '粉丝最多'], ['likes', '获赞最多'], ['sales', '销量最高'], ['rating', '评价最好']].map(([value, label]) => h('button', {
                 key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorSort === value ? ' active' : ''), 'aria-pressed': directCreatorSort === value,
                 onClick: () => setDirectCreatorSort(value),
               }, label))),
@@ -9920,8 +9951,7 @@ const SEED = [
                 key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorType === value ? ' active' : ''), 'aria-pressed': directCreatorType === value,
                 onClick: () => setDirectCreatorType(value),
               }, label))))),
-        h('p', { className: 'ot-direct-simple-note' }, '销量、评价来自创作者资料；平台实时接口未接入，未提供的数据排在最后。'),
-        creatorJoinModal)
+        h('p', { className: 'ot-direct-simple-note' }, '小红书公开搜索不返回销量与评价分，因此销量最高 / 评价最好暂无可排序数据；默认按粉丝 / 获赞等公开互动排序，避免伪造排名。'))
 
       const toggleProjectChecklist = (projectId, itemId) => {
         setData(previous => ({
@@ -12845,6 +12875,24 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-direct-filter-chip:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 40%,var(--ot-line));color:var(--dsw-alias-label-primary)}
 .ot-direct-filter-chip.active{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-weight:600}
 @media(max-width:560px){.ot-direct-filter-row{gap:10px}.ot-direct-filter-group{width:100%}.ot-direct-demand-brief small{margin-left:0;width:100%}.ot-direct-creator-actions{grid-column:1/-1}}
+.ot-xhs-searchbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ot-xhs-searchbar .ot-input{flex:1;min-width:200px;height:32px;font-size:11.5px}
+.ot-xhs-searchbar .ot-btn{height:32px;white-space:nowrap}
+.ot-xhs-open{font-size:10px;color:var(--ot-muted);text-decoration:none;white-space:nowrap}
+.ot-xhs-open:hover{color:var(--dsw-alias-label-primary)}
+.ot-xhs-list{display:flex;flex-direction:column;gap:8px}
+.ot-xhs-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:11px;align-items:start;border:1px solid var(--ot-line);border-radius:12px;padding:11px 12px;background:var(--ot-card-2)}
+.ot-xhs-card.selected{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 48%,var(--ot-line));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--ot-card-2))}
+.ot-xhs-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,var(--ot-card));color:color-mix(in srgb,var(--dsw-alias-brand-primary) 76%,var(--dsw-alias-label-primary));font-weight:700;font-size:14px}
+.ot-xhs-main{min-width:0}
+.ot-xhs-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+.ot-xhs-title b{font-size:13.5px}
+.ot-xhs-source{font-size:8.5px;color:var(--ot-faint);border:1px solid var(--ot-line);border-radius:999px;padding:1px 5px}
+.ot-xhs-main p{font-size:10.5px;line-height:1.55;color:var(--ot-muted);margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ot-xhs-stats{display:flex;gap:5px;flex-wrap:wrap}
+.ot-xhs-stats span{font-size:9px;border:1px solid var(--ot-line);background:var(--ot-card);border-radius:999px;padding:2px 6px;color:var(--ot-muted)}
+.ot-xhs-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}
+@media(max-width:650px){.ot-xhs-card{grid-template-columns:34px minmax(0,1fr)}.ot-xhs-avatar{width:34px;height:34px}.ot-xhs-actions{grid-column:2;justify-content:flex-start;flex-wrap:wrap}.ot-xhs-searchbar .ot-input{min-width:160px}}
 
 /* project delivery checklist -> creator recommendation -> handoff */
 .ot-deliver-flow{margin-top:12px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,var(--ot-line));border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 3%,var(--ot-card));padding:12px;display:flex;flex-direction:column;gap:9px}

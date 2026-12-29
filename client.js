@@ -9835,6 +9835,31 @@ const SEED = [
         if (directCreatorSort === 'likes') return pick(b, 'likes') - pick(a, 'likes')
         return pick(b, 'fans') - pick(a, 'fans')
       })
+      // 右侧下滑键：直接滚动真正的 overflow 容器（没有时退回文档滚动），不再用 scrollIntoView 带动整个 DSH 页面。
+      const scrollCreatorList = direction => {
+        const anchor = document.getElementById('ot-direct-creator-results')
+        let scroller = null
+        let node = anchor ? anchor.parentElement : null
+        while (node && node !== document.body && node !== document.documentElement) {
+          let overflow = ''
+          try { overflow = window.getComputedStyle(node).overflowY || '' } catch (error) {}
+          if (/(auto|scroll|overlay)/.test(overflow) && node.scrollHeight > node.clientHeight + 6) { scroller = node; break }
+          node = node.parentElement
+        }
+        const documentScroller = document.scrollingElement || document.documentElement
+        if (!scroller && documentScroller && documentScroller.scrollHeight > documentScroller.clientHeight + 6) scroller = documentScroller
+        const viewHeight = scroller ? scroller.clientHeight : window.innerHeight
+        const step = Math.max(240, Math.round(viewHeight * 0.72))
+        let delta = direction * step
+        if (direction > 0 && anchor) {
+          const viewTop = scroller && scroller !== documentScroller ? scroller.getBoundingClientRect().top : 0
+          const anchorTop = anchor.getBoundingClientRect().top - viewTop
+          if (anchorTop > 72) delta = Math.min(Math.max(anchorTop - 16, 120), Math.round(step * 1.5))
+        }
+        if (scroller && typeof scroller.scrollBy === 'function') scroller.scrollBy({ top: delta, behavior: 'smooth' })
+        else if (anchor && direction > 0) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        else window.scrollBy({ top: delta, behavior: 'smooth' })
+      }
       const creatorJoinModal = creatorJoinOpen ? h('div', {
         className: 'ot-modal-scrim',
         onClick: () => setCreatorJoinOpen(false),
@@ -9912,13 +9937,6 @@ const SEED = [
             }),
             h(Btn, { small: true, tone: 'primary', onClick: () => { setXhsQueryOverride(xhsQueryInput.trim()); setXhsReload(value => value + 1) } }, xhsSearch.loading ? '检索中…' : '检索小红书'),
             h('a', { className: 'ot-xhs-open', href: 'https://www.xiaohongshu.com/search_result?keyword=' + encodeURIComponent(xhsKeyword || '手作 定制'), target: '_blank', rel: 'noopener' }, '打开小红书搜索 ↗')),
-          h('div', { className: 'ot-xhs-scroll-row' },
-            h('button', {
-              type: 'button', id: 'xhsScrollDownBtn', className: 'ot-xhs-scroll-btn',
-              disabled: xhsSearch.loading || !xhsResults.length,
-              'aria-label': '下滑查看创作者',
-              onClick: () => { const target = document.getElementById('ot-direct-creator-results'); if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
-            }, '下滑查看创作者 ', h('span', { className: 'ot-xhs-scroll-arrow', 'aria-hidden': 'true' }, '↓'), xhsResults.length ? '（' + xhsResults.length + ' 位）' : '')),
           h('div', { id: 'ot-direct-creator-results', className: 'ot-xhs-results-anchor' },
             xhsSearch.loading
               ? h('div', { className: 'ot-direct-empty' }, h('p', null, '正在检索小红书适配创作者…'), h('span', null, '通过 DSH 搜索公开主页，请稍候。'))
@@ -9959,8 +9977,12 @@ const SEED = [
                 key: value, type: 'button', className: 'ot-direct-filter-chip' + (directCreatorType === value ? ' active' : ''), 'aria-pressed': directCreatorType === value,
                 onClick: () => setDirectCreatorType(value),
               }, label))))),
-        h('p', { className: 'ot-direct-simple-note' }, '小红书公开搜索不返回销量与评价分，因此销量最高 / 评价最好暂无可排序数据；默认按粉丝 / 获赞等公开互动排序，避免伪造排名。'))
-
+                h('p', { className: 'ot-direct-simple-note' }, '小红书公开搜索不返回销量与评价分，因此销量最高 / 评价最好暂无可排序数据；默认按粉丝 / 获赞等公开互动排序，避免伪造排名。'),
+        xhsResults.length
+          ? h('div', { className: 'ot-xhs-side-scroll', role: 'group', 'aria-label': '创作者列表滚动' },
+              h('button', { type: 'button', className: 'ot-xhs-side-btn up', 'aria-label': '向上滚动', title: '向上滚动', onClick: () => scrollCreatorList(-1) }, '↑'),
+              h('button', { type: 'button', id: 'xhsScrollDownBtn', className: 'ot-xhs-side-btn down', 'aria-label': '下滑查看创作者', title: '下滑查看创作者', onClick: () => scrollCreatorList(1) }, h('span', { className: 'ot-xhs-side-arrow', 'aria-hidden': 'true' }, '↓'), h('small', null, '下滑')))
+          : null)
       const toggleProjectChecklist = (projectId, itemId) => {
         setData(previous => ({
           ...previous,
@@ -12901,14 +12923,17 @@ button.ot-alert-project:hover{color:var(--ot-brand)}
 .ot-xhs-stats span{font-size:9px;border:1px solid var(--ot-line);background:var(--ot-card);border-radius:999px;padding:2px 6px;color:var(--ot-muted)}
 .ot-xhs-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}
 @media(max-width:650px){.ot-xhs-card{grid-template-columns:34px minmax(0,1fr)}.ot-xhs-avatar{width:34px;height:34px}.ot-xhs-actions{grid-column:2;justify-content:flex-start;flex-wrap:wrap}.ot-xhs-searchbar .ot-input{min-width:160px}}
-.ot-xhs-scroll-row{display:flex;justify-content:center;margin:0 0 12px}
-.ot-xhs-scroll-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 28%,var(--ot-line));border-radius:999px;background:var(--ot-card-2);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:10.5px;font-weight:600;line-height:29px;padding:0 14px;cursor:pointer;transition:background .15s,border-color .15s}
-.ot-xhs-scroll-btn:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--ot-card-2));border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 48%,var(--ot-line))}
-.ot-xhs-scroll-btn:disabled{opacity:.45;cursor:not-allowed}
-.ot-xhs-scroll-arrow{display:inline-block;font-size:13px;line-height:1;animation:ot-xhs-bob 1.4s ease-in-out infinite}
-@keyframes ot-xhs-bob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(3px)}}
-@media(prefers-reduced-motion:reduce){.ot-xhs-scroll-arrow{animation:none}}
 .ot-xhs-results-anchor{scroll-margin-top:16px}
+.ot-xhs-side-scroll{position:fixed;right:20px;top:50%;transform:translateY(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;padding:5px;border:1px solid var(--ot-line);border-radius:999px;background:color-mix(in srgb,var(--ot-card) 94%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.16);backdrop-filter:blur(8px)}
+.ot-xhs-side-btn{appearance:none;border:1px solid var(--ot-line);background:var(--ot-card-2);color:var(--ot-muted);cursor:pointer;border-radius:999px;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0;transition:transform .15s,background .15s}
+.ot-xhs-side-btn:hover{transform:translateY(-1px)}
+.ot-xhs-side-btn.up{width:30px;height:30px;font-size:14px;line-height:1}
+.ot-xhs-side-btn.down{width:38px;height:48px;flex-direction:column;gap:1px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-color:var(--dsw-alias-label-primary);font-size:17px;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.ot-xhs-side-btn.down small{font-size:8px;font-weight:600;line-height:1}
+.ot-xhs-side-arrow{display:inline-block;line-height:1;animation:ot-xhs-side-bob 1.4s ease-in-out infinite}
+@keyframes ot-xhs-side-bob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(2px)}}
+@media(max-width:820px){.ot-xhs-side-scroll{right:8px}}
+@media(prefers-reduced-motion:reduce){.ot-xhs-side-btn{transition:none}.ot-xhs-side-arrow{animation:none}}
 
 /* project delivery checklist -> creator recommendation -> handoff */
 .ot-deliver-flow{margin-top:12px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,var(--ot-line));border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 3%,var(--ot-card));padding:12px;display:flex;flex-direction:column;gap:9px}

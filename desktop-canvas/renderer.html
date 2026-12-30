@@ -101,7 +101,22 @@
               <span class="zoom-hint">50%–200%；放大后可滚动查看细节</span>
               <span class="draft-status" id="draftStatus">草稿自动暂存到本机浏览器</span>
             </div>
-            <div class="viewport" id="viewport"><div class="stage" id="stage"><div class="board-stack"><canvas id="board" width="900" height="560" aria-label="创作画板"></canvas><img id="refOverlay" class="ref-overlay" alt="参考图（仅描摹辅助）" hidden draggable="false"></div></div></div>
+            <div class="canvas-panels" id="canvasPanels">
+              <div class="canvas-pane draw-pane">
+                <div class="canvas-pane-head"><div><b>原画板</b><span>直接画 · 原画笔与草稿保留</span></div></div>
+                <div class="viewport" id="viewport"><div class="stage" id="stage"><div class="board-stack"><canvas id="board" width="900" height="560" aria-label="创作画板"></canvas><img id="refOverlay" class="ref-overlay" alt="参考图（仅描摹辅助）" hidden draggable="false"></div></div></div>
+              </div>
+              <div class="canvas-pane sketch-preview-pane" id="sketchPreviewPane" hidden>
+                <div class="canvas-pane-head">
+                  <div><b>AI 推演画板</b><span>低清概念图 · 360×224</span></div>
+                  <button type="button" class="btn small primary" id="applySketchBtn" disabled title="覆盖后按 900×560 重绘；原笔迹保留在撤销里">用推演图覆盖原画板</button>
+                </div>
+                <div class="sketch-preview-stage" id="sketchPreviewStage">
+                  <canvas id="sketchPreview" width="360" height="224" aria-label="AI 低清概念预览"></canvas>
+                  <div class="sketch-preview-empty" id="sketchPreviewEmpty">画几笔，停笔后在这里出现 AI 推演图</div>
+                </div>
+              </div>
+            </div>
             <p class="hint">画板笔迹只作为你自己的「概念作品」底稿；不会读取、下载或拼贴「需求直达」里任何创作者的产品图片。</p>
             <div class="requirement-context" id="requirementContext" hidden>
               <div class="requirement-context-head"><b>当前需求上下文</b><button class="link-btn" id="editRequirementBtn" type="button">修改</button></div>
@@ -119,10 +134,6 @@
               </div>
               <p class="sketch-ai-status" id="sketchStatus">画几笔后停笔，模型会结合需求读取画面并推演。</p>
               <div class="sketch-ai-result" id="sketchResult" hidden>
-                <div class="sketch-ai-figure">
-                  <canvas id="sketchPreview" width="360" height="224" aria-label="AI 低清概念预览"></canvas>
-                  <span>AI 绘制 · 360×224 低清概念预览</span>
-                </div>
                 <div class="sketch-ai-notes">
                   <div><b>实际看到</b><span id="sketchSeen"></span></div>
                   <div><b>推测意图</b><span id="sketchIntent"></span></div>

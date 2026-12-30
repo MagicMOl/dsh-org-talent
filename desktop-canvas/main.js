@@ -651,7 +651,21 @@ function createWindow() {
   })
 }
 
-ipcMain.handle('win:minimize', () => { if (mainWindow) mainWindow.minimize(); return true })
+  ipcMain.handle('sketch:vision', async (_event, payload) => {
+    if (!payload || typeof payload !== 'object' || typeof payload.image !== 'string' || payload.image.length > 320000 || typeof payload.brief !== 'string' || payload.brief.length > 2200) return { ok: false, error: '推演输入格式不正确。' }
+    try {
+      const response = await fetch('http://127.0.0.1:17896/canvas/vision', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-magic-sketch': '1' },
+        body: JSON.stringify({ brief: payload.brief, image: payload.image }),
+        signal: AbortSignal.timeout(55000),
+      })
+      return await response.json().catch(() => ({ ok: false, error: '推演服务返回内容无法读取。' }))
+    } catch (error) {
+      return { ok: false, error: '无法连接本地 AI 推演服务：' + ((error && error.message) || '请确认 DSH 正在运行。') }
+    }
+  })
+  ipcMain.handle('win:minimize', () => { if (mainWindow) mainWindow.minimize(); return true })
 ipcMain.handle('win:close', () => { if (mainWindow) mainWindow.close(); return true })
 ipcMain.handle('win:toggle-pin', () => {
   if (!mainWindow) return false

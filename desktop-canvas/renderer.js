@@ -33,6 +33,7 @@
   }
   const bridge = window.desktopBridge || {
     minimize() {}, close() {}, togglePin: async () => false, windowState: async () => ({ alwaysOnTop: false }),
+    sketchVision: async () => ({ ok: false, error: 'AI 推演仅支持桌面画板。' }),
     bridgeStatus: async () => ({ ok: false, pending: 0 }), sendIntake: async () => ({ ok: false, error: 'bridge unavailable' }),
     openDSH: async () => ({ ok: false }), savePng: async () => ({ ok: false }),
     listCaseTemplates: async () => [],
@@ -50,6 +51,7 @@
     purpose: 'personal',
     promptCategory: 'auto', promptGenerator: 'direct', promptMode: 'pattern', promptResult: null, promptCategoryManual: false,
     requirementOriginal: '', requirementOptimized: '', requirementMode: '', requirementGateOpen: true,
+    sketchAuto: true, sketchSeq: 0, sketchTimer: null, sketchLoading: false, sketchQueued: false, sketchLastAt: 0, sketchError: '', sketchResult: null,
     mobileSubmissions: [],
     loadedSubmissionDrawing: null, loadedSubmissionSketch: null,
     jimengAuto: true, jimengBusy: false, jimengPending: false, jimengPendingAt: 0, jimengPollTimer: null, jimengStage: '', jimengError: '', jimengOutput: null, jimengRequestId: 0,
@@ -131,6 +133,7 @@
     brushEngine.begin(point)
     pointer = point
     state.hasDrawing = true
+    invalidateSketchVisual()
   })
   board.addEventListener('pointermove', event => {
     if (!pointer) return
@@ -138,7 +141,7 @@
     const point = drawPoint(event)
     brushEngine.move(point); pointer = point
   })
-  const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; invalidateCasePreview(); updateRequirementInference(); scheduleDraftSave(); if (state.step === 1) { render(); if (isDirectGenerator() && state.hasDrawing) setNotice('已画好：点「下一步 · 使用画板原图」即可直接使用画板原图（不优化提示词、不消耗即梦积分）。') } } }
+  const endDraw = () => { if (pointer) { pointer = null; brushEngine.end(); state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; invalidateCasePreview(); updateRequirementInference(); sketchOnCanvasChanged(); scheduleDraftSave(); if (state.step === 1) { render(); if (isDirectGenerator() && state.hasDrawing) setNotice('已画好：点「下一步 · 使用画板原图」即可直接使用画板原图（不优化提示词、不消耗即梦积分）。') } } }
   board.addEventListener('pointerup', endDraw); board.addEventListener('pointercancel', endDraw); board.addEventListener('pointerleave', endDraw)
 
   async function buildArtwork(prompt, sketchDataUrl, promptOnly) {
@@ -250,7 +253,96 @@
     const colors = (description.match(/主要用色[：:][^；]+/) || [''])[0]
     const parts = [subject, colors, whitespace].filter(Boolean)
     el.hidden = false
-    el.textContent = '边画边推演：' + (parts.length ? parts.join(' · ') : description ? description.slice(0, 90) + '…' : '先画几笔，我会结合当前需求辅助理解') + ' · 继续补充细节，最终以你的画面为准。'
+    el.textContent = '本地画作分析：' + (parts.length ? parts.join(' · ') : description ? description.slice(0, 90) + '…' : '先画几笔，我会结合当前需求辅助理解') + ' · 继续补充细节，最终以你的画面为准。'
+  }
+  function clearSketchTimer() { if (state.sketchTimer) { clearTimeout(state.sketchTimer); state.sketchTimer = null } }
+  function sketchEligible() { return !state.requirementGateOpen && state.hasDrawing && state.step === 1 }
+  function captureSketchImage() {
+    const off = document.createElement('canvas'); off.width = 360; off.height = 224
+    const octx = off.getContext('2d'); octx.fillStyle = '#fffdf9'; octx.fillRect(0, 0, 360, 224)
+    octx.drawImage(board, 0, 0, 360, 224)
+    return off.toDataURL('image/png')
+  }
+  function drawSketchPreview(shapes) {
+    const canvas = $('sketchPreview'); if (!canvas) return
+    const c = canvas.getContext('2d'); c.clearRect(0, 0, 360, 224); c.fillStyle = '#fffdf9'; c.fillRect(0, 0, 360, 224)
+    c.lineJoin = 'round'; c.lineCap = 'round'
+    for (const row of (shapes || [])) {
+      const [kind, color, ...args] = row
+      c.fillStyle = color; c.strokeStyle = color
+      if (kind === 'e') { c.beginPath(); c.ellipse(args[0], args[1], args[2], args[3], 0, 0, Math.PI * 2); c.fill() }
+      else if (kind === 'p') { c.beginPath(); c.moveTo(args[0], args[1]); for (let i = 2; i < args.length; i += 2) c.lineTo(args[i], args[i + 1]); c.closePath(); c.fill() }
+      else if (kind === 'l') { c.beginPath(); c.lineWidth = args[0]; c.moveTo(args[1], args[2]); for (let i = 3; i < args.length; i += 2) c.lineTo(args[i], args[i + 1]); c.stroke() }
+    }
+  }
+  function renderSketchUI() {
+    const panel = $('sketchPanel'); if (!panel) return
+    const visible = !state.requirementGateOpen && state.hasDrawing && state.step === 1
+    panel.hidden = !visible
+    if (!visible) return
+    const toggle = $('sketchAutoToggle'); if (toggle) toggle.checked = Boolean(state.sketchAuto)
+    const run = $('sketchRunBtn'); if (run) { run.disabled = state.sketchLoading; run.textContent = state.sketchLoading ? '推演中…' : '现在推演' }
+    const status = $('sketchStatus'); const result = $('sketchResult')
+    if (result) result.hidden = !state.sketchResult
+    let message = ''
+    if (state.sketchLoading) message = state.sketchQueued ? '画面已更新，等当前推演完成后会自动重推演…' : '正在读取你的笔迹与需求，构思低清概念预览…'
+    else if (state.sketchError) message = 'AI 推演失败：' + state.sketchError + '（本地画作分析仍可用）'
+    else if (state.sketchResult) message = '已推演：模型读到实际画面并给出低清概念预览；可继续画，画面变化后会重新推演。'
+    else if (state.sketchQueued) message = '已停笔，约 1.8 秒后自动推演（最短间隔 8 秒）；也可点「现在推演」。'
+    else if (!state.sketchAuto) message = '自动推演已关闭；点击「现在推演」可获取 AI 语义推测与低清预览。'
+    else message = '画几笔后停笔，模型会结合需求读取画面并推演。'
+    if (status) { status.textContent = message; status.dataset.tone = state.sketchError ? 'error' : state.sketchResult ? 'done' : '' }
+    if (state.sketchResult) {
+      drawSketchPreview(state.sketchResult.shapes)
+      if ($('sketchSeen')) $('sketchSeen').textContent = state.sketchResult.seen || '—'
+      if ($('sketchIntent')) $('sketchIntent').textContent = state.sketchResult.intent || '—'
+      if ($('sketchNext')) $('sketchNext').textContent = state.sketchResult.next || '—'
+    }
+  }
+  function cancelSketchWork() {
+    state.sketchSeq += 1; clearSketchTimer(); state.sketchQueued = false
+    state.sketchResult = null; state.sketchError = ''
+  }
+  function invalidateSketchVisual() {
+    cancelSketchWork(); renderSketchUI()
+  }
+  function scheduleSketchInference() {
+    clearSketchTimer(); state.sketchQueued = false
+    if (!state.sketchAuto || !sketchEligible()) { renderSketchUI(); return }
+    state.sketchQueued = true
+    const wait = Math.max(1800, 8000 - (Date.now() - state.sketchLastAt))
+    state.sketchTimer = setTimeout(() => { state.sketchTimer = null; void runSketchInference() }, wait)
+    renderSketchUI()
+  }
+  function sketchOnCanvasChanged() {
+    state.sketchSeq += 1; clearSketchTimer(); state.sketchQueued = false; state.sketchResult = null; state.sketchError = ''
+    if (state.sketchAuto && sketchEligible()) scheduleSketchInference(); else renderSketchUI()
+  }
+  async function runSketchInference() {
+    if (!sketchEligible()) { renderSketchUI(); return }
+    if (state.sketchLoading) { state.sketchQueued = true; renderSketchUI(); return }
+    const seq = ++state.sketchSeq
+    clearSketchTimer(); state.sketchQueued = false; state.sketchLoading = true; state.sketchError = ''; state.sketchResult = null
+    state.sketchLastAt = Date.now(); state.sketchSeq = seq
+    renderSketchUI()
+    const image = captureSketchImage()
+    const brief = requirementText().slice(0, 2000)
+    let payload = null
+    try {
+      const invoke = bridge.sketchVision || (async () => ({ ok: false, error: 'AI 推演仅支持桌面画板。' }))
+      payload = await invoke({ image, brief })
+    } catch (error) { payload = { ok: false, error: (error && error.message) || '推演请求失败' } }
+    if (seq !== state.sketchSeq || !sketchEligible()) { if (state.sketchLoading) state.sketchLoading = false; if (state.sketchQueued) { state.sketchQueued = false; scheduleSketchInference() } else renderSketchUI(); return }
+    state.sketchLoading = false
+    if (payload && payload.ok && Array.isArray(payload.shapes) && payload.shapes.length) {
+      state.sketchResult = { shapes: payload.shapes, seen: payload.seen || '', intent: payload.intent || '', next: payload.next || '' }
+      state.sketchError = ''
+      setNotice('AI 已读取当前画作并生成低清概念预览（不是最终成品）；可继续画，停笔后会再次推演。')
+    } else {
+      state.sketchResult = null
+      state.sketchError = (payload && payload.error) || '模型未返回可绘制预览'
+    }
+    if (state.sketchQueued) { state.sketchQueued = false; scheduleSketchInference() } else render()
   }
   function paintRequirementEntry() {
     const entry = $('requirementEntry'); const input = $('requirementInput'); const card = $('drawCard')
@@ -262,6 +354,7 @@
     if (card) card.classList.toggle('requirement-confirmed', !state.requirementGateOpen && Boolean(requirementText()))
   }
   function openRequirementGate() {
+    cancelSketchWork()
     state.requirementGateOpen = true
     paintRequirementEntry(); paintRequirementContext(); updateRequirementInference(); render()
     const input = $('requirementInput')
@@ -278,6 +371,8 @@
     if (target === 4 && (!state.confirmed || !state.art)) { setNotice('请先查看最终成品并点击「确认成品」。'); state.step = 3; render(); return false }
     if (target === 1 && state.step === 3 && state.art && options.keepArt) { state.step = 1; render(); return true }
     state.step = target
+    if (target !== 1) cancelSketchWork()
+    if (target === 1 && state.sketchAuto && state.hasDrawing && !state.sketchResult) scheduleSketchInference()
     if (target === 1) { paintRequirementContext() }
     if (target === 2) {
       if (!$('prompt2').value.trim()) $('prompt2').value = state.prompt || $('prompt1').value
@@ -1296,7 +1391,7 @@ async function exportCasePng(useModal) {
       if (!state.ref && state.refLibrary.length) state.ref = state.refLibrary[state.refLibrary.length - 1]
       state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null
       readFields(); updateRefUI(); state.restoringDraft = false
-      paintRequirementContext(); paintRequirementEntry(); render(); scheduleCasePreview()
+      paintRequirementContext(); paintRequirementEntry(); cancelSketchWork(); state.sketchLoading = false; render(); scheduleCasePreview()
       const t = draftTimeLabel(d.savedAt)
       setNotice('已恢复上次暂存草稿（' + t + '）：' + (state.hasDrawing ? '画作已回到画板，' : '') + '可继续修改；点「清空」可重新开始。')
       updateDraftStatus('已恢复暂存 ' + t)
@@ -1388,6 +1483,7 @@ function render() {
     $('pinBtn').textContent = state.pinned ? '已置顶' : '置顶'
     renderMobile()
     renderCaseUI()
+    renderSketchUI()
 }
 
   // events
@@ -1415,14 +1511,21 @@ function render() {
   $('undoBtn').addEventListener('click', () => {
     state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null
     const prev = history.pop(); if (!prev) { setNotice('没有可撤销的笔迹'); render(); return }
-    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview(); scheduleDraftSave() }; img.src = prev
+    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, board.width, board.height); ctx.drawImage(img, 0, 0); invalidateCasePreview(); updateRequirementInference(); sketchOnCanvasChanged(); scheduleDraftSave(); render() }; img.src = prev
     setNotice('已撤销上一笔'); render()
   })
-  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; setNotice('画板已清空'); invalidateCasePreview(); scheduleDraftSave(); render() })
+  $('clearBtn').addEventListener('click', () => { history = [...history, board.toDataURL('image/png')].slice(-UNDO_LIMIT); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, board.width, board.height); state.hasDrawing = false; state.confirmed = false; state.loadedSubmissionDrawing = null; state.loadedSubmissionSketch = null; cancelSketchWork(); setNotice('画板已清空'); invalidateCasePreview(); updateRequirementInference(); scheduleDraftSave(); render() })
   $('editRequirementBtn').addEventListener('click', () => { openRequirementGate() })
-  $('optimizeRequirementBtn').addEventListener('click', () => { const input = $('requirementInput'); state.requirementOriginal = input ? input.value.trim() : ''; if (!state.requirementOriginal) { setNotice('先输入一句需求，或者点击「先跳过」。'); render(); return } const engine = promptEngine(); let optimized = state.requirementOriginal; try { const result = engine && engine.optimize ? engine.optimize({ text: state.requirementOriginal, category: 'auto', generator: state.promptGenerator === 'direct' ? 'jimeng' : state.promptGenerator, mode: state.promptMode }) : null; if (result && result.copyText) optimized = result.copyText } catch (error) {} state.requirementOptimized = optimized; state.requirementMode = 'optimized'; syncPrompt(optimized); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); setNotice('已使用优化后的需求进入原画板；画板主体保持不变。'); render(); scheduleDraftSave() })
-  $('useOriginalRequirementBtn').addEventListener('click', () => { const input = $('requirementInput'); state.requirementOriginal = input ? input.value.trim() : ''; state.requirementOptimized = ''; state.requirementMode = state.requirementOriginal ? 'original' : ''; syncPrompt(state.requirementOriginal); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); setNotice(state.requirementOriginal ? '已使用你的原话进入原画板；画板主体保持不变。' : '已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
-  $('skipRequirementBtn').addEventListener('click', () => { state.requirementOriginal = ''; state.requirementOptimized = ''; state.requirementMode = ''; syncPrompt(''); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); setNotice('已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
+  $('sketchAutoToggle').addEventListener('change', event => {
+    state.sketchAuto = Boolean(event.target.checked)
+    if (!state.sketchAuto) { cancelSketchWork(); renderSketchUI(); setNotice('已关闭自动 AI 推演：仍可点击「现在推演」手动读取画面，不消耗即梦积分。') ; return }
+    setNotice('已开启自动 AI 推演：停笔约 1.8 秒后调用 DSH 模型读取笔迹并生成低清概念预览（每次会消耗少量模型 token，不消耗即梦积分）。')
+    scheduleSketchInference(); render()
+  })
+  $('sketchRunBtn').addEventListener('click', () => { void runSketchInference() })
+  $('optimizeRequirementBtn').addEventListener('click', () => { const input = $('requirementInput'); state.requirementOriginal = input ? input.value.trim() : ''; if (!state.requirementOriginal) { setNotice('先输入一句需求，或者点击「先跳过」。'); render(); return } const engine = promptEngine(); let optimized = state.requirementOriginal; try { const result = engine && engine.optimize ? engine.optimize({ text: state.requirementOriginal, category: 'auto', generator: state.promptGenerator === 'direct' ? 'jimeng' : state.promptGenerator, mode: state.promptMode }) : null; if (result && result.copyText) optimized = result.copyText } catch (error) {} state.requirementOptimized = optimized; state.requirementMode = 'optimized'; syncPrompt(optimized); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); sketchOnCanvasChanged(); setNotice('已使用优化后的需求进入原画板；画板主体保持不变。'); render(); scheduleDraftSave() })
+  $('useOriginalRequirementBtn').addEventListener('click', () => { const input = $('requirementInput'); state.requirementOriginal = input ? input.value.trim() : ''; state.requirementOptimized = ''; state.requirementMode = state.requirementOriginal ? 'original' : ''; syncPrompt(state.requirementOriginal); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); sketchOnCanvasChanged(); setNotice(state.requirementOriginal ? '已使用你的原话进入原画板；画板主体保持不变。' : '已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
+  $('skipRequirementBtn').addEventListener('click', () => { state.requirementOriginal = ''; state.requirementOptimized = ''; state.requirementMode = ''; syncPrompt(''); state.requirementGateOpen = false; paintRequirementContext(); paintRequirementEntry(); updateRequirementInference(); sketchOnCanvasChanged(); setNotice('已跳过需求输入，可以直接使用原画板。'); render(); scheduleDraftSave() })
   document.querySelectorAll('.req-example').forEach(button => { button.addEventListener('click', () => { const input = $('requirementInput'); if (input) { input.value = button.dataset.text || ''; input.focus() } }) })
   $('zoomIn').addEventListener('click', () => { state.zoom = Math.min(2, Math.round((state.zoom + 0.25) * 100) / 100); render() })
   $('zoomOut').addEventListener('click', () => { state.zoom = Math.max(0.5, Math.round((state.zoom - 0.25) * 100) / 100); render() })
@@ -1442,7 +1545,8 @@ function render() {
   $('modePersonal').addEventListener('click', () => { state.purpose = 'personal'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「个人创作 · 灵感实现」：不要求数量 / 预算 / 交期等生产指标。'); render(); scheduleDraftSave() })
   $('modeBatch').addEventListener('click', () => { state.purpose = 'batch'; state.confirmed = false; if (state.step === 4) state.step = 3; setNotice('已切换到「小批量生产」：保留数量 / 预算 / 交期，用于匹配量产团队与工序。'); render(); scheduleDraftSave() })
   $('nextBtn').addEventListener('click', () => {
-    readFields(); const text = $('prompt1').value.trim()
+    readFields(); cancelSketchWork()
+    const text = $('prompt1').value.trim()
     if (!text && !(state.hasDrawing && isDirectGenerator())) { setNotice('请先输入或说出指令。'); render(); return }
     state.prompt = text; state.draft = text; state.step = 2; $('prompt2').value = text
     state.promptCategoryManual = false; state.promptCategory = 'auto'; state.promptResult = null; state.optimized = ''; state.source = '尚未优化'; state.art = ''; state.mode = ''; state.confirmed = false

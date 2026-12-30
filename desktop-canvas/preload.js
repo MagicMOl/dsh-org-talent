@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('desktopBridge', {
   openDSH: () => ipcRenderer.invoke('dsh:open'),
   savePng: (dataUrl, name) => ipcRenderer.invoke('app:save-png', dataUrl, name),
   listCaseTemplates: () => ipcRenderer.invoke('case:list-templates'),
+  sketchVision: payload => ipcRenderer.invoke('sketch:vision', payload),
   startVoice: () => ipcRenderer.invoke('voice:start'),
   stopVoice: () => ipcRenderer.invoke('voice:stop'),
   onVoiceEvent: callback => {

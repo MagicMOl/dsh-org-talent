@@ -109,6 +109,27 @@
               <span class="source" id="requirementContextMode"></span>
               <div class="requirement-inference" id="requirementInference" hidden></div>
             </div>
+            <section class="sketch-ai-panel" id="sketchPanel" hidden>
+              <div class="sketch-ai-head">
+                <div><b>AI 边画边推演</b><span>DSH 多模态读取笔迹 · 低清概念预览（消耗少量模型 token，不消耗即梦积分）；不是最终成品</span></div>
+                <div class="sketch-ai-actions">
+                  <label class="sketch-ai-auto"><input type="checkbox" id="sketchAutoToggle" checked> 停笔后自动推演</label>
+                  <button type="button" class="btn small primary" id="sketchRunBtn">现在推演</button>
+                </div>
+              </div>
+              <p class="sketch-ai-status" id="sketchStatus">画几笔后停笔，模型会结合需求读取画面并推演。</p>
+              <div class="sketch-ai-result" id="sketchResult" hidden>
+                <div class="sketch-ai-figure">
+                  <canvas id="sketchPreview" width="360" height="224" aria-label="AI 低清概念预览"></canvas>
+                  <span>AI 绘制 · 360×224 低清概念预览</span>
+                </div>
+                <div class="sketch-ai-notes">
+                  <div><b>实际看到</b><span id="sketchSeen"></span></div>
+                  <div><b>推测意图</b><span id="sketchIntent"></span></div>
+                  <div><b>下一笔建议</b><span id="sketchNext"></span></div>
+                </div>
+              </div>
+            </section>
             <div class="voice-row">
               <button class="mini-btn" id="voiceBtn">语音指令</button>
               <span class="voice-text" id="voiceText">点击语音说出指令，或直接输入文字；独立桌面版也支持在输入框按 Win+H 系统听写。</span>

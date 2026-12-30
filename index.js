@@ -5,6 +5,7 @@
  * XHS blocks cross-origin browser requests, so the local helper is the bridge.
  */
 import http from 'node:http'
+import { createSketchHandler } from './sketch-vision.js'
 
 export const inject = ['web']
 
@@ -89,6 +90,7 @@ export function normalizeXhsSources(sources) {
 
 export function apply(ctx) {
   const port = Number(process.env.ORG_TALENT_XHS_PORT) || DEFAULT_PORT
+  const sketch = createSketchHandler(ctx, port)
   const cache = new Map()
   const json = (res, status, body) => {
     const payload = JSON.stringify(body)
@@ -103,6 +105,7 @@ export function apply(ctx) {
   }
   const server = http.createServer(async (req, res) => {
     try {
+      if (req.url === '/canvas/vision') { await sketch.handle(req, res); return }
       if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, OPTIONS' }); res.end(); return }
       const url = new URL(req.url || '/', 'http://127.0.0.1')
       if (url.pathname === '/xhs/health') { json(res, 200, { ok: true, port, service: 'org-talent-xhs-search' }); return }
@@ -152,6 +155,6 @@ export function apply(ctx) {
   server.on('error', error => { console.error('[org-talent] xhs search helper:', error && error.message || error) })
   ctx.effect(() => {
     server.listen(port, '127.0.0.1')
-    return () => { try { server.close() } catch {} }
+    return () => { sketch.stop(); try { server.close() } catch {} }
   })
 }

@@ -333,3 +333,24 @@ body.canvas-focus .paint-tools{flex:none}
 #drawCard.requirement-confirmed > .voice-row{display:none!important}
 #drawCard.requirement-confirmed .requirement-context{margin-top:12px}
 .requirement-context-text{max-height:52px}
+.sketch-ai-panel{margin-top:10px;border:1px solid #cfdcf1;border-radius:12px;background:#f7faff;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.sketch-ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sketch-ai-head>div:first-child{display:flex;flex-direction:column;gap:2px}
+.sketch-ai-head b{font-size:12px;color:#1f3b65}
+.sketch-ai-head span{font-size:9px;color:#7489a5}
+.sketch-ai-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sketch-ai-auto{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#456386;cursor:pointer}
+.sketch-ai-auto input{accent-color:#2563eb;margin:0}
+#sketchRunBtn{font-size:10px;padding:5px 9px}
+.sketch-ai-status{font-size:10px;line-height:1.55;color:#456386;margin:0}
+.sketch-ai-status[data-tone="error"]{color:#a33a2e}
+.sketch-ai-status[data-tone="done"]{color:#2f5d46}
+.sketch-ai-result{display:grid;grid-template-columns:minmax(190px,240px) minmax(0,1fr);gap:12px;align-items:start;border-top:1px solid #dbe6f5;padding-top:9px}
+.sketch-ai-figure{background:#fff;border:1px solid #d7e2f1;border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.sketch-ai-figure canvas{display:block;width:100%;height:auto;aspect-ratio:360/224;border-radius:6px;background:#fffdf9}
+.sketch-ai-figure span{font-size:8px;color:#8996a8;text-align:center}
+.sketch-ai-notes{display:flex;flex-direction:column;gap:7px;min-width:0}
+.sketch-ai-notes div{display:flex;flex-direction:column;gap:1px}
+.sketch-ai-notes b{font-size:9.5px;color:#7086a2;font-weight:600}
+.sketch-ai-notes span{font-size:11px;line-height:1.55;color:#233b59}
+@media(max-width:720px){.sketch-ai-result{grid-template-columns:1fr}.sketch-ai-figure{max-width:300px}}

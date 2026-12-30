@@ -28,17 +28,8 @@
     <div class="steps" id="stepRail"></div>
     <div class="layout">
       <div class="main-col">
-        <section class="panel" id="panel1">
-          <section class="card" id="drawCard">
-            <div class="card-head">
-              <div><b>01 · 画板与指令</b><span>用鼠标 / 触控笔直接画，或语音 / 文字说出想法</span></div>
-              <div class="tools">
-                <button class="mini-btn max-btn" id="maxCanvasBtn" type="button" title="最大化画板；按 Esc 退出">⛶ 最大化画板</button>
-                <button class="mini-btn" id="saveDraftBtn" type="button" title="把当前画作、文字和参考图暂存到本机浏览器">暂存</button>
-                <button class="mini-btn" id="undoBtn" type="button" title="撤销上一笔（最多保留最近 50 步）">撤销</button>
-                <button class="mini-btn" id="clearBtn" type="button">清空</button>
-              </div>
-            </div>
+        <section class="panel" id="panel0">
+          <section class="card requirement-gate-card" id="requirementCard">
             <div class="requirement-entry" id="requirementEntry">
               <div class="requirement-step">第一步 · 确认需求</div>
               <div class="requirement-entry-title"><b>你想做什么？先写一句，再进入画板。</b><span>确认后才显示原画板</span></div>
@@ -50,6 +41,20 @@
               </div>
               <div class="requirement-entry-actions"><button class="btn primary" id="optimizeRequirementBtn" type="button">优化后进入画板</button><button class="btn" id="useOriginalRequirementBtn" type="button">用原话进入画板</button><button class="link-btn" id="skipRequirementBtn" type="button">先跳过，直接画</button></div>
               <p class="requirement-entry-hint" id="requirementEntryHint">原画板与画笔保持不变；需求只作为上下文辅助，可以随时点「修改」。</p>
+            </div>
+          </section>
+        </section>
+
+        <section class="panel" id="panel1">
+          <section class="card" id="drawCard">
+            <div class="card-head">
+              <div><b>01 · 画板与指令</b><span>用鼠标 / 触控笔直接画，或语音 / 文字说出想法</span></div>
+              <div class="tools">
+                <button class="mini-btn max-btn" id="maxCanvasBtn" type="button" title="最大化画板；按 Esc 退出">⛶ 最大化画板</button>
+                <button class="mini-btn" id="saveDraftBtn" type="button" title="把当前画作、文字和参考图暂存到本机浏览器">暂存</button>
+                <button class="mini-btn" id="undoBtn" type="button" title="撤销上一笔（最多保留最近 50 步）">撤销</button>
+                <button class="mini-btn" id="clearBtn" type="button">清空</button>
+              </div>
             </div>
             <div class="paint-tools">
               <div class="paint-row">

@@ -41,7 +41,7 @@
     onBridgeChanged(callback) { return () => {} },
   }
   const state = {
-    step: 1, zoom: 1, prompt: '', optimized: '', source: '', title: '', qty: '', budget: '',
+    step: 0, zoom: 1, prompt: '', optimized: '', source: '', title: '', qty: '', budget: '',
     hasDrawing: false, art: '', mode: '', confirmed: false, notice: '', voice: '', listening: false,
     color: '#7c5cbf', brush: 10, brushType: 'ink', eraser: false, generating: false, sending: false,
     canvasMax: false, ref: null, refLibrary: [], refTrash: [], draftStatus: '', restoringDraft: false,
@@ -95,6 +95,7 @@
   let draftTimer = null
   let promptCraftTimer = null
   const steps = [
+    { n: 0, label: '需求确认', hint: '先说一句 · 优化或原话' },
     { n: 1, label: '画板与指令', hint: '画一画 / 说出想法' },
     { n: 2, label: '提示词优化', hint: '六要素规则优化' },
     { n: 3, label: '成品确认', hint: '查看最终成品并确认' },
@@ -256,10 +257,9 @@
     if (!entry || !input) return
     input.value = state.requirementOriginal || state.prompt || ''
     entry.hidden = !state.requirementGateOpen
-    if (card) {
-      card.classList.toggle('requirement-pending', Boolean(state.requirementGateOpen))
-      card.classList.toggle('requirement-confirmed', !state.requirementGateOpen && Boolean(requirementText()))
-    }
+    if (state.requirementGateOpen) state.step = 0
+    else if (state.step === 0) state.step = 1
+    if (card) card.classList.toggle('requirement-confirmed', !state.requirementGateOpen && Boolean(requirementText()))
   }
   function openRequirementGate() {
     state.requirementGateOpen = true
@@ -271,7 +271,8 @@
   function setNotice(text) { state.notice = text; $('notice').textContent = text }
 
   function goStep(target, options = {}) {
-    if (target === 1 && state.requirementGateOpen && !state.hasDrawing && !state.prompt.trim()) { openRequirementGate(); return true }
+    if (target === 0) return openRequirementGate()
+    if (state.requirementGateOpen && target >= 1) { setNotice('请先完成需求确认（或点「先跳过，直接画」），再进入画板与指令。'); state.step = 0; render(); return false }
     if (target === 2 && !state.prompt.trim() && !(state.hasDrawing && isDirectGenerator())) { setNotice('请先输入或说出指令。'); render(); return false }
     if (target === 3 && !state.optimized) { setNotice(isDirectGenerator() ? '请先把画板图直接加载到成品确认。' : '请先完成提示词优化。'); render(); return false }
     if (target === 4 && (!state.confirmed || !state.art)) { setNotice('请先查看最终成品并点击「确认成品」。'); state.step = 3; render(); return false }
@@ -1313,13 +1314,13 @@ async function exportCasePng(useModal) {
   }
 
 function render() {
-    const done = n => n === 1 ? Boolean(state.prompt.trim()) || state.hasDrawing : n === 2 ? Boolean(state.optimized) : n === 3 ? Boolean(state.art) : state.confirmed
+    const done = n => n === 0 ? (!state.requirementGateOpen || Boolean(state.requirementOriginal) || Boolean(state.requirementMode)) : n === 1 ? Boolean(state.prompt.trim()) || state.hasDrawing : n === 2 ? Boolean(state.optimized) : n === 3 ? Boolean(state.art) : state.confirmed
     if (state.step !== 1 && state.canvasMax) state.canvasMax = false
     document.body.classList.toggle('canvas-focus', Boolean(state.canvasMax) && state.step === 1)
     const railSteps = steps.map(item => (isDirectGenerator() && item.n === 2) ? { ...item, label: '直接用画板图', hint: '不优化提示词' } : item)
-    $('stepRail').innerHTML = railSteps.map(item => '<button class="step' + (state.step === item.n ? ' active' : '') + (state.step > item.n || (state.step === 4 && item.n < 4) ? ' done' : '') + '" data-step="' + item.n + '"><span class="num">' + (state.step > item.n ? '✓' : item.n) + '</span><span><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
-    for (let i = 1; i <= 4; i += 1) $('panel' + i).hidden = state.step !== i
-    $('progressList').innerHTML = railSteps.map(item => '<button class="progress-item' + (state.step === item.n ? ' active' : '') + (done(item.n) ? ' done' : '') + '" data-step="' + item.n + '"><span class="p-dot">' + (done(item.n) ? '✓' : item.n) + '</span><span class="p-copy"><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
+    $('stepRail').innerHTML = railSteps.map(item => '<button class="step' + (state.step === item.n ? ' active' : '') + (item.n < state.step ? ' done' : '') + '" data-step="' + item.n + '"><span class="num">' + (item.n < state.step ? '✓' : (item.n + 1)) + '</span><span><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
+    for (let i = 0; i <= 4; i += 1) { const panel = $('panel' + i); if (panel) panel.hidden = state.step !== i }
+    $('progressList').innerHTML = railSteps.map(item => '<button class="progress-item' + (state.step === item.n ? ' active' : '') + (done(item.n) ? ' done' : '') + '" data-step="' + item.n + '"><span class="p-dot">' + (done(item.n) ? '✓' : (item.n + 1)) + '</span><span class="p-copy"><b>' + item.label + '</b><small>' + item.hint + '</small></span></button>').join('')
     const vp = $('viewport')
     if (state.canvasMax && state.step === 1 && vp) {
       const availW = Math.max(320, vp.clientWidth - 16)
@@ -1926,6 +1927,7 @@ function render() {
     state.hasDrawing = true
     await wait(500)
     result.caseAdapt = { templates: state.caseTemplates.length, miniHasArt: state.caseMiniHasArt, templateId: getCaseTemplate() ? getCaseTemplate().id : '' }
+    state.requirementGateOpen = false; state.requirementMode = 'original'; state.requirementOriginal = demo
     state.step = 2; $('prompt2').value = demo; state.promptResult = null; render()
     runPromptCraft({ quiet: true }); await wait(300)
     result.promptCraft = { category: state.promptResult ? state.promptResult.category.name : '', generator: state.promptResult ? state.promptResult.generator.name : '', copyLength: state.promptResult ? state.promptResult.copyText.length : 0 }
